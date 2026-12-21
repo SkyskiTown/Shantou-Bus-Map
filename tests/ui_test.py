@@ -9,7 +9,8 @@ with sync_playwright() as p:
     if os.path.exists('data/initial.json'):
         page.goto('http://127.0.0.1:8765/')
         page.wait_for_function("document.getElementById('roadCount').textContent==='187' || +document.getElementById('roadCount').textContent>=100")
-        assert page.evaluate("data.meta.layout === 'continuous-corridor-v3'")
+        assert page.evaluate("data.meta.layout === 'direction-audited-v4'")
+        assert page.evaluate("Object.entries({'天山北路':'h','华山北路':'h','天山南路':'v','湾津西一街':'h','汕北大道':'v','金鸿公路':'v','东海岸大道':'h','津溪大桥':'h'}).every(([name,axis])=>data.roads.find(r=>r.name===name)?.schematicAxis===axis)")
         assert page.evaluate("data.roads.filter(r=>r.name).every(r=>r.nodes.every(n=>r.schematicAxis==='h'?n.y===r.schematicTrack:n.x===r.schematicTrack))")
         assert page.evaluate("corridorRuns(data.roads).length>100")
         assert page.evaluate("data.roads.filter(r=>r.name).every(r=>r.nodes.every((n,i,ns)=>i===0|| (r.schematicAxis==='h'?n.x-ns[i-1].x:n.y-ns[i-1].y)>=0 && (r.schematicAxis==='h'?n.x-ns[i-1].x:n.y-ns[i-1].y)<=1))")
@@ -43,7 +44,7 @@ with sync_playwright() as p:
         assert page.locator('#saveState').inner_text()=='已自动保存'
         page.reload()
         page.wait_for_function("document.getElementById('saveState').textContent==='本地数据已载入'")
-        assert page.evaluate("data.meta.layout==='continuous-corridor-v3'")
+        assert page.evaluate("data.meta.layout==='direction-audited-v4'")
         page.evaluate("localStorage.clear()")
         page.click('#centerMap')
         assert not errors,errors
