@@ -102,3 +102,50 @@ test('legacy 16/2 empty draft is safely reset to the 2/2 defaults once',()=>{
   const editing={...saved,outbound:{...saved.outbound,stops:C.resizeStops(saved.outbound.stops,22)}};
   assert.deepEqual(C.resetLegacyDraftCounts(editing,saved),saved);
 });
+test('multiple ordered movements between two stations preserve intermediate roads and do not add stations',()=>{
+  const end=C.withStopSteps(stop('乙站','丁路','直行'),[
+    {road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'},{road:'丁路',movement:'直行'}
+  ]);
+  const r=route('many','7',{heading:'',stops:[stop('甲站','甲路'),end]});
+  assert.equal(r.outbound.stops.length,2);
+  assert.deepEqual(C.stopSteps(r.outbound.stops[1]),[
+    {road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'},{road:'丁路',movement:'直行'}
+  ]);
+  const restored=C.validateProject(JSON.parse(JSON.stringify(proj(r))));
+  assert.deepEqual(restored.routes[0],r);
+  const a=C.analyze(restored),byRoad=new Map(a.roads.map(x=>[x.name,x]));
+  assert.equal(a.summary.roads,4);assert.equal(a.summary.confirmed,0);assert.equal(a.relations.length,3);
+  assert.equal(a.pending.length,0);assert.equal(a.conflicts.length,0);
+  const relation=(a1,a2)=>a.relations.find(x=>x.roads.includes(a1)&&x.roads.includes(a2));
+  assert.equal(relation('甲路','乙路').turn,1);
+  assert.equal(relation('乙路','丙路').turn,1);
+  assert.equal(relation('丙路','丁路').straight,1);
+  assert.equal(relation('甲路','丁路'),undefined);
+  assert.equal(byRoad.get('甲路').relativeGroup,byRoad.get('丙路').relativeGroup);
+  assert.equal(byRoad.get('丙路').relativeGroup,byRoad.get('丁路').relativeGroup);
+  assert.notEqual(byRoad.get('甲路').relativeGroup,byRoad.get('乙路').relativeGroup);
+});
+test('multi-step drafts retain partial entries and validate intermediate road names on save',()=>{
+  const d={...C.blankRoute(),id:'z',number:'9',start:'甲站',end:'乙站'};
+  d.outbound.stops=[stop('甲站','甲路'),C.withStopSteps(stop('乙站','丙路'),[
+    {road:'',movement:'右转'},{road:'丙路',movement:'左转'}
+  ])];
+  assert.equal(C.hasStopData(d.outbound.stops[1]),true);
+  assert.deepEqual(C.validateProject({...C.blank(),draft:d}).draft,d);
+  assert.throws(()=>C.validateRoute(d),/第 1 步.*道路/);
+  d.outbound.stops[1].via[0].road='乙路';
+  assert.equal(C.validateRoute(d).outbound.stops[1].via[0].road,'乙路');
+  const viaOnly={...C.emptyRow(),via:[{road:'仅有途中路',movement:'左转'}]};
+  assert.equal(C.hasStopData(viaOnly),true);
+  assert.equal(C.resetLegacyDraftCounts({...C.blankRoute(),outbound:{heading:'',stops:[C.emptyRow(),C.emptyRow(),viaOnly]}}).outbound.stops.length,3);
+  assert.throws(()=>C.withStopSteps(C.emptyRow(),Array.from({length:C.MAX_STEPS+1},C.emptyStep)),/最多|100/);
+});
+test('empty extra steps are omitted on save, and a reordered first station is retained for review',()=>{
+  const r=route('move','10',{heading:'',stops:[C.withStopSteps(stop('甲站','丙路','右转'),[
+    {road:'乙路',movement:'左转'},C.emptyStep(),{road:'丙路',movement:'右转'}
+  ]),stop('乙站','丁路','直行')]});
+  assert.deepEqual(r.outbound.stops[0].via,[{road:'乙路',movement:'左转'}]);
+  const a=C.analyze(proj(r));
+  assert.ok(a.pending.some(x=>x.reason.includes('首站')));
+  assert.equal(a.relations.length,1);
+});

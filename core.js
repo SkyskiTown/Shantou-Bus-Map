@@ -3,10 +3,21 @@
   const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RouteCore=api;
 })(typeof self!=='undefined'?self:this,function(){
 'use strict';
-const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500,DEFAULT_STOPS=2;
+const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500,DEFAULT_STOPS=2,MAX_STEPS=100;
 const text=v=>typeof v==='string'?v.trim():'';
 const emptyRow=()=>({station:'',road:'',movement:''});
-const hasStopData=r=>!!(text(r.station)||text(r.road)||text(r.movement));
+const hasStepData=s=>!!(text(s.road)||text(s.movement));
+const hasStopData=r=>!!(text(r.station)||hasStepData(r)||(r.via||[]).some(hasStepData));
+// Intermediate steps keep their order. The last step always enters the actual
+// station road, which keeps older single-step records and JSON backups readable.
+const stopSteps=r=>[...(r.via||[]),{road:r.road,movement:r.movement}];
+const emptyStep=()=>({road:'',movement:''});
+function withStopSteps(stop,steps){
+  if(!Array.isArray(steps)||!steps.length||steps.length>MAX_STEPS)throw Error('每站须有 1 至 '+MAX_STEPS+' 条行驶步骤');
+  const last=steps[steps.length-1],r={station:stop.station,road:last.road,movement:last.movement};
+  if(steps.length>1)r.via=steps.slice(0,-1).map(x=>({road:x.road,movement:x.movement}));
+  return r;
+}
 const MOVEMENTS=Object.freeze(['直行','左转','右转','掉头']);
 function resizeStops(stops,count){
   if(!Number.isInteger(count)||count<0||count>MAX_STOPS)throw Error('站点总数须为 0 至 '+MAX_STOPS+' 的整数');
@@ -15,7 +26,7 @@ function resizeStops(stops,count){
   return next;
 }
 // Older browser drafts may contain extra blank rows. Reset only their empty tail,
- // never remove an entered station, road, movement, or saved route record.
+// never remove an entered station, road, movement, or saved route record.
 function resetLegacyDraftCounts(draft,saved=null){
   const next={...draft};
   for(const key of ['outbound','inbound']){
@@ -82,7 +93,15 @@ function validateDirection(d,label){
   if(!d||typeof d!=='object'||!Array.isArray(d.stops)||d.stops.length>MAX_STOPS)throw Error(label+'格式无效（每方向最多500站）');
   return {heading:ownString(d.heading,label+'起始方向',300),stops:d.stops.map((r,i)=>{
     if(!r||typeof r!=='object')throw Error(label+'第'+(i+1)+'站格式无效');
-    return {station:ownString(r.station,'站点',300),road:ownString(r.road,'道路',300),movement:ownString(r.movement,'行驶描述')};
+    const stop={station:ownString(r.station,'站点',300),road:ownString(r.road,'道路',300),movement:ownString(r.movement,'行驶描述')};
+    if(r.via!==undefined){
+      if(!Array.isArray(r.via)||r.via.length>=MAX_STEPS)throw Error(label+'第 '+(i+1)+' 站行驶步骤格式无效（最多 '+MAX_STEPS+' 步）');
+      if(r.via.length)stop.via=r.via.map((v,j)=>{
+        if(!v||typeof v!=='object')throw Error(label+'第 '+(i+1)+' 站第 '+(j+1)+' 步格式无效');
+        return {road:ownString(v.road,'途中道路',300),movement:ownString(v.movement,'途中行驶方式')};
+      });
+    }
+    return stop;
   })};
 }
 function validateRoute(r,{draft=false}={}){
@@ -93,7 +112,14 @@ function validateRoute(r,{draft=false}={}){
   for(const key of ['outbound','inbound']){
     const d=out[key];d.stops=d.stops.filter(hasStopData);
     for(let i=0;i<d.stops.length;i++){
-      const s=d.stops[i];if(!text(s.station)||!text(s.road))throw Error((key==='outbound'?'去程':'回程')+'第 '+(i+1)+' 站：请填写站名和所在道路。行驶方式可暂时留空。');
+      const s=d.stops[i],label=(key==='outbound'?'去程':'回程')+'第 '+(i+1)+' 站';
+      if(!text(s.station)||!text(s.road))throw Error(label+'：请填写站名和最后一步的所在道路。行驶方式可暂时留空。');
+      if(s.via){
+        // A totally empty additional step is a draft placeholder, not a road.
+        s.via=s.via.filter(hasStepData);
+        for(let j=0;j<s.via.length;j++)if(!text(s.via[j].road))throw Error(label+' 第 '+(j+1)+' 步：请填写进入的道路名称。');
+        if(!s.via.length)delete s.via;
+      }
     }
   }
   if(!out.outbound.stops.length&&!out.inbound.stops.length)throw Error('至少填写一个方向的一条站点记录');
@@ -115,24 +141,40 @@ function analyze(project){
       const d=r[key],label=r.number+' · '+(key==='outbound'?'去程':'回程'),ss=d.stops;
       if(!ss.length)continue;
       const road=s=>text(s.road).normalize('NFKC');
-      for(const s of ss)addRoad(road(s),label);
+      for(const s of ss)for(const step of stopSteps(s))if(road(step))addRoad(road(step),label);
       let h=parseHeading(d.heading);
       if(h!==null)addAnchor(road(ss[0]),h%2,label+' 起始方向');
       else if(text(d.heading))pending.push({label,station:ss[0].station,description:d.heading,reason:'起始方向未明确为东、西、南或北'});
       for(let i=0;i<ss.length;i++){
-        const curr=road(ss[i]),prev=i?road(ss[i-1]):'',m=parseMovement(ss[i].movement,prev,curr),source=label+' 第'+(i+1)+'站 '+ss[i].station;
-        if(m.kind==='heading'){addAnchor(curr,m.heading%2,source);continue}
-        if(i===0){if(text(ss[0].movement)&&m.kind==='unknown'&&!/^(?:起点|始发|首站|无上一站|无|终点)$/.test(CLEAN(ss[0].movement)))pending.push({label,station:ss[0].station,description:ss[0].movement,reason:m.reason});continue}
-        if(m.kind==='relative'){
-          const parity=mod(m.delta,2);edges.push({a:prev,b:curr,parity,source});
-          if(prev!==curr){
-            const names=[prev,curr].sort((a,b)=>a.localeCompare(b,'zh-CN')),k=JSON.stringify(names);
-            if(!relations.has(k))relations.set(k,{roads:names,straight:0,turn:0,uTurn:0,sources:[]});
-            const rel=relations.get(k);
-            if(m.delta===0)rel.straight++;else if(Math.abs(m.delta)===1)rel.turn++;else rel.uTurn++;
-            rel.sources.push(source);
+        const station=ss[i],steps=stopSteps(station);
+        const baseSource=label+' 第'+(i+1)+'站 '+station.station;
+        if(i===0&&steps.length>1){
+          // A reordered first station has no preceding station. Preserve entered
+          // steps but do not treat them as confirmed links.
+          pending.push({label,station:station.station,description:steps.map(step=>[step.movement,step.road].filter(Boolean).join(' ')).join(' → '),reason:'首站没有上一站，所录行驶步骤待核对'});
+          continue;
+        }
+        let prev=i?road(ss[i-1]):'';
+        for(let j=0;j<steps.length;j++){
+          const step=steps[j],curr=road(step),m=parseMovement(step.movement,prev,curr);
+          const source=baseSource+(steps.length>1?' 第'+(j+1)+'步':'');
+          if(m.kind==='heading'){addAnchor(curr,m.heading%2,source);prev=curr;continue}
+          if(i===0){
+            if(text(step.movement)&&m.kind==='unknown'&&!/^(?:起点|始发|首站|无上一站|无|终点)$/.test(CLEAN(step.movement)))pending.push({label,station:station.station,description:step.movement,reason:m.reason});
+            continue;
           }
-        }else pending.push({label,station:ss[i].station,description:ss[i].movement,reason:m.reason});
+          if(m.kind==='relative'&&prev&&curr){
+            const parity=mod(m.delta,2);edges.push({a:prev,b:curr,parity,source});
+            if(prev!==curr){
+              const names=[prev,curr].sort((a,b)=>a.localeCompare(b,'zh-CN')),k=JSON.stringify(names);
+              if(!relations.has(k))relations.set(k,{roads:names,straight:0,turn:0,uTurn:0,sources:[]});
+              const rel=relations.get(k);
+              if(m.delta===0)rel.straight++;else if(Math.abs(m.delta)===1)rel.turn++;else rel.uTurn++;
+              rel.sources.push(source);
+            }
+          }else pending.push({label,station:station.station+(steps.length>1?' · 第 '+(j+1)+' 步':''),description:step.movement,reason:m.reason||'缺少相邻道路名称'});
+          prev=curr;
+        }
       }
     }
   }
@@ -162,5 +204,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MOVEMENTS,resetLegacyDraftCounts,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

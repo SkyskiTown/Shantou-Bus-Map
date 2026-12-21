@@ -24,21 +24,30 @@ function updateRouteLabels(){
 function renderList(){
   $('route-count').textContent=project.routes.length;
   const s=$('search').value.trim().toLowerCase();
-  const rs=project.routes.filter(r=>[r.number,r.start,r.end,...r.outbound.stops.flatMap(x=>[x.station,x.road]),...r.inbound.stops.flatMap(x=>[x.station,x.road])].some(v=>v.toLowerCase().includes(s)));
+  const rs=project.routes.filter(r=>[r.number,r.start,r.end,...r.outbound.stops.flatMap(x=>[x.station,...C.stopSteps(x).map(step=>step.road)]),...r.inbound.stops.flatMap(x=>[x.station,...C.stopSteps(x).map(step=>step.road)])].some(v=>v.toLowerCase().includes(s)));
   $('route-list').innerHTML=rs.length?rs.map(r=>'<button class="route-item'+(r.id===draft.id?' selected':'')+'" data-id="'+esc(r.id)+'"><span class="route-number">'+esc(r.number)+'</span><span class="route-text"><span class="route-title">'+esc(r.start)+' → '+esc(r.end)+'</span><span class="route-sub">去程 '+r.outbound.stops.length+' 站 · 回程 '+r.inbound.stops.length+' 站</span></span></button>').join(''):'<div class="list-empty">'+(project.routes.length?'没有符合搜索条件的线路。':'暂无线路，点击「新增线路」开始。')+'</div>';
   $('direction-badge').textContent=project.routes.length;
 }
+function stepMarkup(step,prefix,stationIndex,j,length){
+  const multi=length>1,first=stationIndex===0,last=j===length-1;
+  const stepPrefix=prefix+(multi?' 第 '+(j+1)+' 步':'');
+  const legacy=!!step.movement&&!C.MOVEMENTS.includes(step.movement);
+  const opts='<option value="">'+(first&&!multi?'首站（无需选择）':'未选择')+'</option>'+
+    C.MOVEMENTS.map(m=>'<option value="'+esc(m)+'"'+(step.movement===m?' selected':'')+'>'+esc(m)+'</option>').join('')+
+    (legacy?'<option value="'+esc(step.movement)+'" selected>旧记录（保留）</option>':'');
+  const original=legacy?'<details class="legacy-movement"><summary>查看原行驶描述</summary><p>'+esc(step.movement)+'</p></details>':'';
+  return '<div class="travel-step'+(multi?' multi-step':'')+'" data-step="'+j+'">'+
+    (multi?'<div class="step-head"><span>第 '+(j+1)+' 步 · '+(last?'到站道路':'途中道路')+'</span><button type="button" class="step-delete" data-step-action="delete" aria-label="'+stepPrefix+' 删除行驶步骤">删除步骤</button></div>':'')+
+    '<div class="movement-field"><label><span class="mobile-label">行驶方式（从上一处）</span><select data-field="movement" aria-label="'+stepPrefix+' 行驶方式">'+opts+'</select></label>'+original+'</div>'+
+    '<label class="road-field"><span class="mobile-label">'+(last?'进入道路 / 所在道路':'进入的途中道路')+'</span><input data-field="road" aria-label="'+stepPrefix+' '+(last?'进入道路 / 所在道路':'进入的途中道路')+'" maxlength="300" placeholder="'+(first&&!multi?'填写首站所在道路':last?'手动填写道路名称':'填写进入的途中道路')+'" value="'+esc(step.road)+'" autocomplete="off"></label></div>';
+}
 function rowMarkup(r,key,i,length){
-  const label=key==='outbound'?'去程':'回程',prefix=label+' 第 '+(i+1)+' 站';
-  const legacy=!!r.movement&&!C.MOVEMENTS.includes(r.movement);
-  const opts='<option value="">'+(i===0?'首站（无需选择）':'未选择')+'</option>'+
-    C.MOVEMENTS.map(m=>'<option value="'+esc(m)+'"'+(r.movement===m?' selected':'')+'>'+esc(m)+'</option>').join('')+
-    (legacy?'<option value="'+esc(r.movement)+'" selected>旧记录（保留）</option>':'');
-  const original=legacy?'<details class="legacy-movement"><summary>查看原行驶描述</summary><p>'+esc(r.movement)+'</p></details>':'';
+  const label=key==='outbound'?'去程':'回程',prefix=label+' 第 '+(i+1)+' 站',steps=C.stopSteps(r);
   return '<div class="station-row" data-index="'+i+'"><span class="row-num">'+(i+1)+'</span>'+
     '<label class="station-field"><span class="mobile-label">站点名称</span><input data-field="station" aria-label="'+prefix+' 站点名称" maxlength="300" placeholder="填写站点名称" value="'+esc(r.station)+'" autocomplete="off"></label>'+
-    '<div class="movement-field"><label><span class="mobile-label">行驶方式（从上一站）</span><select data-field="movement" aria-label="'+prefix+' 行驶方式">'+opts+'</select></label>'+original+'</div>'+
-    '<label class="road-field"><span class="mobile-label">进入道路 / 所在道路</span><input data-field="road" aria-label="'+prefix+' 进入道路 / 所在道路" maxlength="300" placeholder="'+(i===0?'填写首站所在道路':'手动填写道路名称')+'" value="'+esc(r.road)+'" autocomplete="off"></label>'+
+    '<div class="steps-field">'+steps.map((step,j)=>stepMarkup(step,prefix,i,j,steps.length)).join('')+
+    (i>0?'<button type="button" class="add-step" data-step-action="add" aria-label="'+prefix+' 添加行驶步骤" '+(steps.length>=C.MAX_STEPS?'disabled':'')+'>＋ 添加行驶步骤</button>':'')+
+    (i===0&&steps.length>1?'<p class="field-note">首站没有上一站，已录步骤保留供核对。</p>':'')+'</div>'+
     '<div class="row-actions"><button class="icon-btn" data-action="up" title="上移" aria-label="'+prefix+' 上移" '+(i===0?'disabled':'')+'>↑</button>'+
     '<button class="icon-btn" data-action="down" title="下移" aria-label="'+prefix+' 下移" '+(i===length-1?'disabled':'')+'>↓</button>'+
     '<button class="icon-btn del-row" data-action="delete" title="删除" aria-label="'+prefix+' 删除">×</button></div></div>';
@@ -91,6 +100,23 @@ function addRow(key){
   if(draft[key].stops.length>=C.MAX_STOPS){showToast('每个方向最多录入 500 站');return}
   draft[key].stops.push(C.emptyRow());renderRows(key);persist();message('');
   const fields=$(''+key+'-rows').querySelectorAll('[data-field="station"]');fields[fields.length-1]?.focus();
+}
+function stepAction(key,i,action,j){
+  const rs=draft[key].stops,stop=rs[i];if(!stop)return;
+  const steps=C.stopSteps(stop);
+  if(action==='add'){
+    if(i===0||steps.length>=C.MAX_STEPS)return;
+    steps.push(C.emptyStep());
+  }else if(action==='delete'){
+    if(steps.length<=1||!Number.isInteger(j)||j<0||j>=steps.length)return;
+    if(C.hasStepData(steps[j])&&!confirm('删除该行驶步骤及其中填写的道路？不会删除这个站点。'))return;
+    steps.splice(j,1);
+  }else return;
+  rs[i]=C.withStopSteps(stop,steps);renderRows(key);message('');persist();
+  if(action==='add'){
+    const newRow=$(key+'-rows').querySelector('.station-row[data-index="'+i+'"]');
+    newRow?.querySelector('.travel-step[data-step="'+(steps.length-1)+'"] select')?.focus();
+  }
 }
 function rowAction(key,i,action){
   const rs=draft[key].stops;
@@ -172,18 +198,31 @@ function init(){
     count.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyStopCount(key)}});
     const updateRow=e=>{
       const row=e.target.closest('.station-row'),field=e.target.dataset.field;
-      if(row&&['station','road','movement'].includes(field)){
-        draft[key].stops[Number(row.dataset.index)][field]=e.target.value;
+      if(!row||!['station','road','movement'].includes(field))return;
+      const i=Number(row.dataset.index),stop=draft[key].stops[i];
+      if(!stop)return;
+      if(field==='station')stop.station=e.target.value;
+      else{
+        const step=e.target.closest('.travel-step'),j=Number(step?.dataset.step),steps=C.stopSteps(stop);
+        if(!Number.isInteger(j)||!steps[j])return;
+        steps[j]={...steps[j],[field]:e.target.value};
+        draft[key].stops[i]=C.withStopSteps(stop,steps);
         if(field==='movement'){
-          const original=row.querySelector('.legacy-movement');
+          const original=step.querySelector('.legacy-movement');
           if(original)original.hidden=C.MOVEMENTS.includes(e.target.value)||!e.target.value;
         }
-        message('');persist();
       }
+      message('');persist();
     };
     rows.addEventListener('input',e=>{if(e.target.tagName==='INPUT')updateRow(e)});
     rows.addEventListener('change',e=>{if(e.target.tagName==='SELECT')updateRow(e)});
-    $(key+'-rows').addEventListener('click',e=>{const btn=e.target.closest('[data-action]');if(btn)rowAction(key,Number(btn.closest('.station-row').dataset.index),btn.dataset.action)});
+    rows.addEventListener('click',e=>{
+      const stepBtn=e.target.closest('[data-step-action]');
+      if(stepBtn){
+        stepAction(key,Number(stepBtn.closest('.station-row').dataset.index),stepBtn.dataset.stepAction,Number(stepBtn.closest('.travel-step')?.dataset.step));return;
+      }
+      const btn=e.target.closest('[data-action]');if(btn)rowAction(key,Number(btn.closest('.station-row').dataset.index),btn.dataset.action);
+    });
   }
   document.querySelectorAll('.add-row').forEach(btn=>btn.addEventListener('click',()=>addRow(btn.dataset.direction)));
   $('new-route').addEventListener('click',()=>openNew());$('search').addEventListener('input',renderList);

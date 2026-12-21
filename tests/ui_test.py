@@ -200,5 +200,64 @@ with sync_playwright() as p:
     preserved = fresh.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1'))")
     assert preserved["routes"][0]["outbound"]["heading"] == "向东"
     assert preserved["routes"][0]["outbound"]["stops"][1]["movement"] == legacy
+    # Multi-turn route: one destination station, three ordered driving steps.
+    multictx = browser.new_context(viewport={"width": 1366, "height": 950},accept_downloads=True)
+    multi = multictx.new_page()
+    multi.goto("http://127.0.0.1:8765/")
+    multi.fill("#number", "多次转弯测试")
+    multi.fill("#start", "甲站")
+    multi.fill("#end", "乙站")
+    all_rows = multi.locator("#outbound-rows .station-row")
+    all_rows.nth(0).locator('[data-field=station]').fill("甲站")
+    all_rows.nth(0).locator('[data-field=road]').fill("甲路")
+    all_rows.nth(1).locator('[data-field=station]').fill("乙站")
+    all_rows.nth(1).locator('[data-field=movement]').select_option("左转")
+    all_rows.nth(1).locator('[data-field=road]').fill("乙路")
+    assert all_rows.nth(0).locator(".add-step").count()==0
+    all_rows.nth(1).locator(".add-step").click()
+    steps = all_rows.nth(1).locator(".travel-step")
+    assert steps.count()==2
+    assert steps.nth(0).locator('[data-field=road]').input_value()=="乙路"
+    steps.nth(1).locator('[data-field=movement]').select_option("右转")
+    steps.nth(1).locator('[data-field=road]').fill("丙路")
+    all_rows.nth(1).locator(".add-step").click()
+    assert steps.count()==3
+    steps.nth(2).locator('[data-field=movement]').select_option("直行")
+    steps.nth(2).locator('[data-field=road]').fill("丁路")
+    assert all_rows.count()==2
+    assert multi.locator("#outbound-stop-count").input_value()=="2"
+    assert multi.locator("#inbound-stop-count").input_value()=="2"
+    assert steps.nth(1).locator('[data-field=road]').input_value()=="丙路"
+    multi.reload()
+    assert steps.count()==3
+    assert steps.nth(0).locator('[data-field=movement]').input_value()=="左转"
+    assert steps.nth(1).locator('[data-field=movement]').input_value()=="右转"
+    assert steps.nth(2).locator('[data-field=road]').input_value()=="丁路"
+    # Extra blank step can be removed without changing either station count or data.
+    all_rows.nth(1).locator(".add-step").click()
+    assert steps.count()==4
+    steps.nth(3).locator(".step-delete").click()
+    assert steps.count()==3
+    assert steps.nth(2).locator('[data-field=road]').input_value()=="丁路"
+    multi.screenshot(path="/tmp/shantou-route-multi-step-test.png",full_page=True)
+    multi.set_viewport_size({"width": 390, "height": 844})
+    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    multi.screenshot(path="/tmp/shantou-route-multi-step-mobile-test.png",full_page=True)
+    multi.click("#save-route")
+    assert multi.locator("#route-count").inner_text()=="1"
+    assert steps.count()==3
+    with multi.expect_download() as d:
+        multi.click("#export")
+    many=json.load(open(d.value.path(),encoding="utf-8"))
+    destination=many["routes"][0]["outbound"]["stops"][1]
+    assert destination["station"]=="乙站"
+    assert destination["via"]==[{"road":"乙路","movement":"左转"},{"road":"丙路","movement":"右转"}]
+    assert destination["road"]=="丁路" and destination["movement"]=="直行"
+    assert len(many["routes"][0]["outbound"]["stops"])==2
+    multi.click("#tab-analysis")
+    assert multi.locator("#analysis-roads tr").count()==4
+    assert multi.locator("#analysis-relations tr").count()==3
+    assert "乙路" in multi.locator("#analysis-roads").inner_text()
+    assert "丙路" in multi.locator("#analysis-roads").inner_text()
     browser.close()
 print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data and mobile layout")
