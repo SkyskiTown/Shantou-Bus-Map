@@ -87,8 +87,8 @@ function buildNetwork(routes){
     if(!a||!b||a.id===b.id)return;
     const ids=[a.id,b.id].sort(),id=JSON.stringify([type,...ids]);
     if(!edges.has(id))edges.set(id,{id,a:ids[0],b:ids[1],type,refs:new Map(),known:false});
-    const e=edges.get(id),refKey=JSON.stringify([route.id,key,movement]);
-    e.refs.set(refKey,{id:route.id,number:route.number,direction:key,movement});
+    const e=edges.get(id),refKey=JSON.stringify([route.id,key,movement,a.id,b.id]);
+    e.refs.set(refKey,{id:route.id,number:route.number,direction:key,movement,from:a.id,to:b.id,known});
     e.known=e.known||known;
   };
   for(const route of routes){
@@ -171,5 +171,34 @@ function rotateNetworkLayout(component,turns){
   const [minX,minY,maxX,maxY]=nodes.reduce((b,n)=>[Math.min(b[0],n.x),Math.min(b[1],n.y),Math.max(b[2],n.x),Math.max(b[3],n.y)],[Infinity,Infinity,-Infinity,-Infinity]);
   return {...component,nodes:nodes.map(n=>({...n,x:Math.round(n.x-minX+114),y:Math.round(n.y-minY+52)})),width:Math.max(360,Math.ceil(maxX-minX+228)),height:Math.max(150,Math.ceil(maxY-minY+116))};
 }
-return {buildRoute,buildNetwork,rotatePoint,rotateRouteChunk,rotateNetworkLayout};
+// One shared, non-repeating color per route across the two drawing views.
+const baseColors=['#176d73','#bf573b','#6651a9','#4277ac','#8c6512','#ba437a','#507c37','#596574','#a83a36','#1f4ca6','#7c3c97','#99643d'];
+function hslColor(h,s,l){
+  const f=n=>{const k=(n+h/30)%12,a=s*Math.min(l,1-l);return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};
+  return '#'+f(0)+f(8)+f(4);
+}
+function routeColors(count){
+  const colors=baseColors.slice(0,count),used=new Set(colors);
+  let n=0;
+  while(colors.length<count){
+    const color=hslColor((19+n*137.507764)%360,[.72,.62,.83,.49,.92][Math.floor(n/19)%5],[.36,.43,.31,.47,.39][Math.floor(n/7)%5]);
+    if(!used.has(color)){colors.push(color);used.add(color)}
+    n++;
+  }
+  return colors;
+}
+// A triangle centered along the actual travel segment. Drawing coordinates
+// are recomputed after rotation, so the arrow always follows the path.
+function arrowPoints(a,b,t=.5,direction=1,length=12,width=7){
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(!len)return [];
+  const cx=a.x+dx*t,cy=a.y+dy*t,ux=dx/len*direction,uy=dy/len*direction;
+  return [{x:cx+ux*length/2,y:cy+uy*length/2},{x:cx-ux*length/2-uy*width/2,y:cy-uy*length/2+ux*width/2},{x:cx-ux*length/2+uy*width/2,y:cy-uy*length/2-ux*width/2}];
+}
+function edgeDirections(edge,routeId){
+  if(edge.type!=='road')return [];
+  const refs=edge.refs.filter(r=>r.id===routeId);
+  return [1,-1].filter(d=>refs.some(r=>d===1?r.from===edge.a&&r.to===edge.b:r.from===edge.b&&r.to===edge.a));
+}
+return {buildRoute,buildNetwork,rotatePoint,rotateRouteChunk,rotateNetworkLayout,routeColors,arrowPoints,edgeDirections};
 });

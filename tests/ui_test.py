@@ -242,14 +242,19 @@ with sync_playwright() as p:
     multi.click("#tab-diagram")
     assert multi.locator("#diagram-canvas .diagram-station").count()==2
     assert multi.locator("#diagram-canvas .diagram-segment").count()==3
+    assert multi.locator("#diagram-canvas .diagram-segment .direction-arrow").count()==3
+    line_color=multi.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
+    assert all(c==line_color for c in multi.locator("#diagram-canvas .route-line").evaluate_all("(els) => els.map(e=>e.getAttribute('stroke'))"))
     assert "左转" in multi.locator("#diagram-details").inner_text()
     multi.click("#diagram-plus")
     assert multi.locator("#diagram-scale").inner_text()=="125%"
     initial_points=multi.locator("#diagram-canvas .diagram-segment polyline").first.get_attribute("points")
+    initial_arrow=multi.locator("#diagram-canvas .direction-arrow").first.get_attribute("points")
     original_storage=multi.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")
     multi.click("#diagram-rotate-right")
     assert multi.locator("#diagram-angle").inner_text()=="90°"
     assert multi.locator("#diagram-canvas .diagram-segment polyline").first.get_attribute("points")!=initial_points
+    assert multi.locator("#diagram-canvas .direction-arrow").first.get_attribute("points")!=initial_arrow
     assert multi.locator("#diagram-scale").inner_text()=="125%"
     multi.click("#diagram-rotate-left")
     assert multi.locator("#diagram-angle").inner_text()=="0°"
@@ -292,6 +297,9 @@ with sync_playwright() as p:
     assert multi.locator("#diagram-canvas .network-node.road").count()==4
     assert multi.locator("#diagram-canvas .network-node.station").count()==2
     assert multi.locator("#diagram-canvas .network-edge").count()==5
+    assert multi.locator("#diagram-canvas .network-edge[data-edge-type=road] .direction-arrow").count()==3
+    assert multi.locator("#diagram-canvas .network-edge[data-edge-type=station] .direction-arrow").count()==0
+    assert multi.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==line_color
     before_rect=multi.locator("#diagram-canvas .network-node rect").first.get_attribute("x")
     multi.click("#diagram-rotate-right")
     assert multi.locator("#diagram-angle").inner_text()=="90°"
@@ -391,5 +399,42 @@ with sync_playwright() as p:
     assert len(copied["outbound"]["stops"])==3 and len(copied["inbound"]["stops"])==3
     assert copied["outbound"]["stops"][1]["via"]==[{"road":"乙路","movement":"左转"},{"road":"丙路","movement":"右转"}]
     assert copied["inbound"]["stops"][2]["via"]==[{"road":"丙路","movement":"直行"},{"road":"乙路","movement":"左转"}]
+    # A route copied in reverse has opposing arrows on each shared road edge.
+    copying.click("#tab-diagram")
+    copying.click("#diagram-line")
+    copying.select_option("#diagram-direction","outbound")
+    color_out=copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
+    copying.select_option("#diagram-direction","inbound")
+    assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_out
+    copying.click("#diagram-network")
+    assert copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .direction-arrow").count()==6
+    for lane in copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .network-route-lane").all():
+        assert sorted(lane.locator(".direction-arrow").evaluate_all("(els)=>els.map(e=>e.dataset.travelDirection)"))==["-1","1"]
+    # A second route shares a road link and receives its own color, also in the single-line view.
+    copying.click("#tab-entry")
+    copying.click("#new-route")
+    copying.fill("#number","共用道路2")
+    copying.fill("#start","丁路站")
+    copying.fill("#end","丙路站")
+    out.nth(0).locator('[data-field=station]').fill("丁路站")
+    out.nth(0).locator('[data-field=road]').fill("丁路")
+    out.nth(1).locator('[data-field=station]').fill("丙路站")
+    out.nth(1).locator('[data-field=road]').fill("丙路")
+    out.nth(1).locator('[data-field=movement]').select_option("直行")
+    copying.click("#save-route")
+    copying.click("#tab-diagram")
+    copying.click("#diagram-network")
+    lanes=copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .network-route-lane")
+    colors=lanes.evaluate_all("(els)=>[...new Set(els.map(e=>e.querySelector('.route-line').getAttribute('stroke')))]")
+    assert len(colors)==2 and color_out in colors
+    assert copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .direction-arrow").count()==7
+    copying.select_option("#network-route",index=2)
+    color_second=copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .route-line").first.get_attribute("stroke")
+    assert color_second!=color_out
+    copying.click("#diagram-line")
+    copying.select_option("#diagram-route",index=2)
+    copying.select_option("#diagram-direction","outbound")
+    assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_second
+    assert copying.locator("#diagram-canvas .direction-arrow").count()==1
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy in both directions and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows and mobile layout")

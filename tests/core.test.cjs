@@ -222,3 +222,31 @@ test('reverse copy recognizes explicit legacy one-turn descriptions and leaves a
   assert.equal(r.pending,1);
   assert.deepEqual(r.stops,[stop('丙','丙路'),stop('乙','乙路'),stop('甲','甲路','右转')]);
 });
+
+test('route palette uses a unique color per route and leaves existing entries unchanged when adding routes',()=>{
+  const colors=D.routeColors(3001);
+  assert.equal(colors.length,3001);assert.equal(new Set(colors).size,3001);
+  assert.deepEqual(D.routeColors(15),colors.slice(0,15));
+  assert.ok(colors.every(c=>/^#[0-9a-f]{6}$/.test(c)));
+});
+test('network retains ordered road traversal per route, including both directions through the same pair',()=>{
+  const a=route('a','1',{heading:'',stops:[stop('甲站','甲路'),stop('乙站','乙路','左转'),stop('再到甲站','甲路','右转')]},{heading:'',stops:[stop('乙站','乙路'),stop('甲站','甲路','右转')]});
+  const b=route('b','2',{heading:'',stops:[stop('甲站','甲路'),stop('乙站','乙路','直行')]});
+  const graph=D.buildNetwork([a,b]),edges=graph.components.flatMap(c=>c.edges);
+  const edge=edges.find(e=>e.type==='road');
+  assert.deepEqual(D.edgeDirections(edge,'a'),[1,-1]);
+  const expected=edge.a===JSON.stringify(['road','甲路',''])?1:-1;
+  assert.deepEqual(D.edgeDirections(edge,'b'),[expected]);
+  assert.ok(edge.refs.every(r=>r.from&&r.to));
+  assert.ok(edges.filter(e=>e.type==='station').every(e=>D.edgeDirections(e,'a').length===0));
+});
+test('inline arrow points in actual travel direction along the path and follows rotation',()=>{
+  const a={x:0,y:0},b={x:100,y:0};
+  const f=D.arrowPoints(a,b,.5,1),r=D.arrowPoints(a,b,.5,-1);
+  assert.ok(f[0].x>f[1].x&&f[0].x>f[2].x);
+  assert.ok(r[0].x<r[1].x&&r[0].x<r[2].x);
+  assert.equal(f[0].y,0);assert.ok(Math.abs(f[1].y)<=3.5);
+  const rotated=D.arrowPoints(D.rotatePoint(a,1),D.rotatePoint(b,1));
+  assert.ok(rotated[0].y>rotated[1].y&&rotated[0].y>rotated[2].y);
+  assert.deepEqual(D.arrowPoints(a,a),[]);
+});
