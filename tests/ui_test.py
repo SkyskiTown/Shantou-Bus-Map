@@ -245,6 +245,20 @@ with sync_playwright() as p:
     assert "左转" in multi.locator("#diagram-details").inner_text()
     multi.click("#diagram-plus")
     assert multi.locator("#diagram-scale").inner_text()=="125%"
+    initial_points=multi.locator("#diagram-canvas .diagram-segment polyline").first.get_attribute("points")
+    original_storage=multi.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")
+    multi.click("#diagram-rotate-right")
+    assert multi.locator("#diagram-angle").inner_text()=="90°"
+    assert multi.locator("#diagram-canvas .diagram-segment polyline").first.get_attribute("points")!=initial_points
+    assert multi.locator("#diagram-scale").inner_text()=="125%"
+    multi.click("#diagram-rotate-left")
+    assert multi.locator("#diagram-angle").inner_text()=="0°"
+    assert multi.locator("#diagram-canvas .diagram-segment polyline").first.get_attribute("points")==initial_points
+    multi.click("#diagram-rotate-left")
+    assert multi.locator("#diagram-angle").inner_text()=="270°"
+    multi.click("#diagram-rotate-reset")
+    assert multi.locator("#diagram-angle").inner_text()=="0°"
+    assert multi.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==original_storage
     multi.select_option("#diagram-direction","inbound")
     assert multi.locator("#diagram-canvas svg").count()==0
     multi.select_option("#diagram-direction","outbound")
@@ -278,6 +292,17 @@ with sync_playwright() as p:
     assert multi.locator("#diagram-canvas .network-node.road").count()==4
     assert multi.locator("#diagram-canvas .network-node.station").count()==2
     assert multi.locator("#diagram-canvas .network-edge").count()==5
+    before_rect=multi.locator("#diagram-canvas .network-node rect").first.get_attribute("x")
+    multi.click("#diagram-rotate-right")
+    assert multi.locator("#diagram-angle").inner_text()=="90°"
+    assert multi.locator("#diagram-canvas .network-node rect").first.get_attribute("x")!=before_rect
+    assert multi.locator("#diagram-canvas .network-node.road").count()==4
+    assert multi.locator("#diagram-canvas .network-edge").count()==5
+    multi.click("#diagram-fit")
+    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    multi.click("#diagram-rotate-reset")
+    assert multi.locator("#diagram-angle").inner_text()=="0°"
+    assert multi.locator("#diagram-canvas .network-node rect").first.get_attribute("x")==before_rect
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     multi.screenshot(path="/tmp/shantou-route-network-mobile-test.png",full_page=True)
     multi.set_viewport_size({"width":1366,"height":950})

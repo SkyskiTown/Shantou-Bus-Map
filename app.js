@@ -163,6 +163,7 @@ function renderAnalysis(){
 }
 const D=RouteDiagram,diagramColors=['#176d73','#bf573b','#6651a9','#4277ac','#a37718','#ba437a','#507c37','#596574'];
 let diagramMode='line',diagramZoom=1,networkModel=null;
+const diagramRotation={line:0,network:0};
 const routeText=r=>(r.number||'未填写编号')+' · '+(r.start||'起始站')+' → '+(r.end||'终点站');
 const shortText=(v,n=16)=>Array.from(v).length>n?Array.from(v).slice(0,n-1).join('')+'…':v;
 const option=(v,s)=>'<option value="'+esc(v)+'">'+esc(s)+'</option>';
@@ -174,6 +175,7 @@ function lineText(x,y,value,size=13,color='#28474c'){
   return '<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="'+size+'" font-weight="600" fill="'+color+'" stroke="#f7fafb" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><title>'+esc(value)+'</title>'+esc(shortText(value))+'</text>';
 }
 function lineChunkSvg(chunk,i){
+  chunk=D.rotateRouteChunk(chunk,diagramRotation.line);
   const all=chunk.segments.flatMap(s=>s.points).concat(chunk.stations.map(s=>s.point),[{x:0,y:0}]);
   const bounds=all.reduce((b,p)=>[Math.min(b[0],p.x),Math.min(b[1],p.y),Math.max(b[2],p.x),Math.max(b[3],p.y)],[0,0,0,0]);
   const minX=bounds[0]-185,minY=bounds[1]-83;
@@ -207,6 +209,7 @@ function lineChunkSvg(chunk,i){
   return '<div class="diagram-block">'+(chunk.note?'<h4>'+esc(chunk.note)+'</h4>':'')+diagramSvg(w,h,[minX,minY,w,h].join(' '),'线路片段 '+(i+1),paths+origin+points+labels.join(''))+'</div>';
 }
 function networkSvg(c,colors,i){
+  c=D.rotateNetworkLayout(c,diagramRotation.network);
   const byId=new Map(c.nodes.map(n=>[n.id,n]));
   const edges=c.edges.map(e=>{
     const a=byId.get(e.a),b=byId.get(e.b),ids=[...new Set(e.refs.map(r=>r.id))],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;
@@ -263,15 +266,20 @@ function renderNetworkDiagram(rebuild=true){
   const selected=$('network-component').value;
   $('diagram-canvas').innerHTML=model.components.map((c,i)=>selected==='all'||selected===String(i)?networkSvg(c,colors,i):'').join('');
 }
-function renderDiagram({selectors=false,rebuild=true}={}){
+function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
   if(selectors)refreshDiagramSelectors();
   const line=diagramMode==='line';
   for(const key of ['line','network']){const b=$('diagram-'+key);b.classList.toggle('active',diagramMode===key);b.setAttribute('aria-pressed',String(diagramMode===key))}
   $('line-controls').hidden=!line;$('network-controls').hidden=line;
   if(line)renderLineDiagram();else renderNetworkDiagram(rebuild);
-  setDiagramZoom(1);$('diagram-canvas').scrollTo(0,0);
+  $('diagram-angle').textContent=diagramRotation[diagramMode]*90+'°';
+  setDiagramZoom(keepZoom?diagramZoom:1);$('diagram-canvas').scrollTo(0,0);
 }
 function setDiagramMode(mode){diagramMode=mode;renderDiagram({selectors:true})}
+function rotateDiagram(delta){
+  diagramRotation[diagramMode]=delta===0?0:(diagramRotation[diagramMode]+delta+4)%4;
+  renderDiagram({rebuild:false,keepZoom:true});
+}
 
 function exportProject(){
   const json=JSON.stringify({...project,draft},null,2),blob=new Blob([json],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob);
@@ -345,6 +353,7 @@ function init(){
   for(const id of ['diagram-route','diagram-direction','network-route'])$(id).onchange=()=>renderDiagram();
   $('network-component').onchange=()=>renderDiagram({rebuild:false});
   $('diagram-plus').onclick=()=>setDiagramZoom(diagramZoom*1.25);$('diagram-minus').onclick=()=>setDiagramZoom(diagramZoom/1.25);
+  $('diagram-rotate-left').onclick=()=>rotateDiagram(-1);$('diagram-rotate-right').onclick=()=>rotateDiagram(1);$('diagram-rotate-reset').onclick=()=>rotateDiagram(0);
   $('diagram-fit').onclick=()=>{const widths=[...$('diagram-canvas').querySelectorAll('svg')].map(el=>Number(el.dataset.baseWidth));if(widths.length)setDiagramZoom(Math.min(1,($('diagram-canvas').clientWidth-8)/Math.max(...widths)))};
   $('save-route').onclick=$('save-bottom').onclick=()=>saveRoute();$('save-new').onclick=()=>saveRoute(true);
   $('delete-route').onclick=deleteRoute;$('discard-draft').onclick=()=>{if(dirty()&&!confirm('清空当前草稿？已保存的线路不受影响。'))return;openNew({force:true})};

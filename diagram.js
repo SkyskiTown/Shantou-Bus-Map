@@ -146,5 +146,30 @@ function buildNetwork(routes){
   for(const e of connections)components[componentOf.get(e.a)].edges.push(e);
   return {routes:routeList,components,nodes:list.length,roads:list.filter(x=>x.type==='road').length,stations:list.filter(x=>x.type==='station').length,edges:connections.length};
 }
-return {buildRoute,buildNetwork};
+// Clockwise quarter-turns in screen coordinates. Never mutate recorded route data.
+function rotatePoint(point,turns){
+  const {x,y}=point;
+  switch(mod(turns,4)){
+    case 1:return {x:-y,y:x};
+    case 2:return {x:-x,y:-y};
+    case 3:return {x:y,y:-x};
+    default:return {x,y};
+  }
+}
+function rotateRouteChunk(chunk,turns){
+  return {...chunk,segments:chunk.segments.map(s=>({...s,points:s.points.map(p=>rotatePoint(p,turns)),label:rotatePoint(s.label,turns),heading:mod(s.heading+turns,4)})),stations:chunk.stations.map(s=>({...s,point:rotatePoint(s.point,turns)}))};
+}
+function rotateNetworkLayout(component,turns){
+  turns=mod(turns,4);
+  if(!turns||!component.nodes.length)return component;
+  // Exchange the horizontal/vertical grid spacing for quarter turns, leaving
+  // enough room for the upright road and station labels in the new layout.
+  const nodes=component.nodes.map(n=>{
+    const p=turns%2?{x:n.x*76/245,y:n.y*245/76}:{x:n.x,y:n.y};
+    return {...n,...rotatePoint(p,turns)};
+  });
+  const [minX,minY,maxX,maxY]=nodes.reduce((b,n)=>[Math.min(b[0],n.x),Math.min(b[1],n.y),Math.max(b[2],n.x),Math.max(b[3],n.y)],[Infinity,Infinity,-Infinity,-Infinity]);
+  return {...component,nodes:nodes.map(n=>({...n,x:Math.round(n.x-minX+114),y:Math.round(n.y-minY+52)})),width:Math.max(360,Math.ceil(maxX-minX+228)),height:Math.max(150,Math.ceil(maxY-minY+116))};
+}
+return {buildRoute,buildNetwork,rotatePoint,rotateRouteChunk,rotateNetworkLayout};
 });

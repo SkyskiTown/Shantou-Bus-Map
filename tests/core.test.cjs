@@ -175,3 +175,26 @@ test('whole network shares named roads and same-road stations but retains distin
   assert.ok(edges.some(e=>e.type==='road'&&!e.known));assert.ok(nodes.some(n=>n.name==='丙路'));
   assert.equal(D.buildNetwork([]).nodes,0);
 });
+
+test('rotate line schematic without changing steps or source coordinates',()=>{
+  const original=D.buildRoute({stops:[stop('甲站','甲路'),stop('乙站','乙路','左转')]}).chunks[0];
+  const before=JSON.stringify(original);
+  const turned=D.rotateRouteChunk(original,1);
+  assert.deepEqual(turned.segments[0].points.at(-1),D.rotatePoint(original.segments[0].points.at(-1),1));
+  assert.equal(turned.segments[0].heading,(original.segments[0].heading+1)%4);
+  assert.equal(turned.segments[0].movement,'左转');
+  assert.deepEqual(D.rotateRouteChunk(turned,3),original);
+  assert.equal(JSON.stringify(original),before);
+});
+test('rotate whole network with upright-node room and preserve every edge',()=>{
+  const a=route('a','1',{heading:'',stops:[stop('甲站','甲路'),stop('乙站','乙路','左转'),stop('丙站','丙路','右转')]});
+  const original=D.buildNetwork([a]).components[0],before=JSON.stringify(original);
+  const turned=D.rotateNetworkLayout(original,1);
+  assert.deepEqual(turned.edges,original.edges);
+  assert.deepEqual(turned.nodes.map(n=>n.id),original.nodes.map(n=>n.id));
+  assert.ok(turned.nodes.every(n=>n.x>=114&&n.x<=turned.width-114&&n.y>=52&&n.y<=turned.height-52));
+  const a0=original.nodes[0],b0=original.nodes.find(n=>n.x!==a0.x);
+  const a1=turned.nodes.find(n=>n.id===a0.id),b1=turned.nodes.find(n=>n.id===b0.id);
+  assert.equal(Math.sign(b1.y-a1.y),Math.sign(b0.x-a0.x));
+  assert.equal(JSON.stringify(original),before);
+});
