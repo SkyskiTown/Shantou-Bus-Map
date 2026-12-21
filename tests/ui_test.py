@@ -9,13 +9,32 @@ with sync_playwright() as p:
     if os.path.exists('data/initial.json'):
         page.goto('http://127.0.0.1:8765/')
         page.wait_for_function("document.getElementById('roadCount').textContent==='187' || +document.getElementById('roadCount').textContent>=100")
-        assert page.evaluate("data.meta.layout === 'strict-corridor-v2'")
+        assert page.evaluate("data.meta.layout === 'continuous-corridor-v3'")
         assert page.evaluate("data.roads.filter(r=>r.name).every(r=>r.nodes.every(n=>r.schematicAxis==='h'?n.y===r.schematicTrack:n.x===r.schematicTrack))")
         assert page.evaluate("corridorRuns(data.roads).length>100")
+        assert page.evaluate("data.roads.filter(r=>r.name).every(r=>r.nodes.every((n,i,ns)=>i===0|| (r.schematicAxis==='h'?n.x-ns[i-1].x:n.y-ns[i-1].y)>=0 && (r.schematicAxis==='h'?n.x-ns[i-1].x:n.y-ns[i-1].y)<=1))")
+        assert page.evaluate("(()=>{const vg=C.graph({roads:data.roads.filter(showRoad)}),seen=new Set(),q=[vg.nodes.keys().next().value];while(q.length){const k=q.pop();if(seen.has(k))continue;seen.add(k);for(const e of vg.adj.get(k)||[])q.push(e.to)}return seen.size===vg.nodes.size})()")
         page.screenshot(path='/tmp/shantou-real-grid-test.png')
         page.click('#showConnections')
         assert page.locator('#showConnections').is_checked()
         page.click('#showConnections')
+        page.fill('#search','金砂西路')
+        page.locator('.result').first.click()
+        assert page.locator('#editName').input_value()=='金砂西路'
+        points=page.evaluate("(()=>{const r=data.roads.find(r=>r.name==='金砂西路'),[a,b]=r.schematicGapRanges[0],c=document.getElementById('map').getBoundingClientRect();return [a+2,b-2].map(x=>{const n=r.nodes.find(n=>n.x===x),p=xy(n);return [p[0]+c.left,p[1]+c.top]})})()")
+        page.locator('[data-mode="stop"]').click()
+        for i,(x,y) in enumerate(points):
+            page.fill('#stopName','补齐路段测试站'+str(i))
+            page.mouse.click(x,y)
+            page.click('#commitStop')
+        assert page.locator('#stopCount').inner_text()=='2'
+        page.locator('[data-mode="route"]').click()
+        page.fill('#routeName','连续路段测试')
+        for x,y in points: page.mouse.click(x,y)
+        page.click('#commitRoute')
+        assert page.locator('#routeCount').inner_text()=='1'
+        assert page.evaluate("Boolean(paths.get(data.routes[0].id))")
+        page.locator('[data-mode="browse"]').click()
         page.fill('#search','金砂东路')
         page.locator('.result').first.click()
         assert page.locator('#editName').input_value()=='金砂东路'
@@ -24,7 +43,7 @@ with sync_playwright() as p:
         assert page.locator('#saveState').inner_text()=='已自动保存'
         page.reload()
         page.wait_for_function("document.getElementById('saveState').textContent==='本地数据已载入'")
-        assert page.evaluate("data.meta.layout==='strict-corridor-v2'")
+        assert page.evaluate("data.meta.layout==='continuous-corridor-v3'")
         page.evaluate("localStorage.clear()")
         page.click('#centerMap')
         assert not errors,errors
