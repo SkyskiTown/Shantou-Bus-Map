@@ -40,3 +40,14 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 .insert-gap .insert-stop span{font-size:15px;line-height:1}.insert-gap .insert-stop:disabled{opacity:.45}
 .station-rows .station-row{border-bottom-color:transparent}
 @media(max-width:760px){.insert-gap{padding:3px 4px;min-height:36px}.insert-gap .insert-stop{min-height:32px;padding:4px 12px}}
+
+/* Independent direction list fold controls. Keep counts and actions visible. */
+.direction-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap;min-width:0;max-width:100%}
+.direction-title{min-width:0;overflow-wrap:anywhere}
+.fold-list{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--primary);background:#f6fafa;border-color:#cbdfde;min-height:34px;white-space:nowrap}
+.fold-list:hover{background:#e6f2f0}
+.fold-icon{font-size:18px;line-height:1;font-weight:700;display:inline-block;transform:translateY(2px)}
+.fold-list[aria-expanded="false"] .fold-icon{transform:rotate(180deg) translateY(2px)}
+.direction-card.is-collapsed .section-head{margin-bottom:0}
+.direction-list-body[hidden]{display:none!important}
+@media(max-width:760px){.direction-heading{gap:8px}.fold-list{min-height:36px;padding:7px 10px}}

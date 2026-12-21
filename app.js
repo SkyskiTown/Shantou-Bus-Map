@@ -1,6 +1,7 @@
 'use strict';
 const C=RouteCore,$=id=>document.getElementById(id);
-const STORAGE='shantou-bus-route-records-v1',DRAFT_REVISION=2;
+const STORAGE='shantou-bus-route-records-v1',VIEW_PREFS='shantou-bus-view-v1',DRAFT_REVISION=2;
+const directionFolded={outbound:false,inbound:false};
 let project=C.blank(),draft=C.blankRoute(),view='entry',analysis=null,toastTimer=null;
 const clone=v=>JSON.parse(JSON.stringify(v));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -59,6 +60,25 @@ function insertGapMarkup(key,index,length){
 function countFeedback(key,message='',invalid=false){
   const el=$(key+'-count-feedback'),input=$(key+'-stop-count');
   el.textContent=message;el.hidden=!message;input.setAttribute('aria-invalid',String(invalid));
+}
+// Folding is a view preference only; it never writes or removes route records.
+function setDirectionFold(key,folded,{remember=true}={}){
+  const label=key==='outbound'?'去程':'回程',button=$(key+'-fold');
+  directionFolded[key]=!!folded;
+  $(key+'-list-body').hidden=!!folded;
+  $(key+'-card').classList.toggle('is-collapsed',!!folded);
+  button.setAttribute('aria-expanded',String(!folded));
+  button.setAttribute('aria-label',(folded?'展开':'收起')+label+'站点列表');
+  button.querySelector('.fold-label').textContent=folded?'展开列表':'收起列表';
+  if(remember){try{localStorage.setItem(VIEW_PREFS,JSON.stringify(directionFolded))}catch(_){}}
+}
+function restoreDirectionFolds(){
+  let preferences={};
+  try{preferences=JSON.parse(localStorage.getItem(VIEW_PREFS)||'{}')||{}}catch(_){}
+  for(const key of ['outbound','inbound']){
+    setDirectionFold(key,preferences[key]===true,{remember:false});
+    $(key+'-fold').addEventListener('click',()=>setDirectionFold(key,!directionFolded[key]));
+  }
 }
 function renderRows(key,{syncCount=true}={}){
   const rs=draft[key].stops;
@@ -119,6 +139,7 @@ function insertRow(key,index){
   const between=index<rs.length,nextFilled=between&&C.hasStopData(rs[index]);
   draft[key].stops=C.insertStop(rs,index);
   renderRows(key);persist();message('');
+  if(directionFolded[key])setDirectionFold(key,false);
   const field=$(key+'-rows').querySelector('.station-row[data-index="'+index+'"] [data-field="station"]');
   if(field){field.focus({preventScroll:true});field.scrollIntoView({block:'nearest',inline:'nearest'})}
   if(between)showToast('已插入第 '+(index+1)+' 站。'+(nextFilled?'原站点及行驶步骤已保留，请核对新增站点和下一站之间的行驶方式。':''));
@@ -446,7 +467,7 @@ function init(){
       }else setStatus(dirty()?'已恢复本机草稿':project.routes.length?'已载入本机资料':'尚未录入资料');
     }
   }catch(e){setStatus('本机记录无法读取，请导入备份',true);message('读取本机记录失败。原记录未被自动覆盖，请导入备份或导出当前资料后重新录入。')}
-  renderForm();
+  renderForm();restoreDirectionFolds();
   if(restoredLegacyCount)showToast('旧草稿的空白站点行已调整，已填写资料完整保留');
   for(const k of ['number','start','end'])$(k).addEventListener('input',e=>updateField(k,e.target.value));
   for(const key of ['outbound','inbound']){

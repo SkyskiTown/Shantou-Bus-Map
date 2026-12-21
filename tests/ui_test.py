@@ -538,5 +538,49 @@ with sync_playwright() as p:
     inserting.screenshot(path="/tmp/shantou-route-insert-station-mobile-test.png",full_page=True)
     inserting.click("#save-route")
     assert inserting.locator("#route-count").inner_text()=="1"
+    # Both lists can be folded independently, with counts and route data
+    # unaffected. Fold state persists in a separate local preference.
+    assert inserting.locator("#outbound-fold").get_attribute("aria-expanded")=="true"
+    assert inserting.locator("#inbound-fold").get_attribute("aria-expanded")=="true"
+    saved_before=inserting.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")
+    inserting.click("#outbound-fold")
+    assert inserting.locator("#outbound-list-body").is_hidden()
+    assert inserting.locator("#inbound-list-body").is_visible()
+    assert inserting.locator("#outbound-stop-count").is_visible()
+    assert inserting.locator("#outbound-stop-count").input_value()=="3"
+    assert inserting.locator("#outbound-fold").get_attribute("aria-expanded")=="false"
+    assert "展开列表" in inserting.locator("#outbound-fold").inner_text()
+    inserting.click("#inbound-fold")
+    assert inserting.locator("#inbound-list-body").is_hidden()
+    assert inserting.locator("#inbound-stop-count").input_value()=="4"
+    assert inserting.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==saved_before
+    inserting.reload()
+    assert inserting.locator("#outbound-list-body").is_hidden()
+    assert inserting.locator("#inbound-list-body").is_hidden()
+    assert inserting.locator("#inbound-stop-count").is_visible()
+    inserting.click("#outbound-fold")
+    assert inserting.locator("#outbound-list-body").is_visible()
+    assert inserting.locator("#inbound-list-body").is_hidden()
+    assert going.nth(2).locator('[data-field=station]').input_value()=="乙站"
+    assert going.nth(2).locator(".travel-step").count()==2
+    assert inserting.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==saved_before
+    # Count edits can be made while folded; an explicit add reveals and focuses the new row.
+    inserting.fill("#inbound-stop-count","5")
+    inserting.locator("#inbound-stop-count").press("Enter")
+    assert returning.count()==5 and inserting.locator("#inbound-list-body").is_hidden()
+    inserting.fill("#inbound-stop-count","4")
+    inserting.locator("#inbound-stop-count").press("Enter")
+    inserting.locator("#inbound-card .section-head .add-row").click()
+    assert returning.count()==5 and inserting.locator("#inbound-list-body").is_visible()
+    assert inserting.locator("#inbound-fold").get_attribute("aria-expanded")=="true"
+    assert returning.nth(4).locator('[data-field=station]').evaluate("(el)=>document.activeElement===el")
+    assert returning.nth(3).locator('[data-field=station]').input_value()=="甲站"
+    inserting.click("#outbound-fold")
+    inserting.click("#inbound-fold")
+    assert inserting.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    inserting.screenshot(path="/tmp/shantou-route-folded-lists-mobile-test.png",full_page=True)
+    inserting.click("#save-route")
+    saved_folded=inserting.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")
+    assert len(saved_folded["outbound"]["stops"])==3 and len(saved_folded["inbound"]["stops"])==4
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding and mobile layout")
