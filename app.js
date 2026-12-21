@@ -1,108 +1,136 @@
 'use strict';
-const C=GridCore,$=id=>document.getElementById(id),canvas=$('map'),ctx=canvas.getContext('2d');
-const STORAGE='shantou-bus-grid-v1', uid=()=>crypto.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
-let data=C.blank(),g=C.graph(data),mode='browse',tab='roads',selected=null,draft=[],draftStops=[],undoStack=[],redoStack=[],view={x:0,y:0,scale:10},paths=new Map(),hidden=new Set(),loading=false,dirty=false,initialLoading=true,drag=null,frame=0,search='',lastStatus='';
-const deep=p=>JSON.parse(JSON.stringify(p)),svgNS='http://www.w3.org/2000/svg';
-function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function status(s){lastStatus=s;$('mapStatus').textContent=s;}
-function encodeLocal(p){return JSON.stringify({...p,storageEncoding:'node-tuples',roads:p.roads.map(r=>({...r,nodes:r.nodes.map(n=>[n.key,n.x,n.y])}))})}
-function decodeLocal(raw){const p=JSON.parse(raw);if(p.storageEncoding==='node-tuples'){p.roads=p.roads.map(r=>({...r,nodes:r.nodes.map(([key,x,y])=>({key,x,y}))}));delete p.storageEncoding}return p}
-function save(){try{localStorage.setItem(STORAGE,encodeLocal(data));$('saveState').textContent='已自动保存';dirty=false}catch(e){$('saveState').textContent='本地保存失败，请导出备份';dirty=true}}
-function rebuild(){g=C.graph(data);paths=new Map(data.routes.map(r=>[r.id,C.routePath(g,r.waypoints)]));$('roadCount').textContent=new Set(data.roads.map(r=>r.name).filter(Boolean)).size;$('stopCount').textContent=data.stops.length;$('routeCount').textContent=data.routes.length;$('sourceStatus').textContent=`${data.meta?.source||'用户自定义'} · ${['continuous-corridor-v3','direction-audited-v4'].includes(data.meta?.layout)?new Set(data.roads.filter(r=>r.name&&!r.sourceUnconnected).map(r=>r.name)).size+' 条连通具名道路 · '+new Set(data.roads.filter(r=>r.sourceUnconnected).map(r=>r.name)).size+' 待核实':data.roads.length+' 段道路'} · 非导航地图`;$('undo').disabled=!undoStack.length;$('redo').disabled=!redoStack.length;$('empty').hidden=!!data.roads.length||loading||initialLoading||mode!=='browse';renderList();requestDraw()}
-function apply(next,message){C.validate(next);undoStack.push(deep(data));if(undoStack.length>12)undoStack.shift();redoStack=[];data=next;save();rebuild();status(message)}
-function undo(){if(!undoStack.length)return;redoStack.push(deep(data));data=undoStack.pop();selected=null;draft=[];draftStops=[];save();rebuild();renderPanel();status('已撤销')}
-function redo(){if(!redoStack.length)return;undoStack.push(deep(data));data=redoStack.pop();selected=null;draft=[];draftStops=[];save();rebuild();renderPanel();status('已重做')}
-function fit(){const ns=[...g.nodes.values()];const w=canvas.clientWidth,h=canvas.clientHeight;if(!ns.length){view={x:w/2,y:h/2,scale:15};requestDraw();return}let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const n of ns){minX=Math.min(minX,n.x);maxX=Math.max(maxX,n.x);minY=Math.min(minY,n.y);maxY=Math.max(maxY,n.y)}const s=Math.max(.15,Math.min(40,(w-80)/Math.max(1,maxX-minX),(h-100)/Math.max(1,maxY-minY)));view={scale:s,x:(w-(maxX+minX)*s)/2,y:(h-(maxY+minY)*s)/2};requestDraw()}
-// On first load, show the dense city centre at readable street spacing.
-function centerMap(){const f=data.meta?.focus;if(!f){fit();return}const w=canvas.clientWidth,h=canvas.clientHeight,s=w<500?3.5:3.1;view={scale:s,x:w/2-f.x*s,y:h/2-f.y*s};requestDraw()}
-function showRoad(r){const mark=selected?.type==='road'&&(selected.id===r.id||selected.name===r.name);if(mark||$('showConnections').checked)return true;if(r.sourceUnconnected)return false;return !data.meta?.layout||!!r.name||r.kind==='custom'||!!r.schematicContinuity}
-function pickNode(x,y,max){let best=null,dist=max*max,rank=-1;for(const r of data.roads){if(!showRoad(r))continue;for(const n of r.nodes){const d=(n.x-x)**2+(n.y-y)**2;const priority=(g.adj.get(n.key)?.length||0)*2+Number(n.key.startsWith('osm:'));if(d<dist-1e-8||Math.abs(d-dist)<1e-8&&priority>rank){best=n;dist=d;rank=priority}}}return best}
-function corridorRuns(roads){
-  const grouped=new Map();
-  for(const road of roads)for(const run of runs(road.nodes)){
-    if(!road.name)continue;
-    const h=run.orient==='h',axis=h?run.a.y:run.a.x,a=h?run.a.x:run.a.y,b=h?run.b.x:run.b.y,key=road.name+'|'+run.orient+'|'+axis;
-    if(!grouped.has(key))grouped.set(key,{road,orient:run.orient,axis,intervals:[]});
-    grouped.get(key).intervals.push([Math.min(a,b),Math.max(a,b)]);
-  }
-  const result=[];
-  for(const item of grouped.values()){
-    item.intervals.sort((a,b)=>a[0]-b[0]);let span=null;
-    const emit=()=>{if(!span)return;const h=item.orient==='h';result.push({road:item.road,orient:item.orient,a:h?{x:span[0],y:item.axis}:{x:item.axis,y:span[0]},b:h?{x:span[1],y:item.axis}:{x:item.axis,y:span[1]}})};
-    for(const i of item.intervals){if(span&&i[0]<=span[1]+1)span[1]=Math.max(span[1],i[1]);else{emit();span=[...i]}}emit();
-  }
-  return result;
+const C=RouteCore,$=id=>document.getElementById(id);
+const STORAGE='shantou-bus-route-records-v1';
+let project=C.blank(),draft=C.blankRoute(),view='entry',analysis=null,toastTimer=null;
+const clone=v=>JSON.parse(JSON.stringify(v));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const trim=s=>String(s||'').trim();
+function activeRoute(){return project.routes.find(r=>r.id===draft.id)||null}
+function relevant(r){return r.stops.filter(s=>trim(s.station)||trim(s.road)||trim(s.movement))}
+function fingerprint(r){const v=clone(r);for(const k of ['outbound','inbound'])v[k].stops=relevant(v[k]);return JSON.stringify(v)}
+function dirty(){const saved=activeRoute();return saved?fingerprint(saved)!==fingerprint(draft):fingerprint(C.blankRoute())!==fingerprint(draft)}
+function setStatus(value,bad=false){$('save-status').textContent=value;$('save-status').style.color=bad?'#a33d34':''}
+function persist(){
+  try{localStorage.setItem(STORAGE,JSON.stringify({...project,draft}));setStatus(dirty()?'草稿已保存于本机':project.routes.length?'已保存于本机':'尚未录入资料');return true}
+  catch(e){setStatus('本地保存失败，请导出备份',true);return false}
 }
-function xy(n){return [view.x+n.x*view.scale,view.y+n.y*view.scale]}
-function world(x,y){return {x:(x-view.x)/view.scale,y:(y-view.y)/view.scale}}
-function zoom(f,cx=canvas.clientWidth/2,cy=canvas.clientHeight/2){const old=view.scale,next=Math.max(.15,Math.min(75,old*f));const p=world(cx,cy);view.scale=next;view.x=cx-p.x*next;view.y=cy-p.y*next;requestDraw()}
-function requestDraw(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw()})}
-function line(nodes,color,width,dash=[]){if(!nodes?.length)return;ctx.beginPath();const [x,y]=xy(nodes[0]);ctx.moveTo(x,y);for(let i=1;i<nodes.length;i++){const p=xy(nodes[i]);ctx.lineTo(...p)}ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='butt';ctx.lineJoin='miter';ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([])}
-function roadWidth(r){return /trunk|primary/.test(r.kind)?4:/secondary|tertiary/.test(r.kind)?2.8:2}
-function visibleBox(nodes,w,h){let l=Infinity,t=Infinity,r=-Infinity,b=-Infinity;for(const n of nodes){const [x,y]=xy(n);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y)}return r>=-40&&b>=-40&&l<=w+40&&t<=h+40}
-function runs(nodes){let out=[];for(let i=1;i<nodes.length;i++){const a=nodes[i-1],b=nodes[i];if(a.x===b.x&&a.y===b.y)continue;const orient=a.y===b.y?'h':'v';const prev=out[out.length-1];if(prev?.orient===orient&&((orient==='h'&&Math.sign(prev.b.x-prev.a.x)===Math.sign(b.x-a.x))||(orient==='v'&&Math.sign(prev.b.y-prev.a.y)===Math.sign(b.y-a.y))))prev.b=b;else out.push({a,b,orient})}return out;}
-function draw(){const ratio=Math.min(devicePixelRatio||1,2),w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#f7faf9';ctx.fillRect(0,0,w,h);let step=view.scale*(data.meta?.gridSpacing||1);while(step<12)step*=2;ctx.strokeStyle='#e7ebeb';ctx.lineWidth=.75;ctx.beginPath();for(let x=((view.x%step)+step)%step;x<w;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,h)}for(let y=((view.y%step)+step)%step;y<h;y+=step){ctx.moveTo(0,y);ctx.lineTo(w,y)}ctx.stroke();
-const visible=data.roads.filter(r=>showRoad(r)&&visibleBox(r.nodes,w,h));for(const r of visible){const mark=selected?.type==='road'&&(selected.id===r.id||selected.name===r.name);line(r.nodes,mark?'#13848d':r.name||r.schematicContinuity?'#879b9f':'#d1dcde',(r.name?roadWidth(r):r.schematicContinuity?2.5:1.4)+(mark?2:0),[])}
-const activeRoutes=data.routes.filter(r=>!hidden.has(r.id)&&paths.get(r.id));const slots=new Map();const edgeKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;for(const r of activeRoutes){const p=paths.get(r.id);for(let i=1;i<p.length;i++){let k=edgeKey(p[i-1],p[i]);if(!slots.has(k))slots.set(k,[]);if(!slots.get(k).includes(r.id))slots.get(k).push(r.id)}}
-for(const r of activeRoutes){const p=paths.get(r.id);let previous=null;ctx.beginPath();for(let i=1;i<p.length;i++){const a=g.nodes.get(p[i-1]),b=g.nodes.get(p[i]);if(!a||!b||a.x===b.x&&a.y===b.y)continue;const slot=slots.get(edgeKey(a.key,b.key)),offset=(slot.indexOf(r.id)-(slot.length-1)/2)*4.6;const aa=xy(a),bb=xy(b);if(a.y===b.y){aa[1]+=offset;bb[1]+=offset}else{aa[0]+=offset;bb[0]+=offset}if(previous){if(previous[0]!==aa[0]&&previous[1]!==aa[1])ctx.lineTo(aa[0],previous[1]);ctx.lineTo(...aa)}else ctx.moveTo(...aa);ctx.lineTo(...bb);previous=bb}ctx.strokeStyle=r.color;ctx.lineWidth=selected?.id===r.id?4.5:3;ctx.lineCap='butt';ctx.lineJoin='miter';ctx.stroke()}
-// Choose road labels on longer visible straight sections and avoid overlapping labels.
-const labels=[],seen=new Map();ctx.font='12px "Microsoft YaHei", "PingFang SC", sans-serif';
-for(const run of corridorRuns(visible)){
-  const road=run.road,major=/trunk|primary|secondary/.test(road.kind)||road.kind==='custom';
-  if(view.scale<2.5&&!major)continue;
-  if(/辅路|辅道|铺路/.test(road.name)&&view.scale<9&&selected?.name!==road.name)continue;
-  const [x1,y1]=xy(run.a),[x2,y2]=xy(run.b),horizontal=run.orient==='h',textWidth=ctx.measureText(road.name).width;
-  const lo=Math.max(12,horizontal?Math.min(x1,x2):Math.min(y1,y2)),hi=Math.min((horizontal?w:h)-12,horizontal?Math.max(x1,x2):Math.max(y1,y2));
-  const len=hi-lo;if(len<textWidth+4)continue;
-  const count=Math.max(1,Math.floor(len/240));
-  for(let k=0;k<count;k++){
-    const v=lo+(k+.5)*(hi-lo)/count,x=horizontal?v:x1-9,y=horizontal?y1-9:v;
-    if(x<8||x>w-8||y<8||y>h-8)continue;
-    labels.push({road,x,y,bw:horizontal?textWidth+8:16,bh:horizontal?16:textWidth+8,orient:run.orient,len,major});
-  }
+function message(s,type='error'){const el=$('message');el.textContent=s;el.className='message'+(type==='success'?' success':'');el.hidden=!s}
+function showToast(s){const el=$('toast');el.textContent=s;el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,3000)}
+function updateRouteLabels(){
+  const start=trim(draft.start)||'起始站',end=trim(draft.end)||'终点站';
+  $('outbound-label').textContent=start+' → '+end;
+  $('inbound-label').textContent=end+' → '+start;
 }
-labels.sort((a,b)=>Number(selected?.name===b.road.name)-Number(selected?.name===a.road.name)||Number(b.major)-Number(a.major)||b.len-a.len);
-const placed=[];for(const l of labels){
- const b={l:l.x-l.bw/2,r:l.x+l.bw/2,t:l.y-l.bh/2,b:l.y+l.bh/2};
- if(b.l<0||b.t<0||b.r>w||b.b>h||placed.some(p=>b.l<p.r&&b.r>p.l&&b.t<p.b&&b.b>p.t))continue;
- const prev=seen.get(l.road.name)||[];if(prev.some(p=>Math.hypot(p.x-l.x,p.y-l.y)<180))continue;prev.push(l);seen.set(l.road.name,prev);
- placed.push(b);ctx.save();ctx.translate(l.x,l.y);if(l.orient==='v')ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#f7faf9';ctx.strokeText(l.road.name,0,0);ctx.fillStyle='#243e47';ctx.fillText(l.road.name,0,0);ctx.restore();
+function renderList(){
+  $('route-count').textContent=project.routes.length;
+  const s=$('search').value.trim().toLowerCase();
+  const rs=project.routes.filter(r=>[r.number,r.start,r.end,...r.outbound.stops.flatMap(x=>[x.station,x.road]),...r.inbound.stops.flatMap(x=>[x.station,x.road])].some(v=>v.toLowerCase().includes(s)));
+  $('route-list').innerHTML=rs.length?rs.map(r=>'<button class="route-item'+(r.id===draft.id?' selected':'')+'" data-id="'+esc(r.id)+'"><span class="route-number">'+esc(r.number)+'</span><span class="route-text"><span class="route-title">'+esc(r.start)+' → '+esc(r.end)+'</span><span class="route-sub">去程 '+r.outbound.stops.length+' 站 · 回程 '+r.inbound.stops.length+' 站</span></span></button>').join(''):'<div class="list-empty">'+(project.routes.length?'没有符合搜索条件的线路。':'暂无线路，点击「新增线路」开始。')+'</div>';
+  $('direction-badge').textContent=project.routes.length;
 }
-for(const s of data.stops){const n=g.nodes.get(s.key);if(!n)continue;const [x,y]=xy(n);if(x<-10||y<-10||x>w+10||y>h+10)continue;ctx.beginPath();ctx.arc(x,y,selected?.id===s.id?6:4,0,2*Math.PI);ctx.fillStyle='white';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=selected?.id===s.id?'#d26d30':'#244f61';ctx.stroke();if(view.scale>6||selected?.id===s.id){ctx.font='11px "Microsoft YaHei",sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.strokeStyle='white';ctx.lineWidth=3;ctx.strokeText(s.name,x+7,y-8);ctx.fillStyle='#183e50';ctx.fillText(s.name,x+7,y-8)}}
-if(mode==='road'&&draft.length){const nodes=[draft[0]];for(let i=1;i<draft.length;i++)nodes.push(...C.axial(draft[i-1],draft[i],'draft').slice(1));line(nodes,'#127e8a',3,[6,4]);for(const n of draft){const [x,y]=xy(n);ctx.fillStyle='#127e8a';ctx.fillRect(x-3,y-3,6,6)}}if(mode==='stop'&&draft.length){const n=g.nodes.get(draft[0]);if(n){const [x,y]=xy(n);ctx.beginPath();ctx.arc(x,y,7,0,2*Math.PI);ctx.strokeStyle='#e68135';ctx.lineWidth=2;ctx.stroke()}}if(mode==='route'&&draft.length){const path=C.routePath(g,draft);if(path)line(path.map(k=>g.nodes.get(k)),$('routeColor')?.value||'#d55353',4,[7,4]);for(const k of draft){const n=g.nodes.get(k);if(n){const [x,y]=xy(n);ctx.fillStyle='#d55353';ctx.beginPath();ctx.arc(x,y,5,0,2*Math.PI);ctx.fill()}}}}
-function setMode(m){mode=m;draft=[];draftStops=[];selected=null;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));renderPanel();renderList();$('empty').hidden=!!data.roads.length||loading||initialLoading||mode!=='browse';requestDraw()}
-function renderPanel(){let p=$('panel');if(mode==='browse'){if(selected?.type==='road'){const roads=data.roads.filter(r=>selected.id?r.id===selected.id:r.name===selected.name);const name=roads[0]?.name||'';p.innerHTML=`<h2>道路信息</h2><label for="editName">道路名称</label><input id="editName" value="${esc(name)}"><p class="hint">${roads.length} 个道路段 · ${esc(roads[0]?.source||'')}</p><div class="row"><button id="rename" class="primary">更新路名</button><button id="remove" class="danger">删除</button></div>`;if(roads.length){$('rename').onclick=()=>{const n=$('editName').value.trim();if(!n)return status('路名不能为空');const next=deep(data),ids=new Set(roads.map(r=>r.id));next.roads.forEach(r=>{if(ids.has(r.id))r.name=n});apply(next,'路名已更新');selected={type:'road',name:n};renderPanel();renderList()};$('remove').onclick=()=>removeRoads(roads)}return}if(selected?.type==='stop'){let s=data.stops.find(v=>v.id===selected.id);if(s){p.innerHTML=`<h2>公交站点</h2><label for="editStop">站名</label><input id="editStop" value="${esc(s.name)}"><div class="row"><button class="primary" id="renameStop">保存</button><button class="danger" id="removeStop">删除</button></div>`;$('renameStop').onclick=()=>{const n=$('editStop').value.trim();if(!n)return status('站名不能为空');const next=deep(data);next.stops.find(v=>v.id===s.id).name=n;apply(next,'站名已更新')};$('removeStop').onclick=()=>{if(data.routes.some(r=>r.stopIds.includes(s.id)))return status('此站点被线路使用，请先调整相关线路。');const next=deep(data);next.stops=next.stops.filter(v=>v.id!==s.id);selected=null;apply(next,'站点已删除');renderPanel()};return}}
-if(selected?.type==='route'){let r=data.routes.find(v=>v.id===selected.id);if(r){p.innerHTML=`<h2>公交线路</h2><label for="editRoute">线路名称</label><input id="editRoute" value="${esc(r.name)}"><label for="editDir">方向</label><select id="editDir">${['上行','下行','环线','单向'].map(d=>`<option${d===r.direction?' selected':''}>${d}</option>`).join('')}</select><label for="editColor">颜色</label><input id="editColor" type="color" value="${esc(r.color)}"><p class="hint">${r.waypoints.length} 个途经点 · ${r.stopIds.length} 个停靠站 · ${paths.get(r.id)?'路径已连通':'道路尚未连通'}</p><div class="row"><button id="updateRoute" class="primary">保存</button><button id="editPath">调整路径</button></div><div class="row"><button id="toggleLine">${hidden.has(r.id)?'显示':'隐藏'}线路</button><button class="danger" id="removeRoute">删除</button></div>`;$('updateRoute').onclick=()=>{const n=$('editRoute').value.trim();if(!n)return status('线路名称不能为空');const next=deep(data),v=next.routes.find(v=>v.id===r.id);Object.assign(v,{name:n,direction:$('editDir').value,color:$('editColor').value});apply(next,'线路已更新')};$('editPath').onclick=()=>{mode='route';selected={type:'route',id:r.id};draft=[...r.waypoints];draftStops=[...r.stopIds];document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode==='route'));renderPanel();requestDraw()};$('toggleLine').onclick=()=>{if(hidden.has(r.id))hidden.delete(r.id);else hidden.add(r.id);renderPanel();renderList();requestDraw()};$('removeRoute').onclick=()=>{const next=deep(data);next.routes=next.routes.filter(v=>v.id!==r.id);selected=null;apply(next,'线路已删除');renderPanel()};return}}p.innerHTML='<h2>查看线网</h2><p class="hint">搜索或点击道路、站点，查看和编辑信息。拖动地图，滚轮或右侧按钮缩放。选择“道路 / 站点 / 线路”开始编辑。</p>';return}
-if(mode==='road'){p.innerHTML='<h2>绘制道路</h2><label for="roadName">路名</label><input id="roadName" placeholder="输入真实道路名称"><p class="hint">在地图上依次点击网格点，自动沿横竖方向连接。点击已存在节点可连接道路。</p><p class="hint" id="draftInfo">已选 0 个点</p><div class="row"><button id="commitRoad" class="primary">保存道路</button><button id="clearDraft">清空</button></div>'; $('commitRoad').onclick=()=>{try{const next=deep(data);next.roads.push(C.manualRoad(data,$('roadName').value,draft,uid()));draft=[];apply(next,'道路已保存');$('draftInfo').textContent='已选 0 个点';$('roadName').value=''}catch(e){status(e.message)}}; $('clearDraft').onclick=()=>{draft=[];$('draftInfo').textContent='已选 0 个点';requestDraw()};return}
-if(mode==='stop'){p.innerHTML='<h2>添加站点</h2><label for="stopName">站点名称</label><input id="stopName" placeholder="输入站名"><p class="hint">点击道路上的最近网格节点，确认站点位置，再保存。</p><p class="hint" id="draftInfo">尚未选择位置</p><div class="row"><button id="commitStop" class="primary">保存站点</button><button id="clearDraft">清空</button></div>';$('commitStop').onclick=()=>{const name=$('stopName').value.trim();if(!name||!draft[0])return status('请填写站名并点击道路');const next=deep(data);next.stops.push({id:uid(),name,key:draft[0]});draft=[];apply(next,'站点已保存');$('draftInfo').textContent='尚未选择位置';$('stopName').value=''};$('clearDraft').onclick=()=>{draft=[];$('draftInfo').textContent='尚未选择位置';requestDraw()};return}
-if(mode==='route'){const editing=selected?.type==='route'?data.routes.find(v=>v.id===selected.id):null;p.innerHTML=`<h2>${editing?'调整路径':'创建线路'}</h2><label for="routeName">线路名称</label><input id="routeName" value="${esc(editing?.name||'')}" placeholder="例如：1路"><div class="row"><div><label for="routeDir">方向</label><select id="routeDir">${['上行','下行','环线','单向'].map(d=>`<option${d===editing?.direction?' selected':''}>${d}</option>`).join('')}</select></div><div><label for="routeColor">线路颜色</label><input id="routeColor" type="color" value="${esc(editing?.color||'#d55353')}"></div></div><p class="hint">依次点击站点和道路上的途经点；两点间自动沿连通道路寻路。可添加途经点修正走向。环线会连接回起点。</p><p id="draftInfo" class="hint">已选 ${draft.length} 个途经点 · ${draftStops.length} 个站点</p><div class="row"><button id="commitRoute" class="primary">保存线路</button><button id="backPoint">撤回一点</button></div><div class="row"><button id="clearDraft">清空路径</button></div>`;$('routeColor').oninput=requestDraw;$('commitRoute').onclick=()=>{const name=$('routeName').value.trim(),direction=$('routeDir').value;if(!name||draft.length<2)return status('请输入线路名并选至少两个途经点');let wp=[...draft];if(direction==='环线'&&wp[0]!==wp.at(-1))wp.push(wp[0]);if(!C.routePath(g,wp))return status('所选途经点之间没有连通道路');const next=deep(data),r={id:editing?.id||uid(),name,direction,color:$('routeColor').value,waypoints:wp,stopIds:[...draftStops]};if(editing)next.routes[next.routes.findIndex(v=>v.id===editing.id)]=r;else next.routes.push(r);draft=[];draftStops=[];apply(next,'线路已保存');setMode('browse');selected={type:'route',id:r.id};renderPanel();renderList();requestDraw()};$('backPoint').onclick=()=>{const k=draft.pop();if(k&&!draft.includes(k))draftStops=draftStops.filter(id=>data.stops.find(s=>s.id===id)?.key!==k);draftInfo();requestDraw()};$('clearDraft').onclick=()=>{draft=[];draftStops=[];draftInfo();requestDraw()};}}
-function draftInfo(){if($('draftInfo'))$('draftInfo').textContent=`已选 ${draft.length} 个途经点 · ${draftStops.length} 个站点`}
-function removeRoads(roads){const set=new Set(roads.map(r=>r.id)),next=deep(data);next.roads=next.roads.filter(r=>!set.has(r.id));try{C.validate(next);const ng=C.graph(next);if(next.routes.some(r=>!C.routePath(ng,r.waypoints)))return status('删除会切断现有线路，请先修改线路');selected=null;apply(next,'道路已删除');renderPanel()}catch(e){status('此道路仍被站点或线路引用，无法删除。')}}
-function renderList(){const q=search.trim().toLowerCase(),out=$('results');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));let items=[];if(tab==='roads')items=C.namedRoads(data).filter(([name])=>name.toLowerCase().includes(q)).map(([name,rs])=>({name,note:rs.some(r=>r.sourceUnconnected)?'待核实':rs[0].id.startsWith('corridor3:')?'连续道路':rs.length+' 段',type:'road',nameKey:rs[0].name,selected:selected?.type==='road'&&selected.name===rs[0].name}));if(tab==='stops')items=data.stops.filter(s=>s.name.toLowerCase().includes(q)).map(s=>({name:s.name,type:'stop',id:s.id,note:'站点',selected:selected?.id===s.id}));if(tab==='routes')items=data.routes.filter(r=>r.name.toLowerCase().includes(q)).map(r=>({name:r.name,type:'route',id:r.id,note:r.direction+(hidden.has(r.id)?' · 隐藏':''),color:r.color,selected:selected?.id===r.id}));out.replaceChildren();for(const item of items.slice(0,160)){const b=document.createElement('button');b.className='result'+(item.selected?' chosen':'');b.setAttribute('role','listitem');const dot=document.createElement('span');dot.className='result-dot';if(item.color)dot.style.background=item.color;const strong=document.createElement('b');strong.textContent=item.name;const small=document.createElement('small');small.textContent=item.note;b.append(dot,strong,small);b.onclick=()=>{setMode('browse');selected={type:item.type,id:item.id,name:item.nameKey};renderPanel();renderList();focusSelected();requestDraw()};out.append(b)}if(!items.length||items.length>160){let n=document.createElement('p');n.className='results-note';n.textContent=!items.length?'没有匹配的数据':`显示前 160 项，共 ${items.length} 项；使用搜索定位。`;out.append(n)}}
-function focusSelected(){let ns=[];if(selected.type==='road')ns=data.roads.filter(r=>r.name===selected.name||r.id===selected.id).flatMap(r=>r.nodes);if(selected.type==='stop'){const s=data.stops.find(s=>s.id===selected.id);if(s)ns=[g.nodes.get(s.key)]}if(selected.type==='route')ns=(paths.get(selected.id)||[]).map(k=>g.nodes.get(k));if(!ns.length)return;let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const n of ns){minX=Math.min(minX,n.x);maxX=Math.max(maxX,n.x);minY=Math.min(minY,n.y);maxY=Math.max(maxY,n.y)}view.scale=Math.max(2.5,Math.min(35,(canvas.clientWidth-80)/Math.max(4,maxX-minX),(canvas.clientHeight-100)/Math.max(4,maxY-minY)));view.x=(canvas.clientWidth-(minX+maxX)*view.scale)/2;view.y=(canvas.clientHeight-(minY+maxY)*view.scale)/2;requestDraw()}
-function clickAt(px,py){const p=world(px,py);if(mode==='road'){draft.push({x:Math.round(p.x),y:Math.round(p.y),key:'draft:'+draft.length});$('draftInfo').textContent=`已选 ${draft.length} 个点`;requestDraw();return}let nearestStop=null,sd=12;for(const s of data.stops){const n=g.nodes.get(s.key),a=xy(n),d=Math.hypot(a[0]-px,a[1]-py);if(d<sd){sd=d;nearestStop=s}}const node=nearestStop?g.nodes.get(nearestStop.key):pickNode(p.x,p.y,Math.max(0.9,16/view.scale));if(!node){selected=null;if(mode==='browse')renderPanel();return status('请点击道路上的网格节点，或放大后再试。')}if(mode==='stop'){draft=[node.key];$('draftInfo').textContent=`已选位置：${node.x}, ${node.y}`;status('站点已定位，填写名称后保存');requestDraw();return}if(mode==='route'){if(draft.at(-1)===node.key)return status('已选此点');if(draft.length&&!C.shortest(g,draft.at(-1),node.key))return status('与上一个途经点不连通；请检查路网。');draft.push(node.key);if(nearestStop&&!draftStops.includes(nearestStop.id))draftStops.push(nearestStop.id);draftInfo();requestDraw();return}if(nearestStop)selected={type:'stop',id:nearestStop.id};else{const road=data.roads.find(r=>r.name&&showRoad(r)&&r.nodes.some(n=>n.key===node.key))||data.roads.find(r=>showRoad(r)&&r.nodes.some(n=>n.key===node.key));if(road)selected={type:'road',...(road.name?{}:{id:road.id}),name:road.name}}renderPanel();renderList();requestDraw()}
-// Pointer panning works for touch, mouse and pen. Editing is click-only.
-canvas.addEventListener('pointerdown',e=>{if(e.button!==0&&e.button!==1)return;canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,ox:view.x,oy:view.y,moved:false};canvas.style.cursor='grabbing'});canvas.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){view.x=drag.ox+dx;view.y=drag.oy+dy;requestDraw()}});canvas.addEventListener('pointerup',e=>{if(!drag||drag.id!==e.pointerId)return;const moved=drag.moved;drag=null;canvas.style.cursor='crosshair';if(!moved){const b=canvas.getBoundingClientRect();clickAt(e.clientX-b.left,e.clientY-b.top)}});canvas.addEventListener('pointercancel',()=>{drag=null;canvas.style.cursor='crosshair'});canvas.addEventListener('wheel',e=>{e.preventDefault();const b=canvas.getBoundingClientRect();zoom(Math.exp(-e.deltaY*.0014),e.clientX-b.left,e.clientY-b.top)},{passive:false});new ResizeObserver(requestDraw).observe(canvas);
-function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
-function exportSvg(){const ns=[...g.nodes.values()];if(!ns.length)return status('暂无地图可导出');let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const n of ns){minX=Math.min(minX,n.x);minY=Math.min(minY,n.y);maxX=Math.max(maxX,n.x);maxY=Math.max(maxY,n.y)}const S=8,p=n=>`${(n.x-minX)*S+36},${(n.y-minY)*S+40}`,w=(maxX-minX)*S+72,h=(maxY-minY)*S+90;let content=`<rect width="100%" height="100%" fill="#f7faf9"/><g fill="none" stroke="#b8c8ca" stroke-width="3" stroke-linejoin="round">`;for(const r of data.roads.filter(showRoad))content+=`<polyline points="${r.nodes.map(p).join(' ')}"/>`;content+='</g>';for(const r of data.routes){if(hidden.has(r.id)||!paths.get(r.id))continue;content+=`<polyline points="${paths.get(r.id).map(k=>p(g.nodes.get(k))).join(' ')}" stroke="${r.color}" stroke-width="3" stroke-linecap="round" fill="none"/>`}for(const [name,rs] of C.namedRoads({roads:data.roads.filter(showRoad)})){if(!rs[0].name)continue;const run=rs.flatMap(r=>runs(r.nodes)).sort((a,b)=>Math.hypot(b.b.x-b.a.x,b.b.y-b.a.y)-Math.hypot(a.b.x-a.a.x,a.b.y-a.a.y))[0];if(!run)continue;const x=((run.a.x+run.b.x)/2-minX)*S+36,y=((run.a.y+run.b.y)/2-minY)*S+33;content+=`<text x="${x}" y="${y}" font-size="9" fill="#365660" text-anchor="middle" transform="${run.orient==='v'?`rotate(-90 ${x} ${y})`:''}">${esc(name)}</text>`}for(const s of data.stops){const [x,y]=p(g.nodes.get(s.key)).split(',');content+=`<circle cx="${x}" cy="${y}" r="3" fill="white" stroke="#244f61"/><text x="${Number(x)+5}" y="${Number(y)-6}" font-size="9" fill="#244f61">${esc(s.name)}</text>`}content+=`<text x="16" y="${h-12}" font-size="10" fill="#637780">© OpenStreetMap contributors · ODbL · 井字形示意图，非导航地图</text>`;download('Shantou-Bus-Map.svg',`<svg xmlns="${svgNS}" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${content}</svg>`,'image/svg+xml');status('已生成 SVG 导出文件')}
-async function loadOSM({silent=false}={}){if(loading)return;if(data.roads.length&&!silent){if(!confirm('重新载入初始井字底图会替换现有道路、站点和线路。请先导出备份，是否继续？'))return}loading=true;rebuild();$('loadOSM').disabled=true;status('正在获取金平、龙湖的 OSM 道路…');let last;try{try{const bundled=await fetch('./data/initial.json',{cache:'no-cache'});if(bundled.ok){const next=C.schematize(C.validate(await bundled.json()));if(next.roads.length){apply(next,'方向校正井字底图已载入');setMode('browse');centerMap();return}}}catch(e){last=e}for(const endpoint of C.ENDPOINTS){try{const response=await fetch(endpoint+'?data='+encodeURIComponent(C.QUERY),{signal:AbortSignal.timeout(180000)});if(!response.ok)throw Error('HTTP '+response.status);const raw=await response.json(),next=C.schematize(C.osmToProject(raw));if(!next.roads.some(r=>r.name))throw Error('未下载到有名称的道路');apply(next,'初始路网已载入：'+next.roads.length+' 段道路');selected=null;fit();renderPanel();return}catch(e){last=e}}throw last||Error('没有可用服务')}catch(e){status('OSM 下载未成功，请稍后重试，或导入 Overpass JSON。');console.warn('OSM import unavailable:',e.message)}finally{loading=false;$('loadOSM').disabled=false;rebuild()}}
-$('undo').onclick=undo;$('redo').onclick=redo;$('plus').onclick=()=>zoom(1.35);$('minus').onclick=()=>zoom(1/1.35);$('fit').onclick=fit;$('centerMap').onclick=centerMap;$('showConnections').onchange=requestDraw;$('loadOSM').onclick=()=>loadOSM();$('loadEmpty').onclick=()=>loadOSM();$('exportSvg').onclick=exportSvg;$('export').onclick=()=>{download('Shantou-Bus-Map.json',JSON.stringify(data,null,2),'application/json');status('已生成 JSON 备份')};$('import').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>100*1024*1024)throw Error('文件超过100MB');const raw=JSON.parse(await f.text());const next=C.schematize(Array.isArray(raw.elements)?C.osmToProject(raw):C.validate(raw));if(data.roads.length&&!confirm('导入将替换当前地图。继续？'))return;apply(next,'导入成功');setMode('browse');fit()}catch(e){status('导入失败：'+e.message)}finally{$('file').value=''}};
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;renderList()});$('search').oninput=e=>{search=e.target.value;renderList()};document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!['INPUT','TEXTAREA'].includes(document.activeElement.tagName)){if(e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}if(e.key.toLowerCase()==='y'){e.preventDefault();redo()}}});window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-async function init(){try{const saved=localStorage.getItem(STORAGE);if(saved){const old=C.validate(decodeLocal(saved));data=C.schematize(old);
-if(old.meta?.layout==='continuous-corridor-v3'){
-  // Only replace the exact unmodified official v3 baseline. Preserve any
-  // edited or imported project, including projects with changed coordinates.
-  let baseline=false;
-  if(!old.stops.length&&!old.routes.length&&old.roads.length===1203&&crypto.subtle){
-    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(old.roads)));
-    baseline=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')==='0e088ce699ebe427d6997d2231d6c67f7cf57c798aa64dc05d65305992844994';
-  }
-  if(baseline){
-    const res=await fetch('./data/initial.json',{cache:'no-cache'});
-    if(res.ok){const next=C.schematize(C.validate(await res.json()));if(next.meta?.layout==='direction-audited-v4')data=next;}
-  }
-  if(data===old)status('已保留旧版编辑数据；如需方向校正版，请先导出备份，再载入初始井字底图。');
+function rowMarkup(r,key,i,length){
+  const label=key==='outbound'?'去程':'回程',prefix=label+' 第 '+(i+1)+' 站';
+  const movePlaceholder=i===0?'首站可注明起步方向或留空':'例如：直行；左转进入某路；完整描述拐弯过程';
+  return '<div class="station-row" data-index="'+i+'"><span class="row-num">'+(i+1)+'</span>'+
+    '<label class="station-field"><span class="mobile-label">站点名称</span><input data-field="station" aria-label="'+prefix+' 站点名称" maxlength="300" placeholder="填写站点名称" value="'+esc(r.station)+'" autocomplete="off"></label>'+
+    '<label class="road-field"><span class="mobile-label">站点所在道路</span><input data-field="road" aria-label="'+prefix+' 站点所在道路" maxlength="300" placeholder="填写道路全名" value="'+esc(r.road)+'" autocomplete="off"></label>'+
+    '<label class="movement-field"><span class="mobile-label">从上一站到本站如何行驶</span><textarea data-field="movement" aria-label="'+prefix+' 从上一站到本站如何行驶" rows="1" maxlength="2000" placeholder="'+movePlaceholder+'">'+esc(r.movement)+'</textarea></label>'+
+    '<div class="row-actions"><button class="icon-btn" data-action="up" title="上移" aria-label="'+prefix+' 上移" '+(i===0?'disabled':'')+'>↑</button>'+
+    '<button class="icon-btn" data-action="down" title="下移" aria-label="'+prefix+' 下移" '+(i===length-1?'disabled':'')+'>↓</button>'+
+    '<button class="icon-btn del-row" data-action="delete" title="删除" aria-label="'+prefix+' 删除">×</button></div></div>';
 }
-$('saveState').textContent=data!==old?'已升级本地地图布局':'本地数据已载入';if(data!==old)status('原本地数据未覆盖；新版方向校正布局已载入，可导出备份。');initialLoading=false;rebuild();centerMap();renderPanel();return}}catch(e){status('本地数据无法读取，请导入备份。')}
-try{const res=await fetch('./data/initial.json',{cache:'no-cache'});if(res.ok){const p=C.schematize(C.validate(await res.json()));if(p.roads.length){data=p;$('saveState').textContent='方向校正井字底图已载入';initialLoading=false;rebuild();centerMap();renderPanel();return}}}catch(e){}initialLoading=false;rebuild();fit();renderPanel();if(!lastStatus)status('请选择下载初始道路，或导入已有数据。')}
-renderPanel();init();
+function renderRows(key){const rs=draft[key].stops;$(''+key+'-rows').innerHTML=rs.map((r,i)=>rowMarkup(r,key,i,rs.length)).join('')}
+function renderForm(){
+  const saved=activeRoute();
+  $('form-title').textContent=saved?'编辑 '+saved.number+' 线路':'新增公交线路';
+  $('delete-route').hidden=!saved;
+  for(const k of ['number','start','end'])$(k).value=draft[k];
+  for(const k of ['outbound','inbound']){$(k+'-heading').value=draft[k].heading;renderRows(k)}
+  updateRouteLabels();renderList();
+}
+function setView(v){view=v;$('entry').hidden=v!=='entry';$('analysis').hidden=v!=='analysis';for(const key of ['entry','analysis']){const tab=$('tab-'+key);tab.classList.toggle('active',v===key);if(v===key)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}if(v==='analysis')renderAnalysis();window.scrollTo({top:0,behavior:'instant'})}
+function allowSwitch(){return !dirty()||confirm('当前存在未保存为线路的草稿。继续会放弃这份草稿（已保存线路不受影响）。是否继续？')}
+function openNew({force=false}={}){
+  if(!force&&!allowSwitch())return;
+  draft=C.blankRoute();message('');persist();renderForm();setView('entry');$('number').focus();
+}
+function openRoute(id){const r=project.routes.find(x=>x.id===id);if(!r)return;if(draft.id===id){setView('entry');return}if(!allowSwitch())return;draft=clone(r);message('');persist();renderForm();setView('entry');}
+function updateField(key,value){draft[key]=value;updateRouteLabels();message('');persist()}
+function addRow(key){
+  if(draft[key].stops.length>=500){showToast('每个方向最多录入 500 站');return}
+  draft[key].stops.push(C.emptyRow());renderRows(key);persist();message('');
+  const fields=$(''+key+'-rows').querySelectorAll('[data-field="station"]');fields[fields.length-1]?.focus();
+}
+function rowAction(key,i,action){
+  const rs=draft[key].stops;
+  if(i<0||i>=rs.length)return;
+  if(action==='delete'){const r=rs[i];if((trim(r.station)||trim(r.road)||trim(r.movement))&&!confirm('删除这条站点记录？保存前不会改动已保存线路。'))return;rs.splice(i,1)}
+  else if(action==='up'&&i>0)[rs[i],rs[i-1]]=[rs[i-1],rs[i]];
+  else if(action==='down'&&i<rs.length-1)[rs[i],rs[i+1]]=[rs[i+1],rs[i]];
+  else return;
+  renderRows(key);message('');persist();
+}
+function saveRoute(next=false){
+  const toSave=clone(draft);if(!toSave.id)toSave.id=uid();
+  let cleaned;
+  try{
+    cleaned=C.validateRoute(toSave);
+    if(project.routes.some(r=>r.id!==cleaned.id&&trim(r.number)===trim(cleaned.number)&&trim(r.start)===trim(cleaned.start)&&trim(r.end)===trim(cleaned.end)))throw Error('这条编号、起始站和终点站完全相同的线路已存在，请在左侧打开它编辑。');
+  }catch(e){message(e.message);$('message').scrollIntoView({block:'nearest'});return false}
+  const idx=project.routes.findIndex(r=>r.id===cleaned.id);
+  if(idx>=0)project.routes[idx]=cleaned;else project.routes.push(cleaned);
+  draft=clone(cleaned);
+  const ok=persist();
+  if(next)openNew({force:true});else renderForm();
+  if(ok){message('线路 '+cleaned.number+' 已保存。'+(next?'可以继续录入下一条。':''),'success');showToast('线路 '+cleaned.number+' 已保存')}
+  else message('线路仅暂存在当前页面，浏览器存储失败。请立即导出 JSON 备份。');
+  return true;
+}
+function deleteRoute(){
+  const r=activeRoute();if(!r||!confirm('确认删除已保存的 '+r.number+' 线路及其去程、回程记录？建议先导出备份。'))return;
+  project.routes=project.routes.filter(x=>x.id!==r.id);draft=C.blankRoute();persist();renderForm();message('已删除线路。','success');showToast('已删除线路');
+}
+function renderAnalysis(){
+  analysis=C.analyze(project);
+  const s=analysis.summary;
+  $('analysis-stats').innerHTML=[['确认方向',s.confirmed],['相对方向未锚定',s.relative],['方向冲突',s.conflict],['记录道路',s.roads]].map(([name,n])=>'<div class="stat"><b>'+n+'</b><span>'+name+'</span></div>').join('');
+  $('empty-analysis').hidden=!!project.routes.length;$('analysis-content').hidden=!project.routes.length;
+  if(!project.routes.length)return;
+  const direction=r=>r.state==='conflict'?'方向冲突 · 暂不判定':r.state==='relative'?'相对组 '+r.relativeGroup+' · 横纵待定':r.axis==='h'?'横向（东西向）':'纵向（南北向）';
+  $('analysis-roads').innerHTML=analysis.roads.map(r=>'<tr><td>'+esc(r.name)+'</td><td class="'+(r.state==='confirmed'?'axis':'')+'">'+esc(direction(r))+'</td><td>'+esc(r.references.join('、'))+'</td></tr>').join('')||'<tr><td colspan="3">暂无道路资料</td></tr>';
+  $('analysis-relations').innerHTML=analysis.relations.map(r=>{const kinds=[r.straight?'直行 × '+r.straight:'',r.turn?'左/右转 × '+r.turn:'',r.uTurn?'掉头 × '+r.uTurn:''].filter(Boolean);return '<tr><td>'+esc(r.roads.join(' ↔ '))+'</td><td>'+esc(kinds.join('；'))+'</td><td>'+(r.turn+r.straight+r.uTurn)+'</td></tr>'}).join('')||'<tr><td colspan="3">暂未获得明确的相邻道路关系。</td></tr>';
+  $('analysis-issues').innerHTML=[
+    ...analysis.conflicts.map(c=>'<div class="issue"><strong>方向矛盾 · 关联组 '+c.component+'</strong><p>'+esc(c.message)+'</p></div>'),
+    ...analysis.pending.map(p=>'<div class="issue"><strong>'+esc(p.label+' · '+p.station)+'</strong><p class="record">'+esc(p.description||'（未填写）')+'</p><p>'+esc(p.reason)+'</p></div>')
+  ].join('')||'<p class="field-note">当前没有已识别的方向冲突或待人工解释的行驶描述。</p>';
+}
+function exportProject(){
+  const json=JSON.stringify({...project,draft},null,2),blob=new Blob([json],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='汕头公交线路记录-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);showToast('已生成包含已保存线路及草稿的备份文件');
+}
+async function importProject(file){
+  if(!file)return;if(file.size>25*1024*1024){showToast('文件超过 25 MB，无法导入');return}
+  try{const p=C.validateProject(JSON.parse(await file.text()));if((project.routes.length||dirty())&&!confirm('导入将替换当前已保存线路和草稿，请先导出备份。是否继续？'))return;
+    project={format:C.FORMAT,version:C.VERSION,routes:p.routes};draft=p.draft||C.blankRoute();persist();renderForm();setView('entry');message('已导入 '+project.routes.length+' 条线路。','success');showToast('导入成功');
+  }catch(e){setView('entry');message('导入失败：'+e.message)}finally{$('file').value=''}
+}
+function init(){
+  try{const raw=localStorage.getItem(STORAGE);if(raw){const p=C.validateProject(JSON.parse(raw));project={format:C.FORMAT,version:C.VERSION,routes:p.routes};draft=p.draft||C.blankRoute();setStatus(dirty()?'已恢复本机草稿':project.routes.length?'已载入本机资料':'尚未录入资料')}}
+  catch(e){setStatus('本机记录无法读取，请导入备份',true);message('读取本机记录失败。原记录未被自动覆盖，请导入备份或导出当前资料后重新录入。')}
+  renderForm();
+  for(const k of ['number','start','end'])$(k).addEventListener('input',e=>updateField(k,e.target.value));
+  for(const key of ['outbound','inbound']){
+    $(key+'-heading').addEventListener('input',e=>{draft[key].heading=e.target.value;message('');persist()});
+    $(key+'-rows').addEventListener('input',e=>{const row=e.target.closest('.station-row'),field=e.target.dataset.field;if(row&&['station','road','movement'].includes(field)){draft[key].stops[Number(row.dataset.index)][field]=e.target.value;message('');persist()}});
+    $(key+'-rows').addEventListener('click',e=>{const btn=e.target.closest('[data-action]');if(btn)rowAction(key,Number(btn.closest('.station-row').dataset.index),btn.dataset.action)});
+  }
+  document.querySelectorAll('.add-row').forEach(btn=>btn.addEventListener('click',()=>addRow(btn.dataset.direction)));
+  $('new-route').addEventListener('click',()=>openNew());$('search').addEventListener('input',renderList);
+  $('route-list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openRoute(b.dataset.id)});
+  $('tab-entry').addEventListener('click',()=>setView('entry'));$('tab-analysis').addEventListener('click',()=>setView('analysis'));$('refresh-analysis').addEventListener('click',()=>{renderAnalysis();showToast('已重新分析已保存的线路')});$('back-entry').addEventListener('click',()=>setView('entry'));
+  $('save-route').onclick=$('save-bottom').onclick=()=>saveRoute();$('save-new').onclick=()=>saveRoute(true);
+  $('delete-route').onclick=deleteRoute;$('discard-draft').onclick=()=>{if(dirty()&&!confirm('清空当前草稿？已保存的线路不受影响。'))return;openNew({force:true})};
+  $('export').onclick=exportProject;$('import').onclick=()=>$('file').click();$('file').addEventListener('change',e=>importProject(e.target.files?.[0]));
+}
+init();
