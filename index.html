@@ -1,6 +1,67 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f0f4f7"><title>汕头公交线网编辑器</title><link rel="stylesheet" href="style.css?v=4"></head><body>
-<header><div class="brand"><span class="logo" aria-hidden="true">▦</span><div><h1>汕头公交线网</h1><p>金平区 · 龙湖区</p></div></div><div class="header-actions"><span id="saveState" role="status">等待加载</span><button id="undo" title="撤销（Ctrl+Z）">↶ <span>撤销</span></button><button id="redo" title="重做（Ctrl+Y）">↷ <span>重做</span></button><button id="export">导出 JSON</button><button id="import">导入</button><input type="file" id="file" accept=".json,application/json" hidden></div></header>
-<main><aside id="sidebar"><nav aria-label="编辑工具" id="modes"><button data-mode="browse" class="active">查看</button><button data-mode="road">道路</button><button data-mode="stop">站点</button><button data-mode="route">线路</button></nav>
-<section id="panel"></section><section class="collection"><label for="search">搜索道路、站点、线路</label><input id="search" type="search" placeholder="例如：金砂路" autocomplete="off"><div id="tabs"><button data-tab="roads" class="active">道路 <span id="roadCount">0</span></button><button data-tab="stops">站点 <span id="stopCount">0</span></button><button data-tab="routes">线路 <span id="routeCount">0</span></button></div><div id="results" role="list"></div></section><footer><button id="loadOSM">载入初始井字底图</button><p id="sourceStatus">几何示意图 · 非导航地图</p><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · ODbL</footer></aside>
-<section id="workspace" aria-label="井字形公交地图"><canvas id="map" tabindex="0" aria-label="地图。使用工具选择道路或创建公交站点和线路"></canvas><div class="map-top"><span class="tag">连续井字路网</span><label class="connection-toggle"><input id="showConnections" type="checkbox"> 显示原始连接及待核实路段</label><span id="mapStatus" role="status"></span></div><div class="map-controls"><button id="plus" aria-label="放大">+</button><button id="minus" aria-label="缩小">−</button><button id="centerMap" title="市区中心" aria-label="市区中心">◎</button><button id="fit" aria-label="显示全部">⤢</button><button id="exportSvg" title="导出矢量地图">SVG</button></div><div class="legend"><span class="road-line"></span> 道路 <span class="stop-dot"></span> 站点 <span class="route-line"></span> 线路</div><div id="empty" hidden><strong>尚未载入初始道路</strong><p>下载金平、龙湖的 OpenStreetMap 道路数据，或导入已有 JSON。不会添加未经核实的道路。</p><button id="loadEmpty" class="primary">载入初始井字底图</button></div></section></main>
-<script src="core.js?v=4"></script><script src="app.js?v=4"></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f8f9"><title>汕头公交线网 · 线路录入</title>
+<link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="3" width="18" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M5 13h18M9 23v3m10-3v3M10 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></div><div><h1>汕头公交线网</h1><p>线路资料录入与方向分析</p></div></div>
+  <div class="top-actions"><span id="save-status" role="status">尚未录入资料</span><button id="import">导入 JSON</button><button id="export">导出 JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+</header>
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-head"><h2>公交线路 <span id="route-count" class="count">0</span></h2><button id="new-route" class="primary full">＋ 新增线路</button><label class="sr-only" for="search">搜索线路</label><input id="search" type="search" placeholder="搜索编号或站名" autocomplete="off"></div>
+    <div id="route-list" class="route-list" aria-label="已录入线路"></div>
+    <div class="sidebar-foot">资料保存在当前浏览器。请定期导出 JSON 备份，换设备时可重新导入。</div>
+  </aside>
+  <main>
+    <nav class="tabs" aria-label="工作区"><button id="tab-entry" aria-current="page" class="tab active">线路录入</button><button id="tab-analysis" class="tab">方向分析 <span id="direction-badge" class="count">0</span></button></nav>
+    <section id="entry" class="panel">
+      <div class="page-head"><div><h2 id="form-title">新增公交线路</h2><p>按实际停靠顺序填写。所有资料均使用文字填写，行驶描述可以写完整的拐弯过程。</p></div><button id="save-route" class="primary">保存线路</button></div>
+      <div class="form-card">
+        <h3>线路基本信息</h3>
+        <div class="basic-fields">
+          <label for="number">线路编号 <span class="required">*</span><input id="number" maxlength="100" placeholder="例如：1" autocomplete="off"></label>
+          <label for="start">起始站 <span class="required">*</span><input id="start" maxlength="300" placeholder="填写线路起始站名称" autocomplete="off"></label>
+          <label for="end">终点站 <span class="required">*</span><input id="end" maxlength="300" placeholder="填写线路终点站名称" autocomplete="off"></label>
+        </div>
+      </div>
+      <div class="form-card direction-card" id="outbound-card">
+        <div class="section-head"><div><h3>去程</h3><p id="outbound-label">起始站 → 终点站</p></div><button class="small add-row" data-direction="outbound">＋ 添加站点</button></div>
+        <label class="heading-label" for="outbound-heading">去程起始行驶方向（如知道，可填写）<input id="outbound-heading" maxlength="300" placeholder="例如：向东；不确定可留空" autocomplete="off"></label>
+        <div class="table-head" aria-hidden="true"><span>序号</span><span>站点名称</span><span>站点所在道路</span><span>从上一站到本站如何行驶</span><span>调整</span></div>
+        <div id="outbound-rows" class="station-rows"></div>
+        <button class="add-bottom add-row" data-direction="outbound">＋ 在末尾添加去程站点</button>
+      </div>
+      <div class="form-card direction-card" id="inbound-card">
+        <div class="section-head"><div><h3>回程</h3><p id="inbound-label">终点站 → 起始站</p></div><button class="small add-row" data-direction="inbound">＋ 添加站点</button></div>
+        <label class="heading-label" for="inbound-heading">回程起始行驶方向（如知道，可填写）<input id="inbound-heading" maxlength="300" placeholder="例如：向西；不确定可留空" autocomplete="off"></label>
+        <div class="table-head" aria-hidden="true"><span>序号</span><span>站点名称</span><span>站点所在道路</span><span>从上一站到本站如何行驶</span><span>调整</span></div>
+        <div id="inbound-rows" class="station-rows"></div>
+        <button class="add-bottom add-row" data-direction="inbound">＋ 在末尾添加回程站点</button>
+        <p class="field-note">无回程或暂未收集回程时，可保持回程站点为空。回程不会自动生成或复制去程。</p>
+      </div>
+      <div id="message" class="message" role="alert" hidden></div>
+      <div class="form-footer"><button id="delete-route" class="danger" hidden>删除此线路</button><button id="discard-draft">清空当前草稿</button><button id="save-new" class="secondary">保存并新增下一条</button><button id="save-bottom" class="primary">保存线路</button></div>
+    </section>
+    <section id="analysis" class="panel" hidden>
+      <div class="page-head"><div><h2>道路方向分析</h2><p>仅依据已保存的线路资料，判断道路相对关系和横纵方向。</p></div><button id="refresh-analysis" class="primary">重新分析</button></div>
+      <div class="stats" id="analysis-stats"></div>
+      <div class="form-card" id="empty-analysis">
+        <div class="empty-grid"><svg viewBox="0 0 100 100" width="100" height="100" fill="none" aria-hidden="true"><path d="M20 8v84M40 8v84M60 8v84M80 8v84M8 20h84M8 40h84M8 60h84M8 80h84" stroke="#dce7e8" stroke-width="1.4"/><path d="M20 80V40h40V20h20" stroke="#367d80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/></svg><h3>尚无可分析的线路资料</h3><p>空白底图没有预置任何道路。请先录入并保存至少一条线路。</p><button id="back-entry" class="primary">开始录入线路</button></div>
+      </div>
+      <div id="analysis-content" hidden>
+        <div class="form-card"><div class="section-head"><div><h3>道路横纵方向</h3><p>有明确东、西、南、北方向依据且没有冲突时才判定。A/B 表示相对垂直的两组，未指定绝对横纵。</p></div></div><div class="analysis-scroll"><table><thead><tr><th>道路名称</th><th>方向判断</th><th>参考线路</th></tr></thead><tbody id="analysis-roads"></tbody></table></div></div>
+        <div class="form-card"><h3>道路之间的行驶关系</h3><p class="field-note">这些是站点间的相邻道路关系，不代表已经核实实际交叉位置。在你确认资料前，不会自动添加不存在的路口。</p><div class="analysis-scroll"><table><thead><tr><th>道路组合</th><th>行驶关系</th><th>记录次数</th></tr></thead><tbody id="analysis-relations"></tbody></table></div></div>
+        <div class="form-card"><h3>待人工核对</h3><p class="field-note">复杂拐弯描述、缺失描述及矛盾的方向都保留原文。</p><div id="analysis-issues" class="issue-list"></div></div>
+        <div class="form-card note-card"><h3>井字网格地图</h3><p>此阶段只建立可靠的方向约束和道路关系。道路长度、相对位置与实际交叉位置尚未确定，不生成猜测性的底图。你可以导出 JSON，把线路记录交给我继续分析和绘制。</p></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="core.js?v=5"></script><script src="app.js?v=5"></script>
+</body>
+</html>
