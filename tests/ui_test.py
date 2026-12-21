@@ -480,5 +480,63 @@ with sync_playwright() as p:
     copying.select_option("#diagram-direction","outbound")
     assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_second
     assert copying.locator("#diagram-canvas .direction-arrow").count()==1
+    # Insert directly between stations in either direction, with no shifting
+    # or rewriting of the existing intermediate driving steps.
+    inserting=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    inserting.goto("http://127.0.0.1:8765/")
+    inserting.fill("#number","中间插入测试")
+    inserting.fill("#start","甲站")
+    inserting.fill("#end","乙站")
+    going=inserting.locator("#outbound-rows .station-row")
+    returning=inserting.locator("#inbound-rows .station-row")
+    going.nth(0).locator('[data-field=station]').fill("甲站")
+    going.nth(0).locator('[data-field=road]').fill("甲路")
+    going.nth(1).locator('[data-field=station]').fill("乙站")
+    going.nth(1).locator('[data-field=road]').fill("乙路")
+    going.nth(1).locator('[data-field=movement]').select_option("左转")
+    going.nth(1).locator(".add-step").click()
+    going.nth(1).locator(".travel-step").nth(1).locator('[data-field=road]').fill("丙路")
+    going.nth(1).locator(".travel-step").nth(1).locator('[data-field=movement]').select_option("右转")
+    old_stops=inserting.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).draft.outbound.stops")
+    inserting.locator("#outbound-rows [data-insert-before='1']").click()
+    assert going.count()==3 and returning.count()==2
+    assert inserting.locator("#outbound-stop-count").input_value()=="3"
+    assert going.nth(1).locator('[data-field=station]').input_value()==""
+    assert going.nth(1).locator('[data-field=station]').evaluate("(el)=>document.activeElement===el")
+    assert going.nth(2).locator('[data-field=station]').input_value()=="乙站"
+    assert going.nth(2).locator(".travel-step").count()==2
+    assert going.nth(2).locator('[data-field=movement]').nth(0).input_value()=="左转"
+    assert going.nth(2).locator('[data-field=movement]').nth(1).input_value()=="右转"
+    current=inserting.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).draft.outbound.stops")
+    assert current[0]==old_stops[0] and current[2]==old_stops[1]
+    going.nth(1).locator('[data-field=station]').fill("中间站")
+    going.nth(1).locator('[data-field=road]').fill("甲路")
+    going.nth(1).locator('[data-field=movement]').select_option("直行")
+    returning.nth(0).locator('[data-field=station]').fill("乙站")
+    returning.nth(0).locator('[data-field=road]').fill("丙路")
+    returning.nth(1).locator('[data-field=station]').fill("甲站")
+    returning.nth(1).locator('[data-field=road]').fill("甲路")
+    returning.nth(1).locator('[data-field=movement]').select_option("右转")
+    inserting.locator("#inbound-rows [data-insert-before='1']").click()
+    assert returning.count()==3 and going.count()==3
+    assert inserting.locator("#inbound-stop-count").input_value()=="3"
+    returning.nth(1).locator('[data-field=station]').fill("回程中间站")
+    returning.nth(1).locator('[data-field=road]').fill("丙路")
+    returning.nth(1).locator('[data-field=movement]').select_option("直行")
+    inserting.locator("#inbound-rows [data-insert-before='0']").click()
+    assert returning.count()==4 and going.count()==3
+    assert returning.nth(1).locator('[data-field=station]').input_value()=="乙站"
+    assert returning.nth(3).locator('[data-field=station]').input_value()=="甲站"
+    assert inserting.locator("#inbound-stop-count").input_value()=="4"
+    returning.nth(0).locator('[data-field=station]').fill("回程新首站")
+    returning.nth(0).locator('[data-field=road]').fill("丙路")
+    inserting.reload()
+    assert [going.nth(i).locator('[data-field=station]').input_value() for i in range(3)]==["甲站","中间站","乙站"]
+    assert [returning.nth(i).locator('[data-field=station]').input_value() for i in range(4)]==["回程新首站","乙站","回程中间站","甲站"]
+    assert going.nth(2).locator(".travel-step").count()==2
+    assert inserting.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    inserting.screenshot(path="/tmp/shantou-route-insert-station-mobile-test.png",full_page=True)
+    inserting.click("#save-route")
+    assert inserting.locator("#route-count").inner_text()=="1"
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion and mobile layout")

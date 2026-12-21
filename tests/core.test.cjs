@@ -270,3 +270,17 @@ test('camera pan can move a diagram smaller than its viewport while retaining vi
   const large=D.clampCamera({x:-1200,y:-500,zoom:2},viewport,{width:1000,height:600});
   assert.deepEqual(large,{x:-1200,y:-500,zoom:2});
 });
+
+test('insert station in the middle, at the first stop and after the last without rewriting any record',()=>{
+  const multi={...stop('乙站','丙路','右转'),via:[{road:'乙路',movement:'左转'}]};
+  const original=[stop('甲站','甲路'),multi,stop('丙站','丙路','直行')];
+  const before=JSON.stringify(original),inserted=C.insertStop(original,1);
+  assert.equal(inserted.length,4);
+  assert.deepEqual(inserted,[original[0],C.emptyRow(),original[1],original[2]]);
+  assert.deepEqual(inserted[2].via,multi.via);
+  assert.deepEqual(C.insertStop(original,0),[C.emptyRow(),...original]);
+  assert.deepEqual(C.insertStop(original,3),[...original,C.emptyRow()]);
+  assert.equal(JSON.stringify(original),before);
+  assert.throws(()=>C.insertStop(original,-1),/位置/);
+  assert.throws(()=>C.insertStop(C.resizeStops([],C.MAX_STOPS),2),/最多/);
+});

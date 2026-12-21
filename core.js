@@ -25,6 +25,12 @@ function resizeStops(stops,count){
   while(next.length<count)next.push(emptyRow());
   return next;
 }
+// Insert one empty station without mutating or rewriting any existing record.
+function insertStop(stops,index){
+  if(!Number.isInteger(index)||index<0||index>stops.length)throw Error('插入站点的位置无效');
+  if(stops.length>=MAX_STOPS)throw Error('每个方向最多录入 '+MAX_STOPS+' 站');
+  return [...stops.slice(0,index),emptyRow(),...stops.slice(index)];
+}
 // Older browser drafts may contain extra blank rows. Reset only their empty tail,
 // never remove an entered station, road, movement, or saved route record.
 function resetLegacyDraftCounts(draft,saved=null){
@@ -232,5 +238,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

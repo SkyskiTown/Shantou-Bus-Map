@@ -52,13 +52,17 @@ function rowMarkup(r,key,i,length){
     '<button class="icon-btn" data-action="down" title="下移" aria-label="'+prefix+' 下移" '+(i===length-1?'disabled':'')+'>↓</button>'+
     '<button class="icon-btn del-row" data-action="delete" title="删除" aria-label="'+prefix+' 删除">×</button></div></div>';
 }
+function insertGapMarkup(key,index,length){
+  const label=key==='outbound'?'去程':'回程',position=index===0?'在首站前插入站点':'在第 '+index+' 站与第 '+(index+1)+' 站之间插入站点';
+  return '<div class="insert-gap"><button type="button" class="insert-stop" data-insert-before="'+index+'" aria-label="'+label+' '+position+'" title="'+position+'" '+(length>=C.MAX_STOPS?'disabled':'')+'><span aria-hidden="true">＋</span> '+(index===0?'在首站前插入':'在此插入站点')+'</button></div>';
+}
 function countFeedback(key,message='',invalid=false){
   const el=$(key+'-count-feedback'),input=$(key+'-stop-count');
   el.textContent=message;el.hidden=!message;input.setAttribute('aria-invalid',String(invalid));
 }
 function renderRows(key,{syncCount=true}={}){
   const rs=draft[key].stops;
-  $(key+'-rows').innerHTML=rs.map((r,i)=>rowMarkup(r,key,i,rs.length)).join('');
+  $(key+'-rows').innerHTML=rs.map((r,i)=>insertGapMarkup(key,i,rs.length)+rowMarkup(r,key,i,rs.length)).join('');
   if(syncCount)$(key+'-stop-count').value=rs.length;
   countFeedback(key);
   document.querySelectorAll('.add-row[data-direction="'+key+'"]').forEach(btn=>btn.disabled=rs.length>=C.MAX_STOPS);
@@ -108,11 +112,18 @@ function copyDirection(source){
   message(notice+warning,warning?'error':'success');
   showToast(notice+warning);
 }
-function addRow(key){
-  if(draft[key].stops.length>=C.MAX_STOPS){showToast('每个方向最多录入 500 站');return}
-  draft[key].stops.push(C.emptyRow());renderRows(key);persist();message('');
-  const fields=$(''+key+'-rows').querySelectorAll('[data-field="station"]');fields[fields.length-1]?.focus();
+function insertRow(key,index){
+  const rs=draft[key].stops;
+  if(rs.length>=C.MAX_STOPS){showToast('每个方向最多录入 '+C.MAX_STOPS+' 站');return}
+  if(!Number.isInteger(index)||index<0||index>rs.length)return;
+  const between=index<rs.length,nextFilled=between&&C.hasStopData(rs[index]);
+  draft[key].stops=C.insertStop(rs,index);
+  renderRows(key);persist();message('');
+  const field=$(key+'-rows').querySelector('.station-row[data-index="'+index+'"] [data-field="station"]');
+  if(field){field.focus({preventScroll:true});field.scrollIntoView({block:'nearest',inline:'nearest'})}
+  if(between)showToast('已插入第 '+(index+1)+' 站。'+(nextFilled?'原站点及行驶步骤已保留，请核对新增站点和下一站之间的行驶方式。':''));
 }
+function addRow(key){insertRow(key,draft[key].stops.length)}
 function stepAction(key,i,action,j){
   const rs=draft[key].stops,stop=rs[i];if(!stop)return;
   const steps=C.stopSteps(stop);
@@ -466,6 +477,8 @@ function init(){
     rows.addEventListener('input',e=>{if(e.target.tagName==='INPUT')updateRow(e)});
     rows.addEventListener('change',e=>{if(e.target.tagName==='SELECT')updateRow(e)});
     rows.addEventListener('click',e=>{
+      const insertBtn=e.target.closest('[data-insert-before]');
+      if(insertBtn){insertRow(key,Number(insertBtn.dataset.insertBefore));return}
       const stepBtn=e.target.closest('[data-step-action]');
       if(stepBtn){
         stepAction(key,Number(stepBtn.closest('.station-row').dataset.index),stepBtn.dataset.stepAction,Number(stepBtn.closest('.travel-step')?.dataset.step));return;
