@@ -39,7 +39,7 @@ jobs:
       - name: Validate initial map and preserve it in repository
         run: |
           node - <<'JS'
-          const p=require('./data/initial.json');require('./core.js').validate(p);const names=new Set(p.roads.map(r=>r.name).filter(Boolean));if(names.size<20)throw Error('Insufficient named roads');console.log(JSON.stringify({roads:p.roads.length,namedRoads:names.size,audit:p.meta.audit,provider:p.meta.provider},null,2));
+          const C=require('./core.js'),raw=require('./data/initial.json'),p=C.schematize(C.validate(raw));const names=new Set(p.roads.map(r=>r.name).filter(Boolean));if(names.size<20)throw Error('Insufficient named roads');console.log(JSON.stringify({roads:p.roads.length,namedRoads:names.size,audit:p.meta.audit,provider:p.meta.provider},null,2));
           JS
           if [ -n "$(git status --porcelain -- data/initial.json)" ]; then
             git config user.name 'github-actions[bot]'
@@ -48,6 +48,8 @@ jobs:
             git commit -m 'Add verified OSM initial grid road data'
             git push origin HEAD:main
           fi
+      - name: Verify complete road layout
+        run: node --test tests/core.test.cjs
       - name: Prepare static files
         run: |
           mkdir -p _site/data
@@ -86,7 +88,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-24.04
-    needs: build
+    needs: [build, test-ui]
     steps:
       - uses: actions/deploy-pages@v4
         id: deployment
