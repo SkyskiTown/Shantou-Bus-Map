@@ -175,6 +175,7 @@ function renderAnalysis(){
 }
 const D=RouteDiagram;
 let diagramMode='line',diagramZoom=1,networkModel=null;
+let diagramPan={x:0,y:0};
 const diagramRotation={line:0,network:0};
 const routeText=r=>(r.number||'未填写编号')+' · '+(r.start||'起始站')+' → '+(r.end||'终点站');
 const shortText=(v,n=16)=>Array.from(v).length>n?Array.from(v).slice(0,n-1).join('')+'…':v;
@@ -268,14 +269,99 @@ function networkSvg(c,colors,i){
   }).join('');
   return '<div class="diagram-block"><h4>关联组 '+(i+1)+' · '+c.nodes.filter(n=>n.type==='road').length+' 条道路 · '+c.nodes.filter(n=>n.type==='station').length+' 个站点</h4>'+diagramSvg(c.width,c.height,'0 0 '+c.width+' '+c.height,'道路与站点关联组 '+(i+1),edges+nodes)+'</div>';
 }
-function setDiagramZoom(n){
-  diagramZoom=Math.max(.15,Math.min(2.5,n));$('diagram-scale').textContent=Math.round(diagramZoom*100)+'%';
-  for(const el of $('diagram-canvas').querySelectorAll('svg[data-base-width]')){
-    el.style.width=Math.max(1,Number(el.dataset.baseWidth)*diagramZoom)+'px';
-    el.style.height=Math.max(1,Number(el.dataset.baseHeight)*diagramZoom)+'px';
-  }
+function canvasSize(){const el=$('diagram-canvas');return {width:el.clientWidth,height:el.clientHeight}}
+function stageSize(){const el=$('diagram-stage');return {width:el.offsetWidth,height:el.offsetHeight}}
+function hasDiagram(){return !!$('diagram-stage').querySelector('svg[data-base-width]')}
+function canvasPoint(clientX,clientY){
+  const el=$('diagram-canvas'),r=el.getBoundingClientRect();
+  return {x:clientX-r.left-el.clientLeft,y:clientY-r.top-el.clientTop};
 }
-function diagramEmpty(s){$('diagram-canvas').innerHTML='<div class="diagram-empty">'+esc(s)+'</div>'}
+function applyDiagramCamera(){
+  const stage=$('diagram-stage'),canvas=$('diagram-canvas');
+  $('diagram-scale').textContent=(Math.round(diagramZoom*1000)/10)+'%';
+  if(!hasDiagram()){stage.style.transform='none';return}
+  const size=canvasSize();
+  if(!size.width||!size.height)return;
+  const c=D.clampCamera({zoom:diagramZoom,...diagramPan},size,stageSize());
+  diagramPan={x:c.x,y:c.y};
+  stage.style.transform='translate3d('+c.x+'px,'+c.y+'px,0) scale('+c.zoom+')';
+}
+function setDiagramZoom(n,anchor){
+  const v=canvasSize(),at=anchor||{x:v.width/2,y:v.height/2};
+  const cam=D.zoomCamera({zoom:diagramZoom,...diagramPan},n,at);
+  diagramZoom=cam.zoom;diagramPan={x:cam.x,y:cam.y};
+  applyDiagramCamera();
+}
+function panDiagram(dx,dy){
+  diagramPan.x+=dx;diagramPan.y+=dy;applyDiagramCamera();
+}
+function resetDiagramCamera(zoom=1){
+  diagramZoom=Math.max(D.MIN_ZOOM,Math.min(D.MAX_ZOOM,zoom));
+  const v=canvasSize(),s=stageSize();
+  diagramPan={x:Math.max(12,(v.width-s.width*diagramZoom)/2),y:Math.max(12,(v.height-s.height*diagramZoom)/2)};
+  applyDiagramCamera();
+}
+function fitDiagram(){
+  if(!hasDiagram())return;
+  const v=canvasSize(),s=stageSize();
+  if(s.width)resetDiagramCamera(Math.min(1,Math.max(D.MIN_ZOOM,(v.width-24)/s.width)));
+}
+function bindDiagramGestures(){
+  const canvas=$('diagram-canvas'),points=new Map();
+  const middle=ps=>ps.length>1?{x:(ps[0].x+ps[1].x)/2,y:(ps[0].y+ps[1].y)/2,d:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y)}:ps[0];
+  let gestureScale=null;
+  // Chromium/Edge expose trackpad pinch as ctrl+wheel. Plain two-finger
+  // wheel events carry horizontal/vertical deltas, including momentum.
+  canvas.addEventListener('wheel',e=>{
+    if(!hasDiagram())return;
+    e.preventDefault();
+    const multiplier=e.deltaMode===1?16:e.deltaMode===2?canvas.clientHeight:1;
+    const dx=e.deltaX*multiplier,dy=e.deltaY*multiplier;
+    if(e.ctrlKey||e.metaKey){
+      if(gestureScale===null)setDiagramZoom(diagramZoom*Math.exp(Math.max(-2,Math.min(2,-dy*.008))),canvasPoint(e.clientX,e.clientY));
+    }else if(e.shiftKey&&!dx)panDiagram(-dy,0);
+    else panDiagram(-dx,-dy);
+  },{passive:false});
+  // Safari exposes a distinct gesture event on some trackpads.
+  canvas.addEventListener('gesturestart',e=>{if(!hasDiagram())return;e.preventDefault();gestureScale=e.scale||1},{passive:false});
+  canvas.addEventListener('gesturechange',e=>{
+    if(!hasDiagram()||gestureScale===null)return;
+    e.preventDefault();
+    const scale=e.scale||1,at=Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)?canvasPoint(e.clientX,e.clientY):undefined;
+    setDiagramZoom(diagramZoom*scale/gestureScale,at);gestureScale=scale;
+  },{passive:false});
+  canvas.addEventListener('gestureend',e=>{if(gestureScale!==null)e.preventDefault();gestureScale=null},{passive:false});
+  // Mouse drag or one-finger touch drag; two touchscreen contacts pinch
+  // and pan together around their moving midpoint.
+  canvas.addEventListener('pointerdown',e=>{
+    if(!hasDiagram()||(e.pointerType!=='touch'&&e.button!==0))return;
+    e.preventDefault();canvas.focus({preventScroll:true});
+    points.set(e.pointerId,canvasPoint(e.clientX,e.clientY));
+    try{canvas.setPointerCapture(e.pointerId)}catch(_){}
+    canvas.classList.add('dragging');
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!points.has(e.pointerId))return;
+    if(!hasDiagram()){points.clear();canvas.classList.remove('dragging');return}
+    const before=middle([...points.values()]);
+    points.set(e.pointerId,canvasPoint(e.clientX,e.clientY));
+    const after=middle([...points.values()]);
+    e.preventDefault();
+    if(before.d>0&&after.d>0)setDiagramZoom(diagramZoom*after.d/before.d,before);
+    panDiagram(after.x-before.x,after.y-before.y);
+  });
+  const release=e=>{points.delete(e.pointerId);if(!points.size)canvas.classList.remove('dragging')};
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,release);
+  canvas.addEventListener('keydown',e=>{
+    if(!hasDiagram())return;
+    const shifts={ArrowLeft:[40,0],ArrowRight:[-40,0],ArrowUp:[0,40],ArrowDown:[0,-40]};
+    if(shifts[e.key]){e.preventDefault();panDiagram(...shifts[e.key])}
+    else if(e.key==='+'||e.key==='='){e.preventDefault();setDiagramZoom(diagramZoom*1.25)}
+    else if(e.key==='-'){e.preventDefault();setDiagramZoom(diagramZoom/1.25)}
+  });
+  window.addEventListener('resize',()=>{if(view==='diagram')applyDiagramCamera()});
+}
+function diagramEmpty(s){$('diagram-stage').innerHTML='<div class="diagram-empty">'+esc(s)+'</div>'}
 function refreshDiagramSelectors(){
   const old=$('diagram-route').value,net=$('network-route').value;
   $('diagram-route').innerHTML=option('draft','当前草稿 · '+routeText(draft))+project.routes.map(r=>option('saved:'+r.id,routeText(r))).join('');
@@ -290,7 +376,7 @@ function renderLineDiagram(){
   $('diagram-legend').innerHTML=diagramKey((r.number||'当前线路')+' · 行驶方向','arrow',color)+diagramKey('公交站点','dot',color)+diagramKey('途中道路连接点','dot',color);
   $('diagram-note').textContent='图中起始方向为示意方向，距离不按比例。未明确的转向会断开显示，不推断实际路口；线段相交也不代表实际道路相交。';
   if(!model.chunks.length)diagramEmpty('该方向暂无完整的站点资料。先填写站点名称与所在道路，再选择相邻站点间的行驶方式。');
-  else $('diagram-canvas').innerHTML=model.chunks.map((c,i)=>lineChunkSvg(c,i,color,r.id||'draft')).join('');
+  else $('diagram-stage').innerHTML=model.chunks.map((c,i)=>lineChunkSvg(c,i,color,r.id||'draft')).join('');
   $('diagram-details').hidden=!model.records.length;
   $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3><ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong><p>所在道路：'+esc(r.road)+'</p>'+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
 }
@@ -306,7 +392,7 @@ function renderNetworkDiagram(rebuild=true){
   $('diagram-details').hidden=true;
   if(!model.nodes){diagramEmpty('尚无已保存的站点资料。保存线路后，全网关系图会自动生成；未保存的草稿可在单条线路图预览。');return}
   const selected=$('network-component').value;
-  $('diagram-canvas').innerHTML=model.components.map((c,i)=>selected==='all'||selected===String(i)?networkSvg(c,colors,i):'').join('');
+  $('diagram-stage').innerHTML=model.components.map((c,i)=>selected==='all'||selected===String(i)?networkSvg(c,colors,i):'').join('');
 }
 function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
   if(selectors)refreshDiagramSelectors();
@@ -315,7 +401,8 @@ function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
   $('line-controls').hidden=!line;$('network-controls').hidden=line;
   if(line)renderLineDiagram();else renderNetworkDiagram(rebuild);
   $('diagram-angle').textContent=diagramRotation[diagramMode]*90+'°';
-  setDiagramZoom(keepZoom?diagramZoom:1);$('diagram-canvas').scrollTo(0,0);
+  $('diagram-canvas').classList.toggle('empty',!hasDiagram());
+  resetDiagramCamera(keepZoom?diagramZoom:1);
 }
 function setDiagramMode(mode){diagramMode=mode;renderDiagram({selectors:true})}
 function rotateDiagram(delta){
@@ -397,7 +484,7 @@ function init(){
   $('network-component').onchange=()=>renderDiagram({rebuild:false});
   $('diagram-plus').onclick=()=>setDiagramZoom(diagramZoom*1.25);$('diagram-minus').onclick=()=>setDiagramZoom(diagramZoom/1.25);
   $('diagram-rotate-left').onclick=()=>rotateDiagram(-1);$('diagram-rotate-right').onclick=()=>rotateDiagram(1);$('diagram-rotate-reset').onclick=()=>rotateDiagram(0);
-  $('diagram-fit').onclick=()=>{const widths=[...$('diagram-canvas').querySelectorAll('svg')].map(el=>Number(el.dataset.baseWidth));if(widths.length)setDiagramZoom(Math.min(1,($('diagram-canvas').clientWidth-8)/Math.max(...widths)))};
+  $('diagram-fit').onclick=fitDiagram;bindDiagramGestures();
   $('save-route').onclick=$('save-bottom').onclick=()=>saveRoute();$('save-new').onclick=()=>saveRoute(true);
   $('delete-route').onclick=deleteRoute;$('discard-draft').onclick=()=>{if(dirty()&&!confirm('清空当前草稿？已保存的线路不受影响。'))return;openNew({force:true})};
   $('export').onclick=exportProject;$('import').onclick=()=>$('file').click();$('file').addEventListener('change',e=>importProject(e.target.files?.[0]));

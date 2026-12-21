@@ -200,5 +200,20 @@ function edgeDirections(edge,routeId){
   const refs=edge.refs.filter(r=>r.id===routeId);
   return [1,-1].filter(d=>refs.some(r=>d===1?r.from===edge.a&&r.to===edge.b:r.from===edge.b&&r.to===edge.a));
 }
-return {buildRoute,buildNetwork,rotatePoint,rotateRouteChunk,rotateNetworkLayout,routeColors,arrowPoints,edgeDirections};
+// Map-style camera; all coordinates are screen CSS pixels. Keep the same
+// world point under the pointer through a zoom, rather than resizing at top-left.
+const MIN_ZOOM=.005,MAX_ZOOM=8;
+function zoomCamera(camera,next,point){
+  const zoom=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,next));
+  const ratio=zoom/camera.zoom;
+  return {zoom,x:point.x-(point.x-camera.x)*ratio,y:point.y-(point.y-camera.y)*ratio};
+}
+function clampCamera(camera,viewport,content){
+  const axis=(p,frame,size)=>{
+    const remain=Math.min(48,frame/2,size/2);
+    return Math.max(remain-size,Math.min(frame-remain,p));
+  };
+  return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
+}
+return {buildRoute,buildNetwork,rotatePoint,rotateRouteChunk,rotateNetworkLayout,routeColors,arrowPoints,edgeDirections,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });

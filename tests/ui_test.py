@@ -264,6 +264,50 @@ with sync_playwright() as p:
     multi.click("#diagram-rotate-reset")
     assert multi.locator("#diagram-angle").inner_text()=="0°"
     assert multi.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==original_storage
+    # Real browser wheel events emulate Chromium's trackpad pinch and
+    # two-finger horizontal/vertical pan. Mouse drag works independently.
+    canvas=multi.locator("#diagram-canvas")
+    stage=multi.locator("#diagram-stage")
+    canvas.scroll_into_view_if_needed()
+    bounds=canvas.bounding_box()
+    cx=bounds["x"]+bounds["width"]/2
+    cy=bounds["y"]+bounds["height"]/2
+    state=lambda:stage.evaluate("(el)=>{const m=new DOMMatrixReadOnly(getComputedStyle(el).transform);return {x:m.e,y:m.f,z:m.a}}")
+    old=state()
+    multi.mouse.move(cx,cy)
+    multi.keyboard.down("Control")
+    multi.mouse.wheel(0,-65)
+    multi.keyboard.up("Control")
+    multi.wait_for_function("(old)=>new DOMMatrixReadOnly(getComputedStyle(document.querySelector('#diagram-stage')).transform).a>old",arg=old["z"])
+    zoomed=state()
+    assert zoomed["z"]>old["z"]
+    # Pointer-centered zoom: the same scene point remains under the cursor.
+    ax=bounds["width"]/2-1
+    ay=bounds["height"]/2-1
+    assert abs(zoomed["x"]+(ax-old["x"])*zoomed["z"]/old["z"]-ax)<2
+    assert abs(zoomed["y"]+(ay-old["y"])*zoomed["z"]/old["z"]-ay)<2
+    multi.mouse.wheel(65,48)
+    multi.wait_for_function("(old)=>{const m=new DOMMatrixReadOnly(getComputedStyle(document.querySelector('#diagram-stage')).transform);return m.e<old.x-5&&m.f<old.y-5}",arg=zoomed)
+    panned=state()
+    assert abs(panned["z"]-zoomed["z"])<.0001
+    multi.mouse.move(cx,cy)
+    multi.mouse.down()
+    multi.mouse.move(cx+60,cy+40,steps=6)
+    multi.mouse.up()
+    dragged=state()
+    assert abs(dragged["x"]-panned["x"]-60)<2
+    assert abs(dragged["y"]-panned["y"]-40)<2
+    # Zoom out by pinching the other way; fit recovers a displaced view.
+    multi.mouse.move(cx,cy)
+    multi.keyboard.down("Control")
+    multi.mouse.wheel(0,65)
+    multi.keyboard.up("Control")
+    multi.wait_for_function("(old)=>new DOMMatrixReadOnly(getComputedStyle(document.querySelector('#diagram-stage')).transform).a<old",arg=dragged["z"])
+    multi.click("#diagram-fit")
+    fitted=state()
+    assert fitted["z"]<=1.0001
+    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    assert multi.evaluate("window.innerWidth")==1366
     multi.select_option("#diagram-direction","inbound")
     assert multi.locator("#diagram-canvas svg").count()==0
     multi.select_option("#diagram-direction","outbound")
@@ -437,4 +481,4 @@ with sync_playwright() as p:
     assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_second
     assert copying.locator("#diagram-canvas .direction-arrow").count()==1
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag and mobile layout")

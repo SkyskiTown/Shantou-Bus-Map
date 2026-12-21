@@ -250,3 +250,23 @@ test('inline arrow points in actual travel direction along the path and follows 
   assert.ok(rotated[0].y>rotated[1].y&&rotated[0].y>rotated[2].y);
   assert.deepEqual(D.arrowPoints(a,a),[]);
 });
+
+test('camera zoom keeps the world point under the pointer, and pinching reverses cleanly',()=>{
+  const camera={x:-150,y:35,zoom:1.25},anchor={x:320,y:180};
+  const world={x:(anchor.x-camera.x)/camera.zoom,y:(anchor.y-camera.y)/camera.zoom};
+  const zoomed=D.zoomCamera(camera,3.5,anchor);
+  assert.ok(Math.abs(zoomed.x+world.x*zoomed.zoom-anchor.x)<1e-8);
+  assert.ok(Math.abs(zoomed.y+world.y*zoomed.zoom-anchor.y)<1e-8);
+  const back=D.zoomCamera(zoomed,camera.zoom,anchor);
+  assert.ok(Math.abs(back.x-camera.x)<1e-8&&Math.abs(back.y-camera.y)<1e-8);
+  assert.equal(D.zoomCamera(camera,100,anchor).zoom,D.MAX_ZOOM);
+  assert.equal(D.zoomCamera(camera,.00001,anchor).zoom,D.MIN_ZOOM);
+});
+test('camera pan can move a diagram smaller than its viewport while retaining visible content',()=>{
+  const viewport={width:800,height:500},content={width:200,height:100};
+  assert.deepEqual(D.clampCamera({x:280,y:160,zoom:1},viewport,content),{x:280,y:160,zoom:1});
+  const clamped=D.clampCamera({x:-900,y:2000,zoom:1},viewport,content);
+  assert.equal(clamped.x,-152);assert.equal(clamped.y,452);
+  const large=D.clampCamera({x:-1200,y:-500,zoom:2},viewport,{width:1000,height:600});
+  assert.deepEqual(large,{x:-1200,y:-500,zoom:2});
+});

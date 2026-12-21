@@ -20,3 +20,14 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 @media(max-width:760px){.diagram-tools{display:grid;gap:8px;width:100%}.diagram-controls{max-width:100%}.diagram-rotate{gap:5px}.diagram-rotate button{font-size:12px;padding:7px 8px}}
 
 .diagram-key i.arrow{width:25px;height:8px;position:relative}.diagram-key i.arrow::after{content:"";position:absolute;left:9px;top:1px;border-left:8px solid white;border-top:3px solid transparent;border-bottom:3px solid transparent}
+
+/* Map-style viewport: the SVG stage moves independently of the page. */
+.diagram-gestures{margin:6px 0 9px;color:var(--sub);font-size:12px}
+.diagram-canvas{height:clamp(320px,62vh,680px);max-height:none;min-height:210px;overflow:hidden;overscroll-behavior:none;touch-action:none;cursor:grab;background-color:#f7fafb;background-image:radial-gradient(#d9e7e8 1px,transparent 1px);background-size:20px 20px;user-select:none;-webkit-user-select:none}
+.diagram-canvas.dragging,.diagram-canvas.dragging *{cursor:grabbing!important}
+.diagram-canvas:focus-visible{outline:2px solid #8bc5c8;outline-offset:2px}
+.diagram-stage{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;will-change:transform}
+.diagram-stage .diagram-block{min-width:100%}
+.diagram-canvas.empty{height:210px;cursor:default;touch-action:auto;background-image:none;overscroll-behavior:auto}
+.diagram-canvas.empty .diagram-stage{position:static;width:100%;will-change:auto}
+@media(max-width:760px){.diagram-canvas{height:clamp(280px,54vh,520px);max-height:none}.diagram-canvas.empty{height:210px}}
