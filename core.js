@@ -30,12 +30,12 @@ function schematizeV2(input){
     ['h','中山中路','中山东路','中山东路辅道'],
     ['h','金凤西路','金凤中路','金凤东路','金凤路','金凤中路辅路','金凤东路辅路','金凤大桥','大港河桥'],
     ['v','东厦南路','东厦北路'],['v','金新南路','金新北路'],
-    ['v','华山南路','华山北路'],['v','天山南路','天山路','天山北路'],
+    ['v','华山南路'],['h','华山北路'],['v','天山南路','天山路'],['h','天山北路'],
     ['v','嵩山路','嵩山南路','嵩山北路'],['v','泰山南路','泰山中路','泰山北路','泰山长江高架桥','泰山长平高架桥'],
     ['v','金环南路','金环北路','金环高架桥'],['v','龙眼南路','龙眼北路'],
     ['v','韶山路','韶山南路'],['v','西港路','西港路辅路','西港路铺路'],
     ['h','中阳大道快速路','中阳大道辅道','中阳隧道'],
-    ['h','东海岸大道'],['h','金鸿公路'],['h','汕北大道'],['h','金津大桥'],
+    ['h','东海岸大道','津溪大桥','外砂河大桥'],['v','金鸿公路','金洲大桥'],['v','汕北大道'],['h','金津大桥'],
     ['h','黄河路','黄河高架桥'],['h','杏花路','杏花桥']
   ];
   const aliases=new Map();for(const [axis,...names] of families)for(const n of names)aliases.set(n,{name:names[0],axis});
@@ -59,7 +59,14 @@ function schematizeV2(input){
   for(const item of groups.values()){
     const ps=[...item.pts.values()],mx=ps.reduce((s,n)=>s+n.x,0)/ps.length,my=ps.reduce((s,n)=>s+n.y,0)/ps.length;
     let xx=0,yy=0,xy=0;for(const n of ps){xx+=(n.x-mx)**2;yy+=(n.y-my)**2;xy+=(n.x-mx)*(n.y-my)}
-    if(!item.axis){const angle=.5*Math.atan2(2*xy,xx-yy);item.axis=mx>370&&my>200?(angle<0?'h':'v'):(Math.abs(angle)<=Math.PI/4?'h':'v')}
+    if(!item.axis){
+      const angle=.5*Math.atan2(2*xy,xx-yy),degrees=Math.abs(angle*180/Math.PI);
+      // First use geographic orientation. In the tilted East Coast neighbourhood,
+      // only substantially diagonal streets need a local-grid decision, not
+      // every road located to the east of a coordinate boundary.
+      const coastalGrid=(mx>370&&my>200||mx>350&&my>250)&&degrees>=30&&degrees<=65;
+      item.axis=coastalGrid?(angle<0?'h':'v'):(degrees<=45?'h':'v');
+    }
     item.anchor=median(ps.map(n=>item.axis==='h'?n.y:n.x));
   }
   function tracks(axis){
@@ -202,7 +209,7 @@ function connectVisibleIslands(roads){
 // unit along a displayed road is a routable vertex. Existing source junction
 // IDs, user stop/waypoint keys, and custom connections remain attached.
 function schematize(input){
-  if(input.meta?.layout==='continuous-corridor-v3'||!input.roads.some(r=>r.id.startsWith('osm-way:')))return input;
+  if(['continuous-corridor-v3','direction-audited-v4'].includes(input.meta?.layout)||!input.roads.some(r=>r.id.startsWith('osm-way:')))return input;
   const v2=schematizeV2(input);if(v2.meta?.layout!=='strict-corridor-v2')return v2;
   const source=input.meta?.layout==='strict-corridor-v2'?v2:input;
   const rs=v2.roads.filter(r=>r.name&&r.schematicAxis&&r.id.startsWith('osm-way:')),set=new Set(rs.map(r=>r.id));
@@ -304,7 +311,29 @@ function schematize(input){
   // every referenced key, so saved stops/routes remain usable after upgrading.
   roads.push(...other);
   const islands=connectVisibleIslands(roads);
-  return validate({...v2,roads,meta:{...v2.meta,layout:'continuous-corridor-v3',continuity:{namedRoads:groups.size,internalGaps:internalGapCount,familyGaps,junctions:junctionCount,extendedJunctions:extendedJunctionCount,parallelJunctions:turnedLinks.length,visibleIslandsJoined:islands.joined,unconnectedNames:islands.unconnectedNames},notice:'严格井字形连续路网；同名道路的源数据缺口按示意连通，相关路名分段对齐。源数据直接相交或通过短无名连接道路相连的横竖道路在网格路口衔接。示意补齐及交叉关系须人工核对，不是实际公交导航图。'}});
+  return validate({...v2,roads,meta:{...v2.meta,layout:'direction-audited-v4',continuity:{namedRoads:groups.size,internalGaps:internalGapCount,familyGaps,junctions:junctionCount,extendedJunctions:extendedJunctionCount,parallelJunctions:turnedLinks.length,visibleIslandsJoined:islands.joined,unconnectedNames:islands.unconnectedNames},notice:'按原始道路地理方向及地区路网校正的严格井字形连续路网；同名道路的源数据缺口按示意连通，相关路名分段对齐。源数据直接相交或通过短无名连接道路相连的横竖道路在网格路口衔接。示意补齐及交叉关系须人工核对，不是实际公交导航图。'}});
 }
 
-return {QUERY,ENDPOINTS,blank,axial,osmToProject,schematize,validate,graph,shortest,routePath,namedRoads,nearestNode,manualRoad,pointKey};});
+// Record the measured north-up orientation for each source name, independently
+// of any shared corridor alias. Positive angle runs NW-SE in screen coordinates;
+// negative runs SW-NE. Diagonal local-grid choices are explicitly reviewable.
+function directionAudit(source,layout){
+  const points=new Map();
+  for(const r of source.roads){if(!r.name||!r.id.startsWith('osm-way:'))continue;
+    if(!points.has(r.name))points.set(r.name,new Map());
+    for(const n of r.nodes)if(n.key.startsWith('osm:'))points.get(r.name).set(n.key,n);
+  }
+  const rows=[];
+  for(const r of layout.roads.filter(r=>r.name&&r.schematicAxis)){
+    const ps=[...(points.get(r.name)?.values()||[])];if(!ps.length)continue;
+    const mx=ps.reduce((v,n)=>v+n.x,0)/ps.length,my=ps.reduce((v,n)=>v+n.y,0)/ps.length;
+    let xx=0,yy=0,xy=0;for(const n of ps){xx+=(n.x-mx)**2;yy+=(n.y-my)**2;xy+=(n.x-mx)*(n.y-my)}
+    const angle=.5*Math.atan2(2*xy,xx-yy)*180/Math.PI,abs=Math.abs(angle);
+    const spanX=Math.max(...ps.map(n=>n.x))-Math.min(...ps.map(n=>n.x)),spanY=Math.max(...ps.map(n=>n.y))-Math.min(...ps.map(n=>n.y));
+    const geographicAxis=abs<=45?'h':'v';
+    rows.push({name:r.name,axis:r.schematicAxis,geographicAxis,angleDegrees:Math.round(angle*10)/10,eastWestSpan:spanX,northSouthSpan:spanY,nodeCount:ps.length,review:Math.max(spanX,spanY)<=3?'short-source':Math.abs(abs-45)<=12?'diagonal-local-grid':r.schematicAxis!==geographicAxis?'corridor-exception':'geographic-axis',sourceOsmIds:r.sourceOsmIds||[]});
+  }
+  return rows.sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
+}
+
+return {directionAudit,QUERY,ENDPOINTS,blank,axial,osmToProject,schematize,validate,graph,shortest,routePath,namedRoads,nearestNode,manualRoad,pointKey};});
