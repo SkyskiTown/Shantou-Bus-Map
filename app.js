@@ -65,12 +65,13 @@ function openNew({force=false}={}){
 }
 function openRoute(id){const r=project.routes.find(x=>x.id===id);if(!r)return;if(draft.id===id){setView('entry');return}if(!allowSwitch())return;draft=clone(r);message('');persist();renderForm();setView('entry');}
 function updateField(key,value){draft[key]=value;updateRouteLabels();message('');persist()}
-function applyStopCount(key){
+function applyStopCount(key,{commit=true}={}){
   const input=$(key+'-stop-count'),rs=draft[key].stops,count=input.valueAsNumber;
   let next;
-  try{next=C.resizeStops(rs,count)}catch(e){input.value=rs.length;showToast(e.message);return}
+  try{next=C.resizeStops(rs,count)}catch(e){if(commit){input.value=rs.length;showToast(e.message)}return}
   if(count===rs.length)return;
   const filled=rs.slice(count).filter(C.hasStopData).length;
+  if(filled&&!commit)return; // Wait until the user finishes editing before confirming deletion.
   if(filled&&!confirm('将站点总数从 '+rs.length+' 调整为 '+count+'，会删除末尾 '+(rs.length-count)+' 行（其中 '+filled+' 行已填写）。确认继续？')){
     input.value=rs.length;return;
   }
@@ -141,9 +142,14 @@ function init(){
   for(const k of ['number','start','end'])$(k).addEventListener('input',e=>updateField(k,e.target.value));
   for(const key of ['outbound','inbound']){
     const count=$(key+'-stop-count'),rows=$(key+'-rows');
-    count.addEventListener('change',()=>applyStopCount(key));
-    count.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyStopCount(key)}});
-    $(key+'-apply-count').addEventListener('click',()=>applyStopCount(key));
+    let countTimer;
+    const commitCount=()=>{clearTimeout(countTimer);applyStopCount(key)};
+    count.addEventListener('input',()=>{
+      clearTimeout(countTimer);
+      countTimer=setTimeout(()=>applyStopCount(key,{commit:false}),350);
+    });
+    count.addEventListener('change',commitCount);
+    count.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitCount()}});
     const updateRow=e=>{
       const row=e.target.closest('.station-row'),field=e.target.dataset.field;
       if(row&&['station','road','movement'].includes(field)){

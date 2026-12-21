@@ -1,6 +1,6 @@
 """Real browser acceptance test for the route-only editor."""
 import json
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
@@ -20,7 +20,7 @@ with sync_playwright() as p:
         if enter:
             field.press("Enter")
         else:
-            page.click(f"#{direction}-apply-count")
+            expect(rows(direction)).to_have_count(count)
 
     def fill_row(direction, i, station, road, movement=""):
         row = rows(direction).nth(i)
@@ -28,7 +28,8 @@ with sync_playwright() as p:
         row.locator('[data-field=road]').fill(road)
         row.locator('[data-field=movement]').select_option(movement)
 
-    assert page.locator("#outbound-heading, #inbound-heading").count() == 0
+    assert page.locator("#outbound-heading, #inbound-heading, .apply-count").count() == 0
+    assert page.get_by_role("button", name="应用", exact=True).count() == 0
     assert page.locator("textarea, input[type=radio],input[type=checkbox]").count() == 0
     assert page.locator("#number").input_value() == ""
     assert rows("outbound").count() == 2 and rows("inbound").count() == 2
@@ -38,7 +39,7 @@ with sync_playwright() as p:
     ]
     # Bulk count creates the exact row count, leaves the other direction alone,
     # and persists even before any of the new rows are filled.
-    set_count("outbound", 22)
+    set_count("outbound", 22, enter=False)
     assert rows("outbound").count() == 22
     assert rows("inbound").count() == 2
     page.reload()

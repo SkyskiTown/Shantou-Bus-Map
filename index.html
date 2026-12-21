@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f8f9"><title>汕头公交线网 · 线路录入</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=6.1">
 </head>
 <body>
 <header class="topbar">
@@ -19,7 +19,7 @@
   <main>
     <nav class="tabs" aria-label="工作区"><button id="tab-entry" aria-current="page" class="tab active">线路录入</button><button id="tab-analysis" class="tab">方向分析 <span id="direction-badge" class="count">0</span></button></nav>
     <section id="entry" class="panel">
-      <div class="page-head"><div><h2 id="form-title">新增公交线路</h2><p>填写站点总数，按停靠顺序填写站名、选择行驶方式并手动输入道路名称。</p></div><button id="save-route" class="primary">保存线路</button></div>
+      <div class="page-head"><div><h2 id="form-title">新增公交线路</h2><p>输入站点总数后自动调整行数，按停靠顺序填写站名、选择行驶方式并手动输入道路名称。</p></div><button id="save-route" class="primary">保存线路</button></div>
       <div class="form-card">
         <h3>线路基本信息</h3>
         <div class="basic-fields">
@@ -33,7 +33,6 @@
           <div class="station-count-controls">
             <label for="outbound-stop-count">站点总数</label>
             <input id="outbound-stop-count" type="number" min="0" max="500" step="1" inputmode="numeric" aria-label="去程站点总数" value="2">
-            <button id="outbound-apply-count" class="small apply-count" type="button">应用</button>
             <button class="small add-row" data-direction="outbound" type="button">＋ 添加站点</button>
           </div>
         </div>
@@ -46,7 +45,6 @@
           <div class="station-count-controls">
             <label for="inbound-stop-count">站点总数</label>
             <input id="inbound-stop-count" type="number" min="0" max="500" step="1" inputmode="numeric" aria-label="回程站点总数" value="2">
-            <button id="inbound-apply-count" class="small apply-count" type="button">应用</button>
             <button class="small add-row" data-direction="inbound" type="button">＋ 添加站点</button>
           </div>
         </div>
@@ -74,6 +72,6 @@
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="core.js?v=6"></script><script src="app.js?v=6"></script>
+<script src="core.js?v=6.1"></script><script src="app.js?v=6.1"></script>
 </body>
 </html>
