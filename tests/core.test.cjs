@@ -4,3 +4,43 @@ test('OSM conversion preserves names, axis alignment and shared actual node keys
 test('manual roads snap to existing vertices and produce connected paths',()=>{let p=C.blank();p.roads.push(C.manualRoad(p,'测试横路',[{x:0,y:0},{x:4,y:0}],'a'));p.roads.push(C.manualRoad(p,'测试竖路',[{x:2,y:0},{x:2,y:4}],'b'));const g=C.graph(p);const a=C.nearestNode(g,0,0),b=C.nearestNode(g,2,4);assert.equal(C.routePath(g,[a.key,b.key]).length,7);p.stops.push({id:'s1',name:'测试站',key:a.key});p.routes.push({id:'r1',name:'测试线路',direction:'单向',color:'#ff0033',waypoints:[a.key,b.key],stopIds:['s1']});assert.deepEqual(C.validate(JSON.parse(JSON.stringify(p))),p)});
 test('rejects invalid and diagonal road payloads and invalid references',()=>{assert.throws(()=>C.validate({version:1,roads:[],routes:[],stops:[{id:'s',name:'x',key:'unknown'}]}));assert.throws(()=>C.validate({version:1,roads:[{id:'a',name:'x',nodes:[{key:'a',x:1,y:1},{key:'b',x:2,y:2}]}],stops:[],routes:[]}));assert.throws(()=>C.osmToProject({elements:[],remark:'timed out'}))});
 test('route loop and discontinuity',()=>{const g=C.graph(C.osmToProject(fixture));assert.deepEqual(C.routePath(g,['osm:10','osm:13','osm:10']).at(-1),'osm:10');assert.equal(C.routePath(g,['osm:10','osm:22']),null)});
+
+test('whole named corridors are straight, aligned and retain shared junctions',()=>{
+  const input=C.osmToProject({elements:[
+    {type:'way',id:1,nodes:[1,2,3],geometry:[{lat:23.37,lon:116.70},{lat:23.371,lon:116.705},{lat:23.372,lon:116.71}],tags:{name:'金砂东路',highway:'primary'}},
+    {type:'way',id:2,nodes:[2,4,5],geometry:[{lat:23.371,lon:116.705},{lat:23.374,lon:116.706},{lat:23.377,lon:116.707}],tags:{name:'东厦南路',highway:'primary'}}
+  ]});
+  input.stops.push({id:'s',name:'旧站',key:'osm:1'});
+  input.routes.push({id:'r',name:'旧线路',direction:'单向',color:'#123456',waypoints:['osm:1','osm:5'],stopIds:['s']});
+  const p=C.schematize(input);
+  assert.equal(p.meta.layout,'strict-corridor-v2');
+  for(const r of p.roads.filter(r=>r.name)){
+    assert.ok(r.nodes.every(n=>r.schematicAxis==='h'?n.y===r.schematicTrack:n.x===r.schematicTrack));
+    assert.equal(r.schematicTrack%p.meta.gridSpacing,0);
+  }
+  assert.ok(C.routePath(C.graph(p),p.routes[0].waypoints));
+  assert.equal(C.schematize(p),p);
+});
+
+test('real initial map: all names and genuine junctions survive corridor straightening',()=>{
+  const fs=require('node:fs'),path=require('node:path'),file=path.join(__dirname,'../data/initial.json');
+  if(!fs.existsSync(file))return;
+  const old=JSON.parse(fs.readFileSync(file,'utf8')),p=C.schematize(old);
+  const named=v=>new Set(v.roads.filter(r=>r.name).map(r=>r.name));
+  assert.deepEqual(named(p),named(old));assert.ok(named(p).size>=100);
+  for(const r of p.roads.filter(r=>r.name)){
+    assert.ok(r.schematicAxis==='h'||r.schematicAxis==='v');
+    assert.ok(r.nodes.every(n=>r.schematicAxis==='h'?n.y===r.schematicTrack:n.x===r.schematicTrack));
+    assert.equal(r.schematicTrack%p.meta.gridSpacing,0);
+  }
+  for(const [name,rs] of C.namedRoads(p).filter(([name])=>name!=='未命名道路')){
+    assert.ok(rs.some(r=>r.nodes.some(n=>n.x!==r.nodes[0].x||n.y!==r.nodes[0].y)),name+' is collapsed');
+  }
+  const before=C.graph(old),after=C.graph(p),counts=new Map();
+  for(const r of old.roads)for(const k of new Set(r.nodes.filter(n=>n.key.startsWith('osm:')).map(n=>n.key)))counts.set(k,(counts.get(k)||0)+1);
+  for(const [k,n] of counts)if(n>1)assert.ok(after.nodes.has(k),'lost shared OSM junction '+k);
+  const cmp=g=>{const labels=new Map();let idx=0;for(const k of g.nodes.keys()){if(labels.has(k))continue;const q=[k];labels.set(k,idx);while(q.length){for(const e of g.adj.get(q.pop())||[])if(!labels.has(e.to)){labels.set(e.to,idx);q.push(e.to)}}idx++}return labels};
+  const a=cmp(before),b=cmp(after),forward=new Map(),reverse=new Map();
+  for(const [k,v] of a)if(k.startsWith('osm:')&&b.has(k)){const w=b.get(k);if(forward.has(v))assert.equal(forward.get(v),w,'component split');else forward.set(v,w);if(reverse.has(w))assert.equal(reverse.get(w),v,'false connection');else reverse.set(w,v);}
+  assert.equal(new Set(a.values()).size,new Set(b.values()).size);
+});
