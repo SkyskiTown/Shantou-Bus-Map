@@ -20,6 +20,12 @@ with sync_playwright() as p:
         page.locator('.result').first.click()
         assert page.locator('#editName').input_value()=='金砂东路'
         page.screenshot(path='/tmp/shantou-real-road-test.png')
+        page.click('#rename')
+        assert page.locator('#saveState').inner_text()=='已自动保存'
+        page.reload()
+        page.wait_for_function("document.getElementById('saveState').textContent==='本地数据已载入'")
+        assert page.evaluate("data.meta.layout==='strict-corridor-v2'")
+        page.evaluate("localStorage.clear()")
         page.click('#centerMap')
         assert not errors,errors
     page.route('**/data/initial.json', lambda route: route.fulfill(status=404, body='not available in fixture'))
