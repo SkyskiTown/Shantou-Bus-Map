@@ -1,6 +1,6 @@
 'use strict';
 const C=RouteCore,$=id=>document.getElementById(id);
-const STORAGE='shantou-bus-route-records-v1';
+const STORAGE='shantou-bus-route-records-v1',DRAFT_REVISION=2;
 let project=C.blank(),draft=C.blankRoute(),view='entry',analysis=null,toastTimer=null;
 const clone=v=>JSON.parse(JSON.stringify(v));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -11,7 +11,7 @@ function fingerprint(r){return JSON.stringify(r)}
 function dirty(){const saved=activeRoute();return saved?fingerprint(saved)!==fingerprint(draft):fingerprint(C.blankRoute())!==fingerprint(draft)}
 function setStatus(value,bad=false){$('save-status').textContent=value;$('save-status').style.color=bad?'#a33d34':''}
 function persist(){
-  try{localStorage.setItem(STORAGE,JSON.stringify({...project,draft}));setStatus(dirty()?'草稿已保存于本机':project.routes.length?'已保存于本机':'尚未录入资料');return true}
+  try{localStorage.setItem(STORAGE,JSON.stringify({...project,draft,draftRevision:DRAFT_REVISION}));setStatus(dirty()?'草稿已保存于本机':project.routes.length?'已保存于本机':'尚未录入资料');return true}
   catch(e){setStatus('本地保存失败，请导出备份',true);return false}
 }
 function message(s,type='error'){const el=$('message');el.textContent=s;el.className='message'+(type==='success'?' success':'');el.hidden=!s}
@@ -146,9 +146,22 @@ async function importProject(file){
   }catch(e){setView('entry');message('导入失败：'+e.message)}finally{$('file').value=''}
 }
 function init(){
-  try{const raw=localStorage.getItem(STORAGE);if(raw){const p=C.validateProject(JSON.parse(raw));project={format:C.FORMAT,version:C.VERSION,routes:p.routes};draft=p.draft||C.blankRoute();setStatus(dirty()?'已恢复本机草稿':project.routes.length?'已载入本机资料':'尚未录入资料')}}
-  catch(e){setStatus('本机记录无法读取，请导入备份',true);message('读取本机记录失败。原记录未被自动覆盖，请导入备份或导出当前资料后重新录入。')}
+  let restoredLegacyCount=false;
+  try{
+    const raw=localStorage.getItem(STORAGE);
+    if(raw){
+      const stored=JSON.parse(raw),p=C.validateProject(stored);
+      project={format:C.FORMAT,version:C.VERSION,routes:p.routes};draft=p.draft||C.blankRoute();
+      if(stored.draftRevision!==DRAFT_REVISION){
+        const normalized=C.resetLegacyDraftCounts(draft,activeRoute());
+        restoredLegacyCount=['outbound','inbound'].some(k=>normalized[k].stops.length!==draft[k].stops.length);
+        draft=normalized;
+        persist(); // Mark the one-time upgrade; later manually chosen row counts persist.
+      }else setStatus(dirty()?'已恢复本机草稿':project.routes.length?'已载入本机资料':'尚未录入资料');
+    }
+  }catch(e){setStatus('本机记录无法读取，请导入备份',true);message('读取本机记录失败。原记录未被自动覆盖，请导入备份或导出当前资料后重新录入。')}
   renderForm();
+  if(restoredLegacyCount)showToast('旧草稿的空白站点行已调整，已填写资料完整保留');
   for(const k of ['number','start','end'])$(k).addEventListener('input',e=>updateField(k,e.target.value));
   for(const key of ['outbound','inbound']){
     const count=$(key+'-stop-count'),rows=$(key+'-rows');

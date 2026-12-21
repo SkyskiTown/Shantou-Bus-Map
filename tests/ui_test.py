@@ -156,6 +156,33 @@ with sync_playwright() as p:
     fresh.goto("http://127.0.0.1:8765/")
     assert fresh.locator("#route-count").inner_text() == "0"
 
+    # Reproduce the reported 16/2 count restored by the old browser draft.
+    blank_row = {"station": "", "road": "", "movement": ""}
+    old_empty = {
+        "format": exported["format"], "version": exported["version"], "routes": [],
+        "draft": {
+            "id": "", "number": "", "start": "", "end": "",
+            "outbound": {"heading": "", "stops": [dict(blank_row) for _ in range(16)]},
+            "inbound": {"heading": "", "stops": [dict(blank_row) for _ in range(2)]},
+        },
+    }
+    fresh.evaluate("(data) => localStorage.setItem('shantou-bus-route-records-v1', JSON.stringify(data))", old_empty)
+    fresh.reload()
+    assert fresh.locator("#outbound-stop-count").input_value() == "2"
+    assert fresh.locator("#inbound-stop-count").input_value() == "2"
+    assert fresh.locator("#outbound-rows .station-row").count() == 2
+    assert fresh.locator("#inbound-rows .station-row").count() == 2
+    fresh.locator("#outbound-stop-count").fill("16")
+    fresh.reload()
+    assert fresh.locator("#outbound-stop-count").input_value() == "16"
+    assert fresh.locator("#outbound-rows .station-row").count() == 16
+    # The upgrade doesn't remove filled stations from the old draft.
+    old_empty["draft"]["outbound"]["stops"][8] = {"station": "第九站", "road": "测试路", "movement": "直行"}
+    fresh.evaluate("(data) => localStorage.setItem('shantou-bus-route-records-v1', JSON.stringify(data))", old_empty)
+    fresh.reload()
+    assert fresh.locator("#outbound-stop-count").input_value() == "9"
+    assert fresh.locator("#outbound-rows .station-row").nth(8).locator('[data-field=station]').input_value() == "第九站"
+
     # V5 free text and hidden legacy heading are preserved when opening/saving/exporting.
     old = json.loads(json.dumps(exported))
     legacy = "先左转，再右转，最后进入乙路"

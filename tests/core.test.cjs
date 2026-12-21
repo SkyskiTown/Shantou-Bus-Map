@@ -84,3 +84,21 @@ test('selected movements and manual road names work without any cardinal heading
   assert.equal(a.relations.length,3);
   assert.equal(a.pending.length,0);
 });
+test('legacy 16/2 empty draft is safely reset to the 2/2 defaults once',()=>{
+  const legacy=C.blankRoute();legacy.outbound.stops=C.resizeStops(legacy.outbound.stops,16);
+  const normalized=C.resetLegacyDraftCounts(legacy);
+  assert.equal(normalized.outbound.stops.length,2);
+  assert.equal(normalized.inbound.stops.length,2);
+  assert.equal(legacy.outbound.stops.length,16);
+  legacy.number='88';
+  legacy.outbound.stops[8]=stop('第九站','甲路','左转');
+  const partial=C.resetLegacyDraftCounts(legacy);
+  assert.equal(partial.number,'88');
+  assert.equal(partial.outbound.stops.length,9);
+  assert.deepEqual(partial.outbound.stops[8],legacy.outbound.stops[8]);
+  assert.equal(partial.inbound.stops.length,2);
+  const saved=route('saved','88',{heading:'向东',stops:Array.from({length:16},(_,i)=>stop('站'+(i+1),'甲路'))});
+  assert.deepEqual(C.resetLegacyDraftCounts(saved,saved),saved);
+  const editing={...saved,outbound:{...saved.outbound,stops:C.resizeStops(saved.outbound.stops,22)}};
+  assert.deepEqual(C.resetLegacyDraftCounts(editing,saved),saved);
+});

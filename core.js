@@ -3,7 +3,7 @@
   const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RouteCore=api;
 })(typeof self!=='undefined'?self:this,function(){
 'use strict';
-const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500;
+const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500,DEFAULT_STOPS=2;
 const text=v=>typeof v==='string'?v.trim():'';
 const emptyRow=()=>({station:'',road:'',movement:''});
 const hasStopData=r=>!!(text(r.station)||text(r.road)||text(r.movement));
@@ -14,7 +14,21 @@ function resizeStops(stops,count){
   while(next.length<count)next.push(emptyRow());
   return next;
 }
-const emptyDirection=()=>({heading:'',stops:[emptyRow(),emptyRow()]});
+// Older browser drafts may contain extra blank rows. Reset only their empty tail,
+ // never remove an entered station, road, movement, or saved route record.
+function resetLegacyDraftCounts(draft,saved=null){
+  const next={...draft};
+  for(const key of ['outbound','inbound']){
+    const rows=draft[key].stops;
+    const floor=saved?Math.min(rows.length,saved[key].stops.length):DEFAULT_STOPS;
+    let last=rows.length;
+    while(last>floor&&!hasStopData(rows[last-1]))last--;
+    const target=Math.max(last,floor);
+    next[key]={...draft[key],stops:resizeStops(rows,target)};
+  }
+  return next;
+}
+const emptyDirection=()=>({heading:'',stops:resizeStops([],DEFAULT_STOPS)});
 const blankRoute=()=>({id:'',number:'',start:'',end:'',outbound:emptyDirection(),inbound:emptyDirection()});
 const blank=()=>({format:FORMAT,version:VERSION,routes:[]});
 const mod=(n,m)=>((n%m)+m)%m;
@@ -148,5 +162,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,MAX_STOPS,MOVEMENTS,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MOVEMENTS,resetLegacyDraftCounts,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });
