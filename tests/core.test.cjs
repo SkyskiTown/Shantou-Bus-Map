@@ -198,3 +198,27 @@ test('rotate whole network with upright-node room and preserve every edge',()=>{
   assert.equal(Math.sign(b1.y-a1.y),Math.sign(b0.x-a0.x));
   assert.equal(JSON.stringify(original),before);
 });
+
+test('copy reverse direction: reverse stations, all roads and turns without touching the source',()=>{
+  const original=[stop('甲站','甲路'),{...stop('乙站','丁路','直行'),via:[{road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'}]},stop('丙站','丁路','掉头'),C.emptyRow(),C.emptyRow()];
+  const before=JSON.stringify(original),r=C.reverseStopList(original);
+  assert.equal(r.stops.length,5);assert.equal(r.filled,3);assert.equal(r.pending,0);
+  assert.deepEqual(r.stops[0],stop('丙站','丁路'));
+  assert.deepEqual(r.stops[1],stop('乙站','丁路','掉头'));
+  assert.deepEqual(C.stopSteps(r.stops[2]),[{road:'丙路',movement:'直行'},{road:'乙路',movement:'左转'},{road:'甲路',movement:'右转'}]);
+  assert.deepEqual(r.stops.slice(3),[C.emptyRow(),C.emptyRow()]);
+  assert.deepEqual(C.reverseStopList(r.stops).stops,original);
+  assert.equal(JSON.stringify(original),before);
+});
+test('reverse copy keeps row count, moves blank placeholders to end, and refuses to guess unknown turns',()=>{
+  const a=[C.emptyRow(),{...stop('甲站','甲路','旧首站说明'),via:[{road:'前路',movement:'左转'}]},C.emptyRow(),stop('乙站','乙路','先左转再右转')];
+  const r=C.reverseStopList(a);
+  assert.equal(r.pending,1);assert.equal(r.skippedOriginSteps,true);
+  assert.deepEqual(r.stops,[stop('乙站','乙路'),stop('甲站','甲路'),C.emptyRow(),C.emptyRow()]);
+  assert.deepEqual(C.reverseStopList([C.emptyRow(),C.emptyRow()]).stops,[C.emptyRow(),C.emptyRow()]);
+});
+test('reverse copy recognizes explicit legacy one-turn descriptions and leaves absolute directions pending',()=>{
+  const r=C.reverseStopList([stop('甲','甲路'),stop('乙','乙路','从甲路左转进入乙路'),stop('丙','丙路','向西直行')]);
+  assert.equal(r.pending,1);
+  assert.deepEqual(r.stops,[stop('丙','丙路'),stop('乙','乙路'),stop('甲','甲路','右转')]);
+});

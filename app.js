@@ -96,6 +96,18 @@ function applyStopCount(key,{commit=true}={}){
   draft[key].stops=C.resizeStops(rs,count);
   renderRows(key,{syncCount:commit});message('');persist();
 }
+function copyDirection(source){
+  const target=source==='outbound'?'inbound':'outbound',from=source==='outbound'?'去程':'回程',to=source==='outbound'?'回程':'去程';
+  const result=C.reverseStopList(draft[source].stops),existing=draft[target].stops.filter(C.hasStopData).length;
+  if(!result.filled){showToast(from+'没有已填写的站点，暂不能复制');return}
+  if((existing||trim(draft[target].heading))&&!confirm('将'+from+'反向复制到'+to+'？'+to+'现有 '+existing+' 行已填写资料将被替换。已保存线路在点击保存之前不受影响。'))return;
+  draft[target]={heading:'',stops:result.stops};
+  renderRows(target);message('');persist();
+  const notice='已将'+from+'反向复制到'+to+'，共 '+result.stops.length+' 行（'+result.filled+' 行有资料）。';
+  const warning=(result.pending?' '+result.pending+' 个未填写或无法可靠反转的行驶方式已留空，请核对。':'')+(result.skippedOriginSteps?' 原首站的额外行驶记录未复制为反向转向，原方向资料保留。':'');
+  message(notice+warning,warning?'error':'success');
+  showToast(notice+warning);
+}
 function addRow(key){
   if(draft[key].stops.length>=C.MAX_STOPS){showToast('每个方向最多录入 500 站');return}
   draft[key].stops.push(C.emptyRow());renderRows(key);persist();message('');
@@ -345,6 +357,7 @@ function init(){
     });
   }
   document.querySelectorAll('.add-row').forEach(btn=>btn.addEventListener('click',()=>addRow(btn.dataset.direction)));
+  document.querySelectorAll('.copy-direction').forEach(btn=>btn.addEventListener('click',()=>copyDirection(btn.dataset.source)));
   $('new-route').addEventListener('click',()=>openNew());$('search').addEventListener('input',renderList);
   $('route-list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openRoute(b.dataset.id)});
   $('tab-entry').addEventListener('click',()=>setView('entry'));$('tab-analysis').addEventListener('click',()=>setView('analysis'));$('refresh-analysis').addEventListener('click',()=>{renderAnalysis();showToast('已重新分析已保存的线路')});$('back-entry').addEventListener('click',()=>setView('entry'));

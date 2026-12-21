@@ -327,5 +327,69 @@ with sync_playwright() as p:
     multi.select_option("#network-route",index=2)
     assert multi.locator("#diagram-canvas .network-node.road").count()==2
     assert multi.locator("#diagram-canvas .network-node.station").count()==2
+    # Bidirectional reverse copying preserves list length and all turning steps;
+    # replacing a filled direction requires explicit confirmation.
+    copying=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    copying.goto("http://127.0.0.1:8765/")
+    assert copying.locator("#outbound-stop-count").input_value()=="2"
+    assert copying.locator("#inbound-stop-count").input_value()=="2"
+    copying.click("#copy-to-inbound")
+    assert copying.locator("#inbound-stop-count").input_value()=="2"
+    copying.fill("#number","反向复制测试")
+    copying.fill("#start","甲站")
+    copying.fill("#end","丙站")
+    copying.fill("#outbound-stop-count","4")
+    out=copying.locator("#outbound-rows .station-row")
+    inbound=copying.locator("#inbound-rows .station-row")
+    out.nth(0).locator('[data-field=station]').fill("甲站")
+    out.nth(0).locator('[data-field=road]').fill("甲路")
+    out.nth(1).locator('[data-field=station]').fill("乙站")
+    out.nth(1).locator('[data-field=road]').fill("乙路")
+    out.nth(1).locator('[data-field=movement]').select_option("左转")
+    out.nth(1).locator(".add-step").click()
+    out.nth(1).locator(".travel-step").nth(1).locator('[data-field=road]').fill("丙路")
+    out.nth(1).locator(".travel-step").nth(1).locator('[data-field=movement]').select_option("右转")
+    out.nth(1).locator(".add-step").click()
+    out.nth(1).locator(".travel-step").nth(2).locator('[data-field=road]').fill("丁路")
+    out.nth(1).locator(".travel-step").nth(2).locator('[data-field=movement]').select_option("直行")
+    out.nth(2).locator('[data-field=station]').fill("丙站")
+    out.nth(2).locator('[data-field=road]').fill("丁路")
+    out.nth(2).locator('[data-field=movement]').select_option("掉头")
+    copying.click("#copy-to-inbound")
+    assert copying.locator("#outbound-stop-count").input_value()=="4"
+    assert copying.locator("#inbound-stop-count").input_value()=="4"
+    assert [inbound.nth(i).locator('[data-field=station]').input_value() for i in range(4)]==["丙站","乙站","甲站",""]
+    assert inbound.nth(0).locator('[data-field=movement]').input_value()==""
+    assert inbound.nth(1).locator('[data-field=movement]').input_value()=="掉头"
+    rev_steps=inbound.nth(2).locator(".travel-step")
+    assert rev_steps.count()==3
+    assert [rev_steps.nth(i).locator('[data-field=road]').input_value() for i in range(3)]==["丙路","乙路","甲路"]
+    assert [rev_steps.nth(i).locator('[data-field=movement]').input_value() for i in range(3)]==["直行","左转","右转"]
+    assert copying.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    copying.reload()
+    assert copying.locator("#inbound-stop-count").input_value()=="4"
+    assert rev_steps.count()==3
+    inbound.nth(0).locator('[data-field=station]').fill("丙站改")
+    rejected=[]
+    def reject_reverse(dialog):
+        rejected.append(dialog.message)
+        dialog.dismiss()
+    copying.on("dialog",reject_reverse)
+    copying.click("#copy-to-outbound")
+    copying.remove_listener("dialog",reject_reverse)
+    assert rejected and "将被替换" in rejected[0]
+    assert out.nth(2).locator('[data-field=station]').input_value()=="丙站"
+    copying.once("dialog",lambda dialog:dialog.accept())
+    copying.click("#copy-to-outbound")
+    assert out.nth(2).locator('[data-field=station]').input_value()=="丙站改"
+    assert inbound.nth(0).locator('[data-field=station]').input_value()=="丙站改"
+    assert [out.nth(1).locator(".travel-step").nth(i).locator('[data-field=movement]').input_value() for i in range(3)]==["左转","右转","直行"]
+    copying.screenshot(path="/tmp/shantou-route-reverse-copy-test.png",full_page=True)
+    copying.click("#save-route")
+    assert copying.locator("#route-count").inner_text()=="1"
+    copied=copying.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")
+    assert len(copied["outbound"]["stops"])==3 and len(copied["inbound"]["stops"])==3
+    assert copied["outbound"]["stops"][1]["via"]==[{"road":"乙路","movement":"左转"},{"road":"丙路","movement":"右转"}]
+    assert copied["inbound"]["stops"][2]["via"]==[{"road":"丙路","movement":"直行"},{"road":"乙路","movement":"左转"}]
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy in both directions and mobile layout")

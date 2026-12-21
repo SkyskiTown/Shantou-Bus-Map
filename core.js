@@ -85,6 +85,34 @@ function parseMovement(value,previousRoad='',road=''){
   for(const [delta,re] of relative)if(re.test(s))return {kind:'relative',delta};
   return {kind:'unknown',reason:'自由描述暂无法可靠识别，需要人工核对'};
 }
+// Reverse a complete direction in the same way as a vehicle retracing its
+// route: each original movement belongs to the road it enters, so in reverse
+// it must enter the road that preceded that movement. The source is unchanged.
+function reverseStopList(stops){
+  const rows=stops.filter(hasStopData),reversed=[];
+  let pending=0;
+  for(let i=rows.length-1;i>=0;i--){
+    const current=rows[i];
+    if(i===rows.length-1){
+      reversed.push({station:current.station,road:current.road,movement:''});
+      continue;
+    }
+    const forward=stopSteps(rows[i+1]),backward=[];
+    for(let j=forward.length-1;j>=0;j--){
+      const from=j===0?current.road:forward[j-1].road;
+      const m=parseMovement(forward[j].movement,from,forward[j].road);
+      let movement='';
+      if(m.kind==='relative')movement=m.delta===-1?'右转':m.delta===1?'左转':m.delta===2?'掉头':'直行';
+      else pending++;
+      backward.push({road:from,movement});
+    }
+    reversed.push(withStopSteps(current,backward));
+  }
+  // Keep the original row count; empty placeholders remain at the end so
+  // they do not precede the first stop of the reversed direction.
+  const skippedOriginSteps=rows.length>0&&(text(rows[0].movement)||(rows[0].via||[]).some(hasStepData))?true:false;
+  return {stops:resizeStops(reversed,stops.length),filled:rows.length,pending,skippedOriginSteps};
+}
 function ownString(v,label,max=2000){
   if(typeof v!=='string'||v.length>max)throw Error(label+'格式无效或过长');
   return v;
@@ -204,5 +232,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });
