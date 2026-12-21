@@ -20,7 +20,7 @@ function nearestNode(g,x,y,max=Infinity){let best=null,dist=max*max;for(const n 
 function manualRoad(data,name,points,id){if(!name.trim()||points.length<2)throw Error('请输入路名，并至少绘制两个点');const g=graph(data),byPos=new Map();for(const node of g.nodes.values())if(!byPos.has(pointKey(node.x,node.y)))byPos.set(pointKey(node.x,node.y),node);const existing=(p)=>byPos.get(pointKey(p.x,p.y))||{...p,key:'grid:'+pointKey(p.x,p.y)};let nodes=[existing(points[0])];for(let i=1;i<points.length;i++){const a=nodes[nodes.length-1],b=existing(points[i]);if(a.x===b.x&&a.y===b.y)continue;nodes.push(...axial(a,b,id,true).slice(1).map(existing))}if(nodes.length<2)throw Error('道路长度过短');return {id,name:name.trim(),kind:'custom',source:'用户自定义',nodes};}
 // Layout a whole named corridor on ONE shared grid row or column.
 // OSM node identity remains authoritative for connectivity, even at coincident pixels.
-function schematize(input){
+function schematizeV2(input){
   if(input.meta?.layout==='strict-corridor-v2'||!input.roads.some(r=>r.id.startsWith('osm-way:')))return input;
   validate(input);
   const spacing=6;
@@ -134,6 +134,177 @@ function schematize(input){
   roads.push(...links.values());
   const p={...input,roads,meta:{...input.meta,layout:'strict-corridor-v2',gridSpacing:spacing,gridMeters:null,sourceRoadCount:input.roads.length,focus:{x:mapX(284),y:mapY(220)},notice:'严格井字形示意图：具名道路按整条道路对齐统一网格，保留原始连接关系。道路走向、跨线位置和距离经过简化；视觉交叉不一定是实际路口，不可用于导航。'}};
   return validate(p);
+}
+
+// Identify actual named-road connections in the source, including short
+// unnamed intersection links. This is provenance for schematic junctions,
+// not a claim about real-world permitted bus turns.
+function sourceRelations(p){
+  const members=new Map(),adj=new Map(),pairs=new Map();
+  for(const r of p.roads){
+    if(r.name&&r.id.startsWith('osm-way:')){
+      for(const n of r.nodes){if(!members.has(n.key))members.set(n.key,new Set());members.get(n.key).add(r.name)}
+    }else if(!r.name&&(r.id.startsWith('osm-way:')||r.schematicJoin)){
+      for(let i=1;i<r.nodes.length;i++){
+        const a=r.nodes[i-1],b=r.nodes[i],w=Math.max(.01,Math.abs(a.x-b.x)+Math.abs(a.y-b.y));
+        for(const [f,t] of [[a,b],[b,a]]){if(!adj.has(f.key))adj.set(f.key,[]);adj.get(f.key).push([t.key,w])}
+      }
+    }
+  }
+  function pair(a,b,d,ak,bk){if(a===b)return;const names=[a,b].sort(),key=JSON.stringify(names);if(!pairs.has(key)||pairs.get(key).distance>d)pairs.set(key,{a:names[0],b:names[1],distance:d,ak:names[0]===a?ak:bk,bk:names[0]===a?bk:ak})}
+  for(const [key,ns] of members){
+    for(const a of ns)for(const b of ns)pair(a,b,0,key,key);
+    if(!adj.has(key))continue;
+    const todo=[[key,0]],seen=new Map([[key,0]]);
+    while(todo.length){
+      const [u,d]=todo.pop();if(d>seen.get(u))continue;
+      for(const a of ns)for(const b of members.get(u)||[])pair(a,b,d,key,u);
+      for(const [v,w] of adj.get(u)||[])if(d+w<=3&&(seen.get(v)??Infinity)>d+w){seen.set(v,d+w);todo.push([v,d+w])}
+    }
+  }
+  return [...pairs.values()];
+}
+function mergeIntervals(intervals){
+  const out=[];for(const i of intervals.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1])){const l=out.at(-1);if(l&&i[0]<=l[1])l[1]=Math.max(l[1],i[1]);else out.push([...i])}return out;
+}
+
+// Bring visible sub-networks together only through connections that already
+// exist in the complete source-derived graph. Unconnected source islands stay
+// marked for review rather than being connected to an arbitrary nearby street.
+function connectVisibleIslands(roads){
+  const visible=roads.filter(r=>r.name||r.schematicContinuity);
+  const vg=graph({roads:visible}),full=graph({roads});
+  const comp=new Map(),items=[];
+  for(const key of vg.nodes.keys()){
+    if(comp.has(key))continue;const id=items.length,keys=[],todo=[key];comp.set(key,id);
+    while(todo.length){const u=todo.pop();keys.push(u);for(const e of vg.adj.get(u)||[])if(!comp.has(e.to)){comp.set(e.to,id);todo.push(e.to)}}
+    items.push({id,keys,roads:[]});
+  }
+  for(const r of visible.filter(r=>r.name)){const c=comp.get(r.nodes[0].key);if(c!==undefined)items[c].roads.push(r)}
+  const main=items.slice().sort((a,b)=>b.roads.length-a.roads.length||b.keys.length-a.keys.length)[0];if(!main)return {joined:0,unconnectedNames:[]};
+  const dist=new Map(),root=new Map(),heap=[];
+  function push(e){let i=heap.length;heap.push(e);while(i>0){const p=(i-1)>>1;if(heap[p][0]<=e[0])break;heap[i]=heap[p];i=p}heap[i]=e}
+  function pop(){const v=heap[0],end=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let j=i*2+1;if(j+1<heap.length&&heap[j+1][0]<heap[j][0])j++;if(heap[j][0]>=end[0])break;heap[i]=heap[j];i=j}heap[i]=end}return v}
+  for(const key of main.keys){dist.set(key,0);root.set(key,key);push([0,key])}
+  while(heap.length){const [d,u]=pop();if(d!==dist.get(u))continue;for(const e of full.adj.get(u)||[]){const nd=d+e.w;if(nd<(dist.get(e.to)??Infinity)){dist.set(e.to,nd);root.set(e.to,root.get(u));push([nd,e.to])}}}
+  let joined=0;const unconnectedNames=[];
+  for(const c of items){
+    if(c===main||!c.roads.length)continue;
+    let key=null,best=Infinity;for(const k of c.keys){const d=dist.get(k);if(d!==undefined&&d<best){best=d;key=k}}
+    if(key===null){for(const r of c.roads)if(r.id.startsWith('corridor3:')){r.sourceUnconnected=true;unconnectedNames.push(r.name)}continue}
+    const a=full.nodes.get(key),b=full.nodes.get(root.get(key)),id='island3:'+c.id;
+    roads.push({id,name:'',kind:'schematic_continuity',source:'OpenStreetMap 已有连接路径 · 直角示意衔接',schematicContinuity:true,nodes:axial(a,b,id,Math.abs(a.x-b.x)>=Math.abs(a.y-b.y))});
+    joined++;
+  }
+  return {joined,unconnectedNames:[...new Set(unconnectedNames)].sort((a,b)=>a.localeCompare(b,'zh-CN'))};
+}
+// Continuous schematic corridors replace fragmented OSM way segments. Every
+// unit along a displayed road is a routable vertex. Existing source junction
+// IDs, user stop/waypoint keys, and custom connections remain attached.
+function schematize(input){
+  if(input.meta?.layout==='continuous-corridor-v3'||!input.roads.some(r=>r.id.startsWith('osm-way:')))return input;
+  const v2=schematizeV2(input);if(v2.meta?.layout!=='strict-corridor-v2')return v2;
+  const source=input.meta?.layout==='strict-corridor-v2'?v2:input;
+  const rs=v2.roads.filter(r=>r.name&&r.schematicAxis&&r.id.startsWith('osm-way:')),set=new Set(rs.map(r=>r.id));
+  const other=v2.roads.filter(r=>!set.has(r.id));
+  const keep=new Set([...v2.stops.map(s=>s.key),...v2.routes.flatMap(r=>r.waypoints),...other.flatMap(r=>r.nodes.map(n=>n.key))]);
+  const groups=new Map(),byName=new Map(),tracks=new Map(),junctions=new Map(),relations=sourceRelations(source);
+  const trackKey=(axis,track)=>axis+':'+track;
+  const along=(g,n)=>g.axis==='h'?n.x:n.y;
+  const pos=(g,t,key)=>g.axis==='h'?{key,x:t,y:g.track}:{key,x:g.track,y:t};
+  const weight=r=>/trunk|primary/.test(r.kind)?3:/secondary/.test(r.kind)?2:1;
+  for(const r of rs){
+    const axis=r.schematicAxis,track=r.schematicTrack,key=JSON.stringify([r.name,axis,track]);
+    if(!groups.has(key)){
+      const group={key,name:r.name,axis,track,base:r,intervals:[],points:new Map(),sourcePoints:new Map(),visibleJunctions:new Set(),l:Infinity,h:-Infinity,osmIds:[]};
+      groups.set(key,group);
+      if(!byName.has(r.name))byName.set(r.name,[]);byName.get(r.name).push(group);
+      const tk=trackKey(axis,track);if(!tracks.has(tk))tracks.set(tk,[]);tracks.get(tk).push(group);
+    }
+    const g=groups.get(key);if(weight(r)>weight(g.base))g.base=r;if(r.osmId)g.osmIds.push(r.osmId);
+    let lo=Infinity,hi=-Infinity;
+    for(const n of r.nodes){const t=along(g,n);lo=Math.min(lo,t);hi=Math.max(hi,t);if(n.key.startsWith('osm:')||n.key.startsWith('track:')||keep.has(n.key)){if(!g.points.has(t))g.points.set(t,new Map());g.points.get(t).set(n.key,n);g.sourcePoints.set(n.key,t);const i=n.key.indexOf(':osm:');if(n.key.startsWith('track:')&&i>=0)g.sourcePoints.set(n.key.slice(i+1),t)}}
+    g.intervals.push([lo,hi]);g.l=Math.min(g.l,lo);g.h=Math.max(g.h,hi);
+  }
+  let internalGapCount=0,junctionCount=0,extendedJunctionCount=0;
+  for(const g of groups.values()){
+    g.original=mergeIntervals(g.intervals);
+    g.gaps=g.original.slice(1).map((r,i)=>[g.original[i][1],r[0]]);
+    internalGapCount+=g.gaps.length;
+  }
+  // The source confirms the two named roads are connected at/near a junction.
+  // Align their crossing exactly and extend short schematic endpoints as needed.
+  // An unrelated visual crossing never acquires a shared junction key.
+  for(const pair of relations){
+    const aa=byName.get(pair.a),bb=byName.get(pair.b);
+    if(aa?.length!==1||bb?.length!==1)continue;
+    const a=aa[0],b=bb[0];if(a.axis===b.axis)continue;
+    const h=a.axis==='h'?a:b,v=a.axis==='v'?a:b,x=v.track,y=h.track;
+    const extend=x<h.l||x>h.h||y<v.l||y>v.h;
+    h.l=Math.min(h.l,x);h.h=Math.max(h.h,x);v.l=Math.min(v.l,y);v.h=Math.max(v.h,y);
+    const k=pointKey(x,y),name='junction3:'+k;
+    junctions.set(trackKey('h',y)+':'+x,name);junctions.set(trackKey('v',x)+':'+y,name);
+    h.visibleJunctions.add(x);v.visibleJunctions.add(y);junctionCount++;if(extend)extendedJunctionCount++;
+  }
+  // When two streets that run parallel in the schematic really join at
+  // an endpoint, render a single perpendicular connector, rather than hide
+  // the connection or turn a street into disconnected fragments.
+  const turnedLinks=[];
+  for(const pair of relations.slice().sort((a,b)=>a.distance-b.distance)){
+    const aa=byName.get(pair.a),bb=byName.get(pair.b);if(aa?.length!==1||bb?.length!==1)continue;
+    const a=aa[0],b=bb[0];if(a.axis!==b.axis)continue;
+    if(a.track===b.track){a.visibleJunctions.add(a.l);b.visibleJunctions.add(b.l);continue}
+    const at=a.sourcePoints.get(pair.ak),bt=b.sourcePoints.get(pair.bk);
+    if(at===undefined||bt===undefined)continue;
+    const end=(g,t)=>Math.min(Math.abs(t-g.l),Math.abs(t-g.h))<=6;
+    const isolated=!a.visibleJunctions.size||!b.visibleJunctions.size,delta=Math.abs(a.track-b.track);
+    if(!end(a,at)&&!end(b,bt)&&!isolated)continue;
+    // Very long, non-endpoint parallel relations keep their original source
+    // connection but are not drawn as an unrelated giant street on overview.
+    if(delta>24&&!isolated)continue;
+    if(delta>60)continue;
+    let t=Math.round((at+bt)/2);
+    const lo=Math.max(a.l,b.l),hi=Math.min(a.h,b.h);
+    if(lo<=hi)t=Math.min(hi,Math.max(lo,t));
+    else if(Math.abs(at-bt)>30)continue;
+    a.l=Math.min(a.l,t);a.h=Math.max(a.h,t);b.l=Math.min(b.l,t);b.h=Math.max(b.h,t);
+    a.visibleJunctions.add(t);b.visibleJunctions.add(t);turnedLinks.push({a,b,t});
+  }
+  function anchor(g,t){const tk=trackKey(g.axis,g.track)+':'+t;return pos(g,t,junctions.get(tk)||'spine3:'+tk)}
+  function spineNodes(g,l,h){
+    const out=[];for(let t=l;t<=h;t++){
+      const n=anchor(g,t);out.push(n);
+      for(const original of g.points?.get(t)?.values()||[])if(original.key!==n.key)out.push(original);
+    }
+    if(out.length===1)out.push(out[0]);return out;
+  }
+  const roads=[];
+  for(const g of groups.values()){
+    // Make even a one-cell source fragment usable as a schematic street.
+    if(g.l===g.h)g.h++;
+    roads.push({id:'corridor3:'+g.key,name:g.name,kind:g.base.kind,source:'OpenStreetMap · 示意整合',schematicAxis:g.axis,schematicTrack:g.track,sourceOsmIds:[...new Set(g.osmIds)],schematicGapRanges:g.gaps,schematicOriginalExtent:[g.original[0][0],g.original.at(-1)[1]],nodes:spineNodes(g,g.l,g.h)});
+  }
+  for(const {a,b,t} of turnedLinks){
+    const start=anchor(a,t),end=anchor(b,t),id='turn3:'+JSON.stringify([a.key,b.key,t]);
+    roads.push({id,name:'',kind:'schematic_continuity',source:'OpenStreetMap 路口关系 · 直角示意衔接',schematicContinuity:true,nodes:axial(start,end,id)});
+  }
+  let familyGaps=0;
+  // Consecutive directional names already share the same corridor axis.
+  // Fill an unlabelled interval between them with an explicitly schematic link,
+  // not an invented road name.
+  for(const [key,gs] of tracks){
+    if(gs.length<2)continue;
+    const spans=mergeIntervals(gs.map(g=>[g.l,g.h]));
+    for(let i=1;i<spans.length;i++){
+      const l=spans[i-1][1],h=spans[i][0],g=gs[0];familyGaps++;
+      roads.push({id:'continuity3:'+key+':'+l+':'+h,name:'',kind:'schematic_continuity',source:'道路走廊示意衔接（待核实）',schematicContinuity:true,nodes:spineNodes({axis:g.axis,track:g.track},l,h)});
+    }
+  }
+  // Keep underlying source connections and user edits. The new spines retain
+  // every referenced key, so saved stops/routes remain usable after upgrading.
+  roads.push(...other);
+  const islands=connectVisibleIslands(roads);
+  return validate({...v2,roads,meta:{...v2.meta,layout:'continuous-corridor-v3',continuity:{namedRoads:groups.size,internalGaps:internalGapCount,familyGaps,junctions:junctionCount,extendedJunctions:extendedJunctionCount,parallelJunctions:turnedLinks.length,visibleIslandsJoined:islands.joined,unconnectedNames:islands.unconnectedNames},notice:'严格井字形连续路网；同名道路的源数据缺口按示意连通，相关路名分段对齐。源数据直接相交或通过短无名连接道路相连的横竖道路在网格路口衔接。示意补齐及交叉关系须人工核对，不是实际公交导航图。'}});
 }
 
 return {QUERY,ENDPOINTS,blank,axial,osmToProject,schematize,validate,graph,shortest,routePath,namedRoads,nearestNode,manualRoad,pointKey};});
