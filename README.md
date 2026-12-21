@@ -18,7 +18,7 @@
 1. 创建公开仓库 `SkyskiTown/Shantou-Bus-Map`，默认分支 `main`，将项目文件上传至根目录。
 2. 在 Settings → Pages → Build and deployment → Source 选择 **GitHub Actions**。
 3. 在 Actions → Build and deploy grid map → Run workflow，运行 main。
-4. 构建先运行核心测试，然后在未提供 `data/initial.json` 时，通过 Overpass 自动下载并生成真实道路。只有成功获得足够数量的道路才发布 Pages；下载失败会显示失败而不会发布虚假的初始数据。若公开 Overpass 服务繁忙，可等待后手动再次运行，或预先生成并提交初始数据。
+4. 构建先运行核心测试，然后在未提供 `data/initial.json` 时，通过 Overpass 自动下载并生成真实道路；若下载失败，改用 Geofabrik 广东公开 PBF，依据两个区的 OSM 行政区边界提取真实路网。生成后的数据经格式和路名数量校验，保存在仓库中，后续部署无需重新下载。只有成功获得足够数量的道路才发布 Pages；下载失败会显示失败而不会发布虚假的初始数据。若公开 Overpass 服务繁忙，可等待后手动再次运行，或预先生成并提交初始数据。
 
 不需要 API Key、后端数据库或商业地图账户。运行 GitHub Pages 和公开仓库的标准 GitHub-hosted runner 时，请遵循 GitHub 的免费使用条款；不要启用付费大型 runner。
 

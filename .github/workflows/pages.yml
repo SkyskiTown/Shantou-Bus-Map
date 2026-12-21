@@ -12,7 +12,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pages: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,12 +23,30 @@ jobs:
           node-version: '22'
       - name: Test grid network core
         run: node --test tests/core.test.cjs
-      - name: Generate named roads from OpenStreetMap
+      - name: Generate roads from OpenStreetMap
+        if: ${{ hashFiles('data/initial.json') == '' }}
+        shell: bash
         run: |
-          if [ ! -s data/initial.json ]; then
-            node scripts/update-initial.cjs
-          else
-            node -e "const p=require('./data/initial.json');require('./core.js').validate(p);if(!p.roads.some(r=>r.name))process.exit(1)"
+          if node scripts/update-initial.cjs; then exit 0; fi
+          echo 'Overpass unavailable, using the licensed Geofabrik PBF extract.'
+          sudo apt-get update -qq
+          sudo apt-get install -y osmium-tool
+          python -m venv /tmp/shantou-geo-venv
+          /tmp/shantou-geo-venv/bin/pip install osmium shapely
+          curl -fL --retry 2 --connect-timeout 20 --max-time 420 https://download.geofabrik.de/asia/china/guangdong-latest.osm.pbf -o /tmp/guangdong.osm.pbf
+          /tmp/shantou-geo-venv/bin/python scripts/extract-geofabrik.py /tmp/guangdong.osm.pbf /tmp/shantou-roads
+          node scripts/update-initial.cjs /tmp/shantou-roads/roads.json
+      - name: Validate initial map and preserve it in repository
+        run: |
+          node - <<'JS'
+          const p=require('./data/initial.json');require('./core.js').validate(p);const names=new Set(p.roads.map(r=>r.name).filter(Boolean));if(names.size<20)throw Error('Insufficient named roads');console.log(JSON.stringify({roads:p.roads.length,namedRoads:names.size,audit:p.meta.audit,provider:p.meta.provider},null,2));
+          JS
+          if [ -n "$(git status --porcelain -- data/initial.json)" ]; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git add data/initial.json
+            git commit -m 'Add verified OSM initial grid road data'
+            git push origin HEAD:main
           fi
       - name: Prepare static files
         run: |
@@ -36,11 +57,35 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+  test-ui:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser test runtime
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Verify editor interactions in Chromium
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/shantou-test-server.log 2>&1 &
+          server=$!
+          trap 'kill $server || true' EXIT
+          for i in {1..30}; do curl -fs http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          python tests/ui_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: editor-ui-screenshots
+          path: /tmp/shantou-*-test.png
+          if-no-files-found: ignore
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: build
     steps:
       - uses: actions/deploy-pages@v4

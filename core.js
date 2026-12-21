@@ -1,8 +1,8 @@
 /* Orthogonal road network core. OSM node IDs preserve real connectivity. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.GridCore=api})(typeof self!=='undefined'?self:this,function(){
 'use strict';
-const QUERY='[out:json][timeout:150];(area(3603283307);area(3603283308);)->.a;relation(area.a)["type"="route"]["route"="bus"]->.b;(way(area.a)["highway"~"^(trunk|primary|secondary|tertiary)(_link)?$"];way(r.b)(area.a)["highway"];);out body geom;';
-const ENDPOINTS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const QUERY='[out:json][timeout:150];rel(id:3283307,3283308);map_to_area->.a;rel(area.a)["type"="route"]["route"="bus"]->.b;(way(area.a)["highway"~"^(trunk|primary|secondary|tertiary)(_link)?$"];way(r.b)(area.a)["highway"];);out body geom;';
+const ENDPOINTS=['https://overpass.private.coffee/api/interpreter'];
 const blank=()=>({version:1,meta:{title:'汕头公交线网',source:'用户自定义',gridMeters:50,notice:'网格位置仅为示意，不可用于导航。'},roads:[],stops:[],routes:[]});
 const pointKey=(x,y)=>`${x},${y}`;
 function axial(a,b,prefix,horizontalFirst=true){let x=a.x,y=a.y;const out=[a]; const walk=(axis,target)=>{while((axis==='x'?x:y)!==target){if(axis==='x')x+=Math.sign(target-x);else y+=Math.sign(target-y);out.push({x,y,key:`${prefix}:${x},${y}`})}};if(horizontalFirst){walk('x',b.x);walk('y',b.y)}else{walk('y',b.y);walk('x',b.x)}if(out.length===1){if(a.key!==b.key)out.push(b)}else out[out.length-1]=b;return out;}
