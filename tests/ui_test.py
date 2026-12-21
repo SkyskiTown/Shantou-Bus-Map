@@ -6,6 +6,22 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1280,'height':800},accept_downloads=True)
     errors=[]
     page.on('pageerror',lambda e: errors.append(str(e)))
+    if os.path.exists('data/initial.json'):
+        page.goto('http://127.0.0.1:8765/')
+        page.wait_for_function("document.getElementById('roadCount').textContent==='187' || +document.getElementById('roadCount').textContent>=100")
+        assert page.evaluate("data.meta.layout === 'strict-corridor-v2'")
+        assert page.evaluate("data.roads.filter(r=>r.name).every(r=>r.nodes.every(n=>r.schematicAxis==='h'?n.y===r.schematicTrack:n.x===r.schematicTrack))")
+        assert page.evaluate("corridorRuns(data.roads).length>100")
+        page.screenshot(path='/tmp/shantou-real-grid-test.png')
+        page.click('#showConnections')
+        assert page.locator('#showConnections').is_checked()
+        page.click('#showConnections')
+        page.fill('#search','金砂东路')
+        page.locator('.result').first.click()
+        assert page.locator('#editName').input_value()=='金砂东路'
+        page.screenshot(path='/tmp/shantou-real-road-test.png')
+        page.click('#centerMap')
+        assert not errors,errors
     page.route('**/data/initial.json', lambda route: route.fulfill(status=404, body='not available in fixture'))
     page.goto('http://127.0.0.1:8765/')
     page.locator('#empty').wait_for(state='visible')
