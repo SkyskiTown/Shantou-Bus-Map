@@ -1,2 +1,48 @@
-# Shantou-Bus-Map
-Shantou Bus Network Editor
+# 汕头公交线网编辑器 · Shantou Bus Map
+
+用于绘制带真实路名的严格横竖网格公交线网。第一阶段为金平区、龙湖区的主要道路及 OpenStreetMap（OSM）已收录的公交途经道路。地图为示意图，不是导航地图，也不是官方线路信息。
+
+## 快速使用
+
+首次访问时，GitHub Pages 构建流程会准备 `data/initial.json`。如果该数据文件未生成，可以在编辑器内下载初始道路，或导入 Overpass JSON。下载来自 OSM 的道路数据并非公交站点、实际线路的自动补全。
+
+- **查看**：拖动、滚轮缩放，搜索路名、站名及线路，点击结果定位。点击道路或站点编辑信息。
+- **道路**：输入名称，在地图依次点击网格点，保存。绘制的线段自动转为横竖直角；既有网格节点可连通。
+- **站点**：输入站名，点击道路节点，保存。
+- **线路**：填写名称、方向、颜色；依次点选站点或道路途经点。系统沿连通图寻路，若走向不符合实际，请补充道路途经点。一个方向建立一条记录，环线自动回到起点。选中已有线路可编辑方向、颜色、路径、显示状态。
+- **保存**：数据存在当前浏览器的 localStorage；不同设备不会自动同步，请定期导出 JSON。导入会替换当前地图。清空浏览器数据会清除本地修改。
+- **导出**：JSON 保留可编辑数据；SVG 为简单矢量线网图（不是屏幕视图的完全复刻）。
+
+## 部署（GitHub Pages）
+
+1. 创建公开仓库 `SkyskiTown/Shantou-Bus-Map`，默认分支 `main`，将项目文件上传至根目录。
+2. 在 Settings → Pages → Build and deployment → Source 选择 **GitHub Actions**。
+3. 在 Actions → Build and deploy grid map → Run workflow，运行 main。
+4. 构建先运行核心测试，然后在未提供 `data/initial.json` 时，通过 Overpass 自动下载并生成真实道路。只有成功获得足够数量的道路才发布 Pages；下载失败会显示失败而不会发布虚假的初始数据。若公开 Overpass 服务繁忙，可等待后手动再次运行，或预先生成并提交初始数据。
+
+不需要 API Key、后端数据库或商业地图账户。运行 GitHub Pages 和公开仓库的标准 GitHub-hosted runner 时，请遵循 GitHub 的免费使用条款；不要启用付费大型 runner。
+
+## 本地生成初始数据
+
+```sh
+node scripts/update-initial.cjs
+# 或使用已下载的 Overpass 原始 JSON：
+node scripts/update-initial.cjs path/to/overpass.json
+python -m http.server 8080
+```
+
+查询条件：金平区 OSM relation 3283307、龙湖区 OSM relation 3283308；trunk、primary、secondary、tertiary 及其连接线，另包含两区内映射到公交 route relation 的 highway。开放数据的边界或公交关系可能不完整，跨区道路也可能延伸出边界，不能当作完整行政区裁切。`data/road-audit.json` 记录少量政府公告中的公交途经道路名称用于补漏检查；这些名称不会被伪造为道路坐标。
+
+- 数据源：[OpenStreetMap](https://www.openstreetmap.org/copyright) / [汕头 OSM Wiki](https://wiki.openstreetmap.org/wiki/Zh-hans:Shantou) / Overpass API。
+- 道路数据授权：© OpenStreetMap contributors，ODbL 1.0。导出、传播衍生数据库应保留署名及许可要求。
+- 网格量化：每格约 50 米（不表示准确比例），保留真实 OSM 节点身份与连接关系，不将所有视觉交叉点自动认作交叉路口。道路短段可能量化在同一网格节点，不同道路也可能在视觉上重叠。路名按缩放级别及避让规则显示；使用搜索查看全部收录的名字。
+- 路径算法用于示意绘图，不保证现实公交允许通行；线路上下行和停站需要人工确认。未将 OSM 公交关系直接作为当前公交线网发布。
+- 人工校对来源：[市交通运输局 2026-05-09 公告](https://www.shantou.gov.cn/jtj/zwgk/tzgg/content/post_2534116.html)、[公交线路调整公示 1](https://www.shantou.gov.cn/stsjtysj/gkmlpt/content/2/2407/post_2407145.html)、[公示 2](https://www.shantou.gov.cn/jtj/zwgk/tzgg/content/post_2407144.html)。公示仅用于道路名核验，不据此判定线路现状。
+
+## 测试
+
+```sh
+node --test tests/core.test.cjs
+```
+
+测试夹具为虚构几何和名称，独立于产品数据，不用于正式地图。
