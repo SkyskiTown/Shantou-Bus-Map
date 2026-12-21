@@ -239,6 +239,20 @@ with sync_playwright() as p:
     steps.nth(3).locator(".step-delete").click()
     assert steps.count()==3
     assert steps.nth(2).locator('[data-field=road]').input_value()=="丁路"
+    multi.click("#tab-diagram")
+    assert multi.locator("#diagram-canvas .diagram-station").count()==2
+    assert multi.locator("#diagram-canvas .diagram-segment").count()==3
+    assert "左转" in multi.locator("#diagram-details").inner_text()
+    multi.click("#diagram-plus")
+    assert multi.locator("#diagram-scale").inner_text()=="125%"
+    multi.select_option("#diagram-direction","inbound")
+    assert multi.locator("#diagram-canvas svg").count()==0
+    multi.select_option("#diagram-direction","outbound")
+    multi.click("#diagram-network")
+    assert "尚无已保存" in multi.locator("#diagram-canvas").inner_text()
+    multi.click("#diagram-line")
+    multi.screenshot(path="/tmp/shantou-route-diagram-test.png",full_page=True)
+    multi.click("#tab-entry")
     multi.screenshot(path="/tmp/shantou-route-multi-step-test.png",full_page=True)
     multi.set_viewport_size({"width": 390, "height": 844})
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
@@ -259,5 +273,34 @@ with sync_playwright() as p:
     assert multi.locator("#analysis-relations tr").count()==3
     assert "乙路" in multi.locator("#analysis-roads").inner_text()
     assert "丙路" in multi.locator("#analysis-roads").inner_text()
+    multi.click("#open-diagram")
+    assert multi.locator("#diagram-network").get_attribute("aria-pressed")=="true"
+    assert multi.locator("#diagram-canvas .network-node.road").count()==4
+    assert multi.locator("#diagram-canvas .network-node.station").count()==2
+    assert multi.locator("#diagram-canvas .network-edge").count()==5
+    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    multi.screenshot(path="/tmp/shantou-route-network-mobile-test.png",full_page=True)
+    multi.set_viewport_size({"width":1366,"height":950})
+    multi.screenshot(path="/tmp/shantou-route-network-test.png",full_page=True)
+    # Another line sharing the destination station and road, plus a new road.
+    multi.click("#tab-entry")
+    multi.click("#new-route")
+    multi.fill("#number","共线测试")
+    multi.fill("#start","乙站")
+    multi.fill("#end","丙站")
+    all_rows.nth(0).locator('[data-field=station]').fill("乙站")
+    all_rows.nth(0).locator('[data-field=road]').fill("丁路")
+    all_rows.nth(1).locator('[data-field=station]').fill("丙站")
+    all_rows.nth(1).locator('[data-field=road]').fill("戊路")
+    all_rows.nth(1).locator('[data-field=movement]').select_option("右转")
+    multi.click("#save-route")
+    multi.click("#tab-diagram")
+    multi.click("#diagram-network")
+    assert multi.locator("#diagram-canvas .network-node.road").count()==5
+    assert multi.locator("#diagram-canvas .network-node.station").count()==3
+    assert "2 条线路" in multi.locator("#diagram-summary").inner_text()
+    multi.select_option("#network-route",index=2)
+    assert multi.locator("#diagram-canvas .network-node.road").count()==2
+    assert multi.locator("#diagram-canvas .network-node.station").count()==2
     browser.close()
 print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data and mobile layout")

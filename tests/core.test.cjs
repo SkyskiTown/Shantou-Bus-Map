@@ -149,3 +149,29 @@ test('empty extra steps are omitted on save, and a reordered first station is re
   assert.ok(a.pending.some(x=>x.reason.includes('首站')));
   assert.equal(a.relations.length,1);
 });
+
+const D=require('../diagram.js');
+test('line schematic draws each ordered turn, including non-station intermediate roads',()=>{
+  const d={stops:[stop('甲站','甲路'),{...stop('乙站','丁路','直行'),via:[{road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'}]},C.emptyRow()]};
+  const m=D.buildRoute(d);
+  assert.equal(m.chunks.length,1);assert.equal(m.stations,2);assert.equal(m.gaps,0);assert.equal(m.stepCount,3);
+  const seg=m.chunks[0].segments;
+  assert.deepEqual(seg.map(s=>[s.road,s.delta,s.heading,s.intermediate]),[['乙路',-1,3,true],['丙路',1,0,true],['丁路',0,0,false]]);
+  assert.ok(seg[0].points.at(-1).y<0);assert.ok(seg[1].points.at(-1).x>seg[0].points.at(-1).x);
+  assert.deepEqual(m.chunks[0].stations.map(s=>s.name),['甲站','乙站']);
+});
+test('line schematic never invents geometry for unknown turn or missing station',()=>{
+  const m=D.buildRoute({stops:[stop('甲站','甲路'),stop('乙站','乙路','左转再右转'),C.emptyRow(),stop('丙站','丙路','直行')]});
+  assert.equal(m.chunks.length,3);assert.equal(m.gaps,2);
+  assert.ok(m.chunks.every(c=>c.segments.length===0));
+});
+test('whole network shares named roads and same-road stations but retains distinct stations',()=>{
+  const a=route('a','1',{heading:'',stops:[stop('甲站','甲路'),{...stop('乙站','丁路','直行'),via:[{road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'}]}]});
+  const b=route('b','2',{heading:'',stops:[stop('乙站','丁路'),stop('甲站','甲路',''),stop('乙站','戊路','右转')]});
+  const m=D.buildNetwork([a,b]),nodes=m.components.flatMap(c=>c.nodes),edges=m.components.flatMap(c=>c.edges);
+  assert.equal(m.roads,5);assert.equal(m.stations,3);assert.equal(m.components.length,1);
+  assert.equal(nodes.find(n=>n.name==='丁路').routeIds.length,2);
+  assert.equal(nodes.filter(n=>n.type==='station'&&n.name==='乙站').length,2);
+  assert.ok(edges.some(e=>e.type==='road'&&!e.known));assert.ok(nodes.some(n=>n.name==='丙路'));
+  assert.equal(D.buildNetwork([]).nodes,0);
+});

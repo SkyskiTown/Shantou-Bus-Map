@@ -1,0 +1,150 @@
+/* Data-only schematic models. Coordinates are local drawing coordinates, not geography. */
+(function(root,factory){
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./core.js'));
+  else root.RouteDiagram=factory(root.RouteCore);
+})(typeof self!=='undefined'?self:this,function(C){
+'use strict';
+const txt=v=>typeof v==='string'?v.trim().normalize('NFKC'):'';
+const dirs=[[1,0],[0,1],[-1,0],[0,-1]];
+const mod=(n,m)=>((n%m)+m)%m;
+const advance=(p,h,n)=>({x:p.x+dirs[h][0]*n,y:p.y+dirs[h][1]*n});
+const pointKey=p=>p.x+','+p.y;
+const movementName=d=>d===-1?'左转':d===1?'右转':Math.abs(d)===2?'掉头':'直行';
+function buildRoute(direction){
+  const stops=direction?.stops||[],chunks=[],records=[];
+  let chunk=null,pos={x:0,y:0},heading=0,prevRoad='',pending='',gaps=0,incomplete=0,stepCount=0;
+  function begin(road,note=''){
+    pos={x:0,y:0};heading=0;chunk={originRoad:road,note,segments:[],stations:[],used:new Set([pointKey(pos)])};chunks.push(chunk);prevRoad=road;
+  }
+  function station(s,i){
+    chunk.stations.push({point:{...pos},name:txt(s.station),road:txt(s.road),index:i+1});
+  }
+  function breakPath(reason){chunk=null;prevRoad='';pending=reason;gaps++}
+  let last=stops.length;while(last&&!C.hasStopData(stops[last-1]))last--;
+  for(let i=0;i<last;i++){
+    const s=stops[i];
+    if(!txt(s.station)||!txt(s.road)){
+      if(C.hasStopData(s))incomplete++;
+      if(chunk)breakPath('上一站资料不完整，以下片段未连接');
+      continue;
+    }
+    const steps=C.stopSteps(s);
+    records.push({index:i+1,station:txt(s.station),road:txt(s.road),steps:i===0?[]:steps.map(t=>({road:txt(t.road),movement:txt(t.movement)}))});
+    if(!chunk){
+      begin(txt(s.road),pending);pending='';station(s,i);continue;
+    }
+    for(let j=0;j<steps.length;j++){
+      const t=steps[j],to=txt(t.road),m=C.parseMovement(t.movement,prevRoad,to);
+      stepCount++;
+      if(!to){breakPath('第 '+(i+1)+' 站第 '+(j+1)+' 步缺少道路名称');continue}
+      if(!chunk||!prevRoad||m.kind!=='relative'){
+        const reason=pending||('第 '+(i+1)+' 站第 '+(j+1)+' 步的相对转向待核对');
+        if(chunk)gaps++;
+        begin(to,reason);pending='';continue;
+      }
+      const before=heading,after=mod(heading+m.delta,4),points=[{...pos}];
+      // The short approach is an illustrative piece of the previous road;
+      // it puts the turn away from the station marker. No distances are inferred.
+      let anchor=pos;
+      if(m.delta!==0){
+        anchor=advance(pos,before,48);points.push(anchor);
+        if(Math.abs(m.delta)===2){
+          anchor=advance(anchor,mod(before+1,4),34);points.push(anchor);
+        }
+      }
+      let distance=152,end=advance(anchor,after,distance);
+      while(chunk.used.has(pointKey(end))&&distance<608){distance+=57;end=advance(anchor,after,distance)}
+      points.push(end);
+      chunk.segments.push({
+        from:prevRoad,road:to,movement:movementName(m.delta),delta:m.delta,points,
+        label:{x:(anchor.x+end.x)/2,y:(anchor.y+end.y)/2},
+        heading:after,stationIndex:i+1,stepIndex:j+1,
+        intermediate:j!==steps.length-1,
+      });
+      chunk.used.add(pointKey(end));pos=end;heading=after;prevRoad=to;
+    }
+    if(!chunk){begin(txt(s.road),pending);pending=''}
+    station(s,i);prevRoad=txt(s.road);
+  }
+  return {chunks:chunks.map(({used,...c})=>c),records,stations:records.length,stepCount,gaps,incomplete};
+}
+
+// A whole-network graph uses *recorded text identity*, not a guessed coordinate.
+// Same-name road nodes are shared; same-name stations on different roads are not.
+function buildNetwork(routes){
+  const nodes=new Map(),edges=new Map();
+  const routeList=routes.map((r,index)=>({id:r.id,number:r.number,index}));
+  const getNode=(type,name,road='')=>{
+    const id=JSON.stringify([type,name,road]);
+    if(!nodes.has(id))nodes.set(id,{id,type,name,road,routeIds:new Set()});
+    return nodes.get(id);
+  };
+  const roadNode=(name,route)=>{
+    if(!name)return null;
+    const n=getNode('road',name);n.routeIds.add(route.id);return n;
+  };
+  const edge=(a,b,type,route,key,movement,known)=>{
+    if(!a||!b||a.id===b.id)return;
+    const ids=[a.id,b.id].sort(),id=JSON.stringify([type,...ids]);
+    if(!edges.has(id))edges.set(id,{id,a:ids[0],b:ids[1],type,refs:new Map(),known:false});
+    const e=edges.get(id),refKey=JSON.stringify([route.id,key,movement]);
+    e.refs.set(refKey,{id:route.id,number:route.number,direction:key,movement});
+    e.known=e.known||known;
+  };
+  for(const route of routes){
+    for(const key of ['outbound','inbound']){
+      let prev=null,prevName='';
+      for(let i=0;i<route[key].stops.length;i++){
+        const s=route[key].stops[i],name=txt(s.station),road=txt(s.road);
+        if(!name||!road){prev=null;prevName='';continue}
+        if(i>0){
+          for(const step of C.stopSteps(s)){
+            const n=roadNode(txt(step.road),route);
+            if(!n){prev=null;prevName='';continue}
+            const m=C.parseMovement(step.movement,prevName,n.name);
+            if(prev)edge(prev,n,'road',route,key,m.kind==='relative'?movementName(m.delta):txt(step.movement)||'转向未填',m.kind==='relative');
+            prev=n;prevName=n.name;
+          }
+        }
+        const r=roadNode(road,route),station=getNode('station',name,road);
+        station.routeIds.add(route.id);
+        edge(r,station,'station',route,key,'停靠',true);
+        prev=r;prevName=road;
+      }
+    }
+  }
+  const list=[...nodes.values()].map(n=>({...n,routeIds:[...n.routeIds]}));
+  const connections=[...edges.values()].map(e=>({...e,refs:[...e.refs.values()]}));
+  const byId=new Map(list.map(n=>[n.id,n])),links=new Map(list.map(n=>[n.id,new Set()]));
+  for(const e of connections){links.get(e.a).add(e.b);links.get(e.b).add(e.a)}
+  const visited=new Set(),components=[],componentOf=new Map();
+  // High-degree road nodes are reliable *layout* roots, not central locations.
+  const roots=[...list].sort((a,b)=>(b.type==='road')-(a.type==='road')||links.get(b.id).size-links.get(a.id).size||a.name.localeCompare(b.name,'zh-CN'));
+  for(const root of roots){
+    if(visited.has(root.id))continue;
+    const level=new Map([[root.id,0]]),queue=[root.id],layers=[];
+    visited.add(root.id);
+    for(let i=0;i<queue.length;i++){
+      const id=queue[i],l=level.get(id);(layers[l]||=[]).push(id);
+      for(const n of links.get(id)){if(visited.has(n))continue;visited.add(n);level.set(n,l+1);queue.push(n)}
+    }
+    let width=0,maxLayer=0;const positions=new Map(),placedOrder=new Map();
+    for(let l=0;l<layers.length;l++){
+      const ids=layers[l];
+      if(l){
+        const anchor=id=>{const p=[...links.get(id)].filter(x=>placedOrder.has(x));return p.length?p.reduce((a,x)=>a+placedOrder.get(x),0)/p.length:Infinity};
+        ids.sort((a,b)=>anchor(a)-anchor(b)||byId.get(a).name.localeCompare(byId.get(b).name,'zh-CN'));
+      }
+      maxLayer=Math.max(maxLayer,ids.length);
+      for(let j=0;j<ids.length;j++){positions.set(ids[j],{x:114+l*245,y:52+j*76});placedOrder.set(ids[j],j)}
+      width=Math.max(width,228+l*245);
+    }
+    const index=components.length;
+    queue.forEach(id=>componentOf.set(id,index));
+    components.push({nodes:queue.map(id=>({...byId.get(id),...positions.get(id)})),edges:[],width:Math.max(360,width),height:Math.max(150,90+maxLayer*76)});
+  }
+  for(const e of connections)components[componentOf.get(e.a)].edges.push(e);
+  return {routes:routeList,components,nodes:list.length,roads:list.filter(x=>x.type==='road').length,stations:list.filter(x=>x.type==='station').length,edges:connections.length};
+}
+return {buildRoute,buildNetwork};
+});
