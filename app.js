@@ -7,8 +7,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 const trim=s=>String(s||'').trim();
 function activeRoute(){return project.routes.find(r=>r.id===draft.id)||null}
-function relevant(r){return r.stops.filter(s=>trim(s.station)||trim(s.road)||trim(s.movement))}
-function fingerprint(r){const v=clone(r);for(const k of ['outbound','inbound'])v[k].stops=relevant(v[k]);return JSON.stringify(v)}
+function fingerprint(r){return JSON.stringify(r)}
 function dirty(){const saved=activeRoute();return saved?fingerprint(saved)!==fingerprint(draft):fingerprint(C.blankRoute())!==fingerprint(draft)}
 function setStatus(value,bad=false){$('save-status').textContent=value;$('save-status').style.color=bad?'#a33d34':''}
 function persist(){
@@ -31,22 +30,31 @@ function renderList(){
 }
 function rowMarkup(r,key,i,length){
   const label=key==='outbound'?'去程':'回程',prefix=label+' 第 '+(i+1)+' 站';
-  const movePlaceholder=i===0?'首站可注明起步方向或留空':'例如：直行；左转进入某路；完整描述拐弯过程';
+  const legacy=!!r.movement&&!C.MOVEMENTS.includes(r.movement);
+  const opts='<option value="">'+(i===0?'首站（无需选择）':'未选择')+'</option>'+
+    C.MOVEMENTS.map(m=>'<option value="'+esc(m)+'"'+(r.movement===m?' selected':'')+'>'+esc(m)+'</option>').join('')+
+    (legacy?'<option value="'+esc(r.movement)+'" selected>旧记录（保留）</option>':'');
+  const original=legacy?'<details class="legacy-movement"><summary>查看原行驶描述</summary><p>'+esc(r.movement)+'</p></details>':'';
   return '<div class="station-row" data-index="'+i+'"><span class="row-num">'+(i+1)+'</span>'+
     '<label class="station-field"><span class="mobile-label">站点名称</span><input data-field="station" aria-label="'+prefix+' 站点名称" maxlength="300" placeholder="填写站点名称" value="'+esc(r.station)+'" autocomplete="off"></label>'+
-    '<label class="road-field"><span class="mobile-label">站点所在道路</span><input data-field="road" aria-label="'+prefix+' 站点所在道路" maxlength="300" placeholder="填写道路全名" value="'+esc(r.road)+'" autocomplete="off"></label>'+
-    '<label class="movement-field"><span class="mobile-label">从上一站到本站如何行驶</span><textarea data-field="movement" aria-label="'+prefix+' 从上一站到本站如何行驶" rows="1" maxlength="2000" placeholder="'+movePlaceholder+'">'+esc(r.movement)+'</textarea></label>'+
+    '<div class="movement-field"><label><span class="mobile-label">行驶方式（从上一站）</span><select data-field="movement" aria-label="'+prefix+' 行驶方式">'+opts+'</select></label>'+original+'</div>'+
+    '<label class="road-field"><span class="mobile-label">进入道路 / 所在道路</span><input data-field="road" aria-label="'+prefix+' 进入道路 / 所在道路" maxlength="300" placeholder="'+(i===0?'填写首站所在道路':'手动填写道路名称')+'" value="'+esc(r.road)+'" autocomplete="off"></label>'+
     '<div class="row-actions"><button class="icon-btn" data-action="up" title="上移" aria-label="'+prefix+' 上移" '+(i===0?'disabled':'')+'>↑</button>'+
     '<button class="icon-btn" data-action="down" title="下移" aria-label="'+prefix+' 下移" '+(i===length-1?'disabled':'')+'>↓</button>'+
     '<button class="icon-btn del-row" data-action="delete" title="删除" aria-label="'+prefix+' 删除">×</button></div></div>';
 }
-function renderRows(key){const rs=draft[key].stops;$(''+key+'-rows').innerHTML=rs.map((r,i)=>rowMarkup(r,key,i,rs.length)).join('')}
+function renderRows(key){
+  const rs=draft[key].stops;
+  $(key+'-rows').innerHTML=rs.map((r,i)=>rowMarkup(r,key,i,rs.length)).join('');
+  $(key+'-stop-count').value=rs.length;
+  document.querySelectorAll('.add-row[data-direction="'+key+'"]').forEach(btn=>btn.disabled=rs.length>=C.MAX_STOPS);
+}
 function renderForm(){
   const saved=activeRoute();
   $('form-title').textContent=saved?'编辑 '+saved.number+' 线路':'新增公交线路';
   $('delete-route').hidden=!saved;
   for(const k of ['number','start','end'])$(k).value=draft[k];
-  for(const k of ['outbound','inbound']){$(k+'-heading').value=draft[k].heading;renderRows(k)}
+  for(const k of ['outbound','inbound'])renderRows(k);
   updateRouteLabels();renderList();
 }
 function setView(v){view=v;$('entry').hidden=v!=='entry';$('analysis').hidden=v!=='analysis';for(const key of ['entry','analysis']){const tab=$('tab-'+key);tab.classList.toggle('active',v===key);if(v===key)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}if(v==='analysis')renderAnalysis();window.scrollTo({top:0,behavior:'instant'})}
@@ -57,15 +65,26 @@ function openNew({force=false}={}){
 }
 function openRoute(id){const r=project.routes.find(x=>x.id===id);if(!r)return;if(draft.id===id){setView('entry');return}if(!allowSwitch())return;draft=clone(r);message('');persist();renderForm();setView('entry');}
 function updateField(key,value){draft[key]=value;updateRouteLabels();message('');persist()}
+function applyStopCount(key){
+  const input=$(key+'-stop-count'),rs=draft[key].stops,count=input.valueAsNumber;
+  let next;
+  try{next=C.resizeStops(rs,count)}catch(e){input.value=rs.length;showToast(e.message);return}
+  if(count===rs.length)return;
+  const filled=rs.slice(count).filter(C.hasStopData).length;
+  if(filled&&!confirm('将站点总数从 '+rs.length+' 调整为 '+count+'，会删除末尾 '+(rs.length-count)+' 行（其中 '+filled+' 行已填写）。确认继续？')){
+    input.value=rs.length;return;
+  }
+  draft[key].stops=next;renderRows(key);message('');persist();
+}
 function addRow(key){
-  if(draft[key].stops.length>=500){showToast('每个方向最多录入 500 站');return}
+  if(draft[key].stops.length>=C.MAX_STOPS){showToast('每个方向最多录入 500 站');return}
   draft[key].stops.push(C.emptyRow());renderRows(key);persist();message('');
   const fields=$(''+key+'-rows').querySelectorAll('[data-field="station"]');fields[fields.length-1]?.focus();
 }
 function rowAction(key,i,action){
   const rs=draft[key].stops;
   if(i<0||i>=rs.length)return;
-  if(action==='delete'){const r=rs[i];if((trim(r.station)||trim(r.road)||trim(r.movement))&&!confirm('删除这条站点记录？保存前不会改动已保存线路。'))return;rs.splice(i,1)}
+  if(action==='delete'){const r=rs[i];if(C.hasStopData(r)&&!confirm('删除这条站点记录？保存前不会改动已保存线路。'))return;rs.splice(i,1)}
   else if(action==='up'&&i>0)[rs[i],rs[i-1]]=[rs[i-1],rs[i]];
   else if(action==='down'&&i<rs.length-1)[rs[i],rs[i+1]]=[rs[i+1],rs[i]];
   else return;
@@ -121,8 +140,23 @@ function init(){
   renderForm();
   for(const k of ['number','start','end'])$(k).addEventListener('input',e=>updateField(k,e.target.value));
   for(const key of ['outbound','inbound']){
-    $(key+'-heading').addEventListener('input',e=>{draft[key].heading=e.target.value;message('');persist()});
-    $(key+'-rows').addEventListener('input',e=>{const row=e.target.closest('.station-row'),field=e.target.dataset.field;if(row&&['station','road','movement'].includes(field)){draft[key].stops[Number(row.dataset.index)][field]=e.target.value;message('');persist()}});
+    const count=$(key+'-stop-count'),rows=$(key+'-rows');
+    count.addEventListener('change',()=>applyStopCount(key));
+    count.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyStopCount(key)}});
+    $(key+'-apply-count').addEventListener('click',()=>applyStopCount(key));
+    const updateRow=e=>{
+      const row=e.target.closest('.station-row'),field=e.target.dataset.field;
+      if(row&&['station','road','movement'].includes(field)){
+        draft[key].stops[Number(row.dataset.index)][field]=e.target.value;
+        if(field==='movement'){
+          const original=row.querySelector('.legacy-movement');
+          if(original)original.hidden=C.MOVEMENTS.includes(e.target.value)||!e.target.value;
+        }
+        message('');persist();
+      }
+    };
+    rows.addEventListener('input',e=>{if(e.target.tagName==='INPUT')updateRow(e)});
+    rows.addEventListener('change',e=>{if(e.target.tagName==='SELECT')updateRow(e)});
     $(key+'-rows').addEventListener('click',e=>{const btn=e.target.closest('[data-action]');if(btn)rowAction(key,Number(btn.closest('.station-row').dataset.index),btn.dataset.action)});
   }
   document.querySelectorAll('.add-row').forEach(btn=>btn.addEventListener('click',()=>addRow(btn.dataset.direction)));

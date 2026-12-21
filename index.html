@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f8f9"><title>汕头公交线网 · 线路录入</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <header class="topbar">
@@ -19,7 +19,7 @@
   <main>
     <nav class="tabs" aria-label="工作区"><button id="tab-entry" aria-current="page" class="tab active">线路录入</button><button id="tab-analysis" class="tab">方向分析 <span id="direction-badge" class="count">0</span></button></nav>
     <section id="entry" class="panel">
-      <div class="page-head"><div><h2 id="form-title">新增公交线路</h2><p>按实际停靠顺序填写。所有资料均使用文字填写，行驶描述可以写完整的拐弯过程。</p></div><button id="save-route" class="primary">保存线路</button></div>
+      <div class="page-head"><div><h2 id="form-title">新增公交线路</h2><p>填写站点总数，按停靠顺序填写站名、选择行驶方式并手动输入道路名称。</p></div><button id="save-route" class="primary">保存线路</button></div>
       <div class="form-card">
         <h3>线路基本信息</h3>
         <div class="basic-fields">
@@ -29,16 +29,28 @@
         </div>
       </div>
       <div class="form-card direction-card" id="outbound-card">
-        <div class="section-head"><div><h3>去程</h3><p id="outbound-label">起始站 → 终点站</p></div><button class="small add-row" data-direction="outbound">＋ 添加站点</button></div>
-        <label class="heading-label" for="outbound-heading">去程起始行驶方向（如知道，可填写）<input id="outbound-heading" maxlength="300" placeholder="例如：向东；不确定可留空" autocomplete="off"></label>
-        <div class="table-head" aria-hidden="true"><span>序号</span><span>站点名称</span><span>站点所在道路</span><span>从上一站到本站如何行驶</span><span>调整</span></div>
+        <div class="section-head"><div><h3>去程</h3><p id="outbound-label">起始站 → 终点站</p></div>
+          <div class="station-count-controls">
+            <label for="outbound-stop-count">站点总数</label>
+            <input id="outbound-stop-count" type="number" min="0" max="500" step="1" inputmode="numeric" aria-label="去程站点总数" value="2">
+            <button id="outbound-apply-count" class="small apply-count" type="button">应用</button>
+            <button class="small add-row" data-direction="outbound" type="button">＋ 添加站点</button>
+          </div>
+        </div>
+        <div class="table-head" aria-hidden="true"><span>序号</span><span>站点名称</span><span>行驶方式（从上一站）</span><span>进入道路 / 所在道路</span><span>调整</span></div>
         <div id="outbound-rows" class="station-rows"></div>
         <button class="add-bottom add-row" data-direction="outbound">＋ 在末尾添加去程站点</button>
       </div>
       <div class="form-card direction-card" id="inbound-card">
-        <div class="section-head"><div><h3>回程</h3><p id="inbound-label">终点站 → 起始站</p></div><button class="small add-row" data-direction="inbound">＋ 添加站点</button></div>
-        <label class="heading-label" for="inbound-heading">回程起始行驶方向（如知道，可填写）<input id="inbound-heading" maxlength="300" placeholder="例如：向西；不确定可留空" autocomplete="off"></label>
-        <div class="table-head" aria-hidden="true"><span>序号</span><span>站点名称</span><span>站点所在道路</span><span>从上一站到本站如何行驶</span><span>调整</span></div>
+        <div class="section-head"><div><h3>回程</h3><p id="inbound-label">终点站 → 起始站</p></div>
+          <div class="station-count-controls">
+            <label for="inbound-stop-count">站点总数</label>
+            <input id="inbound-stop-count" type="number" min="0" max="500" step="1" inputmode="numeric" aria-label="回程站点总数" value="2">
+            <button id="inbound-apply-count" class="small apply-count" type="button">应用</button>
+            <button class="small add-row" data-direction="inbound" type="button">＋ 添加站点</button>
+          </div>
+        </div>
+        <div class="table-head" aria-hidden="true"><span>序号</span><span>站点名称</span><span>行驶方式（从上一站）</span><span>进入道路 / 所在道路</span><span>调整</span></div>
         <div id="inbound-rows" class="station-rows"></div>
         <button class="add-bottom add-row" data-direction="inbound">＋ 在末尾添加回程站点</button>
         <p class="field-note">无回程或暂未收集回程时，可保持回程站点为空。回程不会自动生成或复制去程。</p>
@@ -47,21 +59,21 @@
       <div class="form-footer"><button id="delete-route" class="danger" hidden>删除此线路</button><button id="discard-draft">清空当前草稿</button><button id="save-new" class="secondary">保存并新增下一条</button><button id="save-bottom" class="primary">保存线路</button></div>
     </section>
     <section id="analysis" class="panel" hidden>
-      <div class="page-head"><div><h2>道路方向分析</h2><p>仅依据已保存的线路资料，判断道路相对关系和横纵方向。</p></div><button id="refresh-analysis" class="primary">重新分析</button></div>
+      <div class="page-head"><div><h2>道路方向分析</h2><p>仅依据已保存的线路资料，分析相邻道路的行驶关系和相对方向。</p></div><button id="refresh-analysis" class="primary">重新分析</button></div>
       <div class="stats" id="analysis-stats"></div>
       <div class="form-card" id="empty-analysis">
         <div class="empty-grid"><svg viewBox="0 0 100 100" width="100" height="100" fill="none" aria-hidden="true"><path d="M20 8v84M40 8v84M60 8v84M80 8v84M8 20h84M8 40h84M8 60h84M8 80h84" stroke="#dce7e8" stroke-width="1.4"/><path d="M20 80V40h40V20h20" stroke="#367d80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 7"/></svg><h3>尚无可分析的线路资料</h3><p>空白底图没有预置任何道路。请先录入并保存至少一条线路。</p><button id="back-entry" class="primary">开始录入线路</button></div>
       </div>
       <div id="analysis-content" hidden>
-        <div class="form-card"><div class="section-head"><div><h3>道路横纵方向</h3><p>有明确东、西、南、北方向依据且没有冲突时才判定。A/B 表示相对垂直的两组，未指定绝对横纵。</p></div></div><div class="analysis-scroll"><table><thead><tr><th>道路名称</th><th>方向判断</th><th>参考线路</th></tr></thead><tbody id="analysis-roads"></tbody></table></div></div>
+        <div class="form-card"><div class="section-head"><div><h3>道路横纵方向</h3><p>无需填写朝向。A/B 表示相对垂直的两组；只有旧版记录含明确方位依据且无冲突时才显示绝对横纵方向。</p></div></div><div class="analysis-scroll"><table><thead><tr><th>道路名称</th><th>方向判断</th><th>参考线路</th></tr></thead><tbody id="analysis-roads"></tbody></table></div></div>
         <div class="form-card"><h3>道路之间的行驶关系</h3><p class="field-note">这些是站点间的相邻道路关系，不代表已经核实实际交叉位置。在你确认资料前，不会自动添加不存在的路口。</p><div class="analysis-scroll"><table><thead><tr><th>道路组合</th><th>行驶关系</th><th>记录次数</th></tr></thead><tbody id="analysis-relations"></tbody></table></div></div>
-        <div class="form-card"><h3>待人工核对</h3><p class="field-note">复杂拐弯描述、缺失描述及矛盾的方向都保留原文。</p><div id="analysis-issues" class="issue-list"></div></div>
+        <div class="form-card"><h3>待人工核对</h3><p class="field-note">旧版复杂行驶描述、缺失行驶方式及矛盾关系均保留供核对。</p><div id="analysis-issues" class="issue-list"></div></div>
         <div class="form-card note-card"><h3>井字网格地图</h3><p>此阶段只建立可靠的方向约束和道路关系。道路长度、相对位置与实际交叉位置尚未确定，不生成猜测性的底图。你可以导出 JSON，把线路记录交给我继续分析和绘制。</p></div>
       </div>
     </section>
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="core.js?v=5"></script><script src="app.js?v=5"></script>
+<script src="core.js?v=6"></script><script src="app.js?v=6"></script>
 </body>
 </html>

@@ -3,9 +3,17 @@
   const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.RouteCore=api;
 })(typeof self!=='undefined'?self:this,function(){
 'use strict';
-const FORMAT='shantou-bus-route-records',VERSION=1;
+const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500;
 const text=v=>typeof v==='string'?v.trim():'';
 const emptyRow=()=>({station:'',road:'',movement:''});
+const hasStopData=r=>!!(text(r.station)||text(r.road)||text(r.movement));
+const MOVEMENTS=Object.freeze(['直行','左转','右转','掉头']);
+function resizeStops(stops,count){
+  if(!Number.isInteger(count)||count<0||count>MAX_STOPS)throw Error('站点总数须为 0 至 '+MAX_STOPS+' 的整数');
+  const next=stops.slice(0,count);
+  while(next.length<count)next.push(emptyRow());
+  return next;
+}
 const emptyDirection=()=>({heading:'',stops:[emptyRow(),emptyRow()]});
 const blankRoute=()=>({id:'',number:'',start:'',end:'',outbound:emptyDirection(),inbound:emptyDirection()});
 const blank=()=>({format:FORMAT,version:VERSION,routes:[]});
@@ -57,7 +65,7 @@ function ownString(v,label,max=2000){
   return v;
 }
 function validateDirection(d,label){
-  if(!d||typeof d!=='object'||!Array.isArray(d.stops)||d.stops.length>500)throw Error(label+'格式无效（每方向最多500站）');
+  if(!d||typeof d!=='object'||!Array.isArray(d.stops)||d.stops.length>MAX_STOPS)throw Error(label+'格式无效（每方向最多500站）');
   return {heading:ownString(d.heading,label+'起始方向',300),stops:d.stops.map((r,i)=>{
     if(!r||typeof r!=='object')throw Error(label+'第'+(i+1)+'站格式无效');
     return {station:ownString(r.station,'站点',300),road:ownString(r.road,'道路',300),movement:ownString(r.movement,'行驶描述')};
@@ -69,9 +77,9 @@ function validateRoute(r,{draft=false}={}){
   if(draft)return out;
   if(!text(out.id)||!text(out.number)||!text(out.start)||!text(out.end))throw Error('请填写线路编号、起始站和终点站');
   for(const key of ['outbound','inbound']){
-    const d=out[key];d.stops=d.stops.filter(s=>text(s.station)||text(s.road)||text(s.movement));
+    const d=out[key];d.stops=d.stops.filter(hasStopData);
     for(let i=0;i<d.stops.length;i++){
-      const s=d.stops[i];if(!text(s.station)||!text(s.road))throw Error((key==='outbound'?'去程':'回程')+'第 '+(i+1)+' 站：请填写站名和所在道路。行驶描述可暂时留空。');
+      const s=d.stops[i];if(!text(s.station)||!text(s.road))throw Error((key==='outbound'?'去程':'回程')+'第 '+(i+1)+' 站：请填写站名和所在道路。行驶方式可暂时留空。');
     }
   }
   if(!out.outbound.stops.length&&!out.inbound.stops.length)throw Error('至少填写一个方向的一条站点记录');
@@ -140,5 +148,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,blank,blankRoute,emptyRow,emptyDirection,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,MAX_STOPS,MOVEMENTS,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

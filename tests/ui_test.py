@@ -1,79 +1,163 @@
 """Real browser acceptance test for the route-only editor."""
-import json, re
+import json
 from playwright.sync_api import sync_playwright
+
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True)
-    context=browser.new_context(viewport={"width":1366,"height":950},accept_downloads=True)
-    page=context.new_page()
-    errors=[]
-    page.on("pageerror",lambda error: errors.append(str(error)))
+    browser = p.chromium.launch(headless=True)
+    context = browser.new_context(viewport={"width": 1366, "height": 950}, accept_downloads=True)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
     page.goto("http://127.0.0.1:8765/")
     page.wait_for_function("document.getElementById('route-count').textContent==='0'")
-    assert page.locator("select,input[type=radio],input[type=checkbox]").count()==0
-    assert page.locator("#number").input_value()==""
-    assert page.locator("#outbound-rows .station-row").count()==2
-    assert page.locator("#inbound-rows .station-row").count()==2
-    page.click("#tab-analysis");assert page.locator("#empty-analysis").is_visible()
-    page.click("#back-entry")
-    page.fill("#number","测试1路");page.fill("#start","甲站");page.fill("#end","丙站")
-    page.fill("#outbound-heading","向东");page.fill("#inbound-heading","向南")
-    def fill_row(direction,i,station,road,description):
-        row=page.locator(f"#{direction}-rows .station-row").nth(i)
+
+    def rows(direction):
+        return page.locator(f"#{direction}-rows .station-row")
+
+    def set_count(direction, count, enter=True):
+        field = page.locator(f"#{direction}-stop-count")
+        field.fill(str(count))
+        if enter:
+            field.press("Enter")
+        else:
+            page.click(f"#{direction}-apply-count")
+
+    def fill_row(direction, i, station, road, movement=""):
+        row = rows(direction).nth(i)
         row.locator('[data-field=station]').fill(station)
         row.locator('[data-field=road]').fill(road)
-        row.locator('[data-field=movement]').fill(description)
-    fill_row("outbound",0,"甲站","甲路","起点")
-    fill_row("outbound",1,"乙站","乙路","从甲路左转进入乙路")
-    page.locator('button.add-bottom[data-direction=outbound]').click()
-    fill_row("outbound",2,"丙站","丙路","直行")
-    fill_row("inbound",0,"丙站","丙路","首站")
-    fill_row("inbound",1,"另一个甲站","甲路","左转")
-    # Draft restoration and form field fidelity.
+        row.locator('[data-field=movement]').select_option(movement)
+
+    assert page.locator("#outbound-heading, #inbound-heading").count() == 0
+    assert page.locator("textarea, input[type=radio],input[type=checkbox]").count() == 0
+    assert page.locator("#number").input_value() == ""
+    assert rows("outbound").count() == 2 and rows("inbound").count() == 2
+    assert page.locator('#outbound-stop-count').input_value() == "2"
+    assert rows("outbound").nth(1).locator("select option").all_text_contents() == [
+        "未选择", "直行", "左转", "右转", "掉头"
+    ]
+    # Bulk count creates the exact row count, leaves the other direction alone,
+    # and persists even before any of the new rows are filled.
+    set_count("outbound", 22)
+    assert rows("outbound").count() == 22
+    assert rows("inbound").count() == 2
     page.reload()
-    assert page.locator("#number").input_value()=="测试1路"
-    assert page.locator("#outbound-rows .station-row").count()==3
-    assert page.locator("#inbound-rows .station-row").nth(1).locator('[data-field=station]').input_value()=="另一个甲站"
-    page.screenshot(path="/tmp/shantou-route-entry-test.png",full_page=True)
-    page.click("#save-route")
-    assert page.locator("#route-count").inner_text()=="1"
-    assert page.locator("#form-title").inner_text()=="编辑 测试1路 线路"
+    assert page.locator('#outbound-stop-count').input_value() == "22"
+    assert rows("outbound").count() == 22
+    set_count("outbound", 3, enter=False)
+    assert rows("outbound").count() == 3
+    set_count("inbound", 0)
+    assert rows("inbound").count() == 0
+    set_count("inbound", 2, enter=False)
+    assert rows("inbound").count() == 2
+    set_count("outbound", 501)
+    assert rows("outbound").count() == 3
+    assert page.locator("#outbound-stop-count").input_value() == "3"
+
     page.click("#tab-analysis")
-    assert page.locator("#analysis-roads tr").count()==3
-    assert page.locator("#analysis-roads").inner_text().count("纵向（南北向）")==2
-    assert page.locator("#analysis-roads").inner_text().count("横向（东西向）")==1
-    page.screenshot(path="/tmp/shantou-route-analysis-test.png",full_page=True)
+    assert page.locator("#empty-analysis").is_visible()
+    page.click("#back-entry")
+    page.fill("#number", "测试1路")
+    page.fill("#start", "甲站")
+    page.fill("#end", "丙站")
+    fill_row("outbound", 0, "甲站", "甲路")
+    fill_row("outbound", 1, "乙站", "乙路", "左转")
+    fill_row("outbound", 2, "丙站", "丙路", "直行")
+    fill_row("inbound", 0, "丙站", "丙路")
+    fill_row("inbound", 1, "另一个甲站", "甲路", "右转")
+
+    # Refuse to truncate filled data unless the user confirms; no other rows change.
+    dialogs = []
+    def dismiss_truncation(dialog):
+        dialogs.append(dialog.message)
+        dialog.dismiss()
+    page.on("dialog", dismiss_truncation)
+    set_count("outbound", 2)
+    page.remove_listener("dialog", dismiss_truncation)
+    assert dialogs and "已填写" in dialogs[0]
+    assert rows("outbound").count() == 3
+    assert page.locator("#outbound-stop-count").input_value() == "3"
+    assert rows("outbound").nth(2).locator('[data-field=station]').input_value() == "丙站"
+    page.locator('button.add-bottom[data-direction=outbound]').click()
+    assert rows("outbound").count() == 4
+    assert page.locator("#outbound-stop-count").input_value() == "4"
+    rows("outbound").nth(3).locator('[data-action=delete]').click()
+    assert rows("outbound").count() == 3
+    assert page.locator("#outbound-stop-count").input_value() == "3"
+
+    # Draft restoration and selected movement fidelity.
+    page.reload()
+    assert page.locator("#number").input_value() == "测试1路"
+    assert page.locator("#outbound-stop-count").input_value() == "3"
+    assert rows("outbound").nth(1).locator('[data-field=movement]').input_value() == "左转"
+    assert rows("inbound").nth(1).locator('[data-field=station]').input_value() == "另一个甲站"
+    page.screenshot(path="/tmp/shantou-route-entry-test.png", full_page=True)
+    page.click("#save-route")
+    assert page.locator("#route-count").inner_text() == "1"
+    assert page.locator("#form-title").inner_text() == "编辑 测试1路 线路"
+
+    page.click("#tab-analysis")
+    assert page.locator("#analysis-roads tr").count() == 3
+    assert page.locator("#analysis-roads").inner_text().count("横纵待定") == 3
+    assert page.locator("#analysis-relations").inner_text().count("左/右转") == 2
+    assert "直行" in page.locator("#analysis-relations").inner_text()
+    page.screenshot(path="/tmp/shantou-route-analysis-test.png", full_page=True)
     with page.expect_download() as d:
         page.click("#export")
-    exported=json.load(open(d.value.path(),encoding="utf-8"))
-    assert len(exported['routes'])==1
-    r=exported["routes"][0]
-    assert len(r['outbound']['stops'])==3 and len(r['inbound']['stops'])==2
-    assert r['inbound']['stops'][1]['station']=="另一个甲站"
-    assert r['outbound']['stops'][1]['movement']=="从甲路左转进入乙路"
+    exported = json.load(open(d.value.path(), encoding="utf-8"))
+    assert len(exported["routes"]) == 1
+    r = exported["routes"][0]
+    assert len(r["outbound"]["stops"]) == 3 and len(r["inbound"]["stops"]) == 2
+    assert r["outbound"]["heading"] == r["inbound"]["heading"] == ""
+    assert r["inbound"]["stops"][1]["station"] == "另一个甲站"
+    assert r["outbound"]["stops"][1]["movement"] == "左转"
+    assert r["outbound"]["stops"][1]["road"] == "乙路"
+
     page.click("#new-route")
-    assert page.locator("#number").input_value()==""
-    page.fill("#number","测试2路");page.fill("#start","乙站");page.fill("#end","丁站")
-    fill_row("outbound",0,"乙站","乙路","")
-    fill_row("outbound",1,"丁站","丁路","先左转，再右转，最后进入丁路")
+    assert page.locator("#number").input_value() == ""
+    page.fill("#number", "测试2路")
+    page.fill("#start", "乙站")
+    page.fill("#end", "丁站")
+    fill_row("outbound", 0, "乙站", "乙路")
+    fill_row("outbound", 1, "丁站", "丁路")
     page.click("#save-new")
-    assert page.locator("#route-count").inner_text()=="2"
-    assert page.locator("#number").input_value()==""
+    assert page.locator("#route-count").inner_text() == "2"
+    assert page.locator("#number").input_value() == ""
     page.locator(".route-item").first.click()
-    assert page.locator("#number").input_value()=="测试1路"
+    assert page.locator("#number").input_value() == "测试1路"
     page.reload()
-    assert page.locator("#route-count").inner_text()=="2"
-    assert page.locator("#number").input_value()=="测试1路"
+    assert page.locator("#route-count").inner_text() == "2"
+    assert page.locator("#number").input_value() == "测试1路"
     page.click("#tab-analysis")
-    assert "先左转，再右转，最后进入丁路" in page.locator("#analysis-issues").inner_text()
-    # Editing route data is preserved and all fields are actual text controls.
+    assert "未填写" in page.locator("#analysis-issues").inner_text()
+
     page.click("#tab-entry")
-    page.set_viewport_size({"width":390,"height":844})
-    page.screenshot(path="/tmp/shantou-route-mobile-test.png",full_page=True)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.screenshot(path="/tmp/shantou-route-mobile-test.png", full_page=True)
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    assert not errors,errors
-    # Independent fresh browser must have zero routes and no seed road map.
-    fresh=browser.new_context().new_page()
+    assert not errors, errors
+
+    # A fresh browser has no route or seed data.
+    fresh = browser.new_context().new_page()
     fresh.goto("http://127.0.0.1:8765/")
-    assert fresh.locator("#route-count").inner_text()=="0"
+    assert fresh.locator("#route-count").inner_text() == "0"
+
+    # V5 free text and hidden legacy heading are preserved when opening/saving/exporting.
+    old = json.loads(json.dumps(exported))
+    legacy = "先左转，再右转，最后进入乙路"
+    old["routes"][0]["outbound"]["heading"] = "向东"
+    old["routes"][0]["outbound"]["stops"][1]["movement"] = legacy
+    old["draft"] = old["routes"][0]
+    fresh.evaluate("(data) => localStorage.setItem('shantou-bus-route-records-v1', JSON.stringify(data))", old)
+    fresh.reload()
+    assert fresh.locator("#outbound-heading").count() == 0
+    assert fresh.locator("#outbound-rows .station-row").nth(1).locator("select").input_value() == legacy
+    assert fresh.locator(".legacy-movement").count() == 1
+    fresh.locator(".legacy-movement summary").click()
+    assert fresh.locator(".legacy-movement p").inner_text() == legacy
+    fresh.click("#save-route")
+    preserved = fresh.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1'))")
+    assert preserved["routes"][0]["outbound"]["heading"] == "向东"
+    assert preserved["routes"][0]["outbound"]["stops"][1]["movement"] == legacy
     browser.close()
-print("PASS: blank start, independent two-way free-text entry, row add, draft persistence, save/edit, analysis, export, mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data and mobile layout")

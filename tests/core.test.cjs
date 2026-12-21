@@ -54,3 +54,33 @@ test('export/import validates draft without requiring filled fields',()=>{
  const d=C.blankRoute();d.number='103';d.outbound.stops[0].movement='尚未填写站名';const p=C.validateProject({...C.blank(),draft:d});
  assert.deepEqual(p.draft,d);assert.throws(()=>C.validateProject({...C.blank(),routes:[d]}));
 });
+test('resize station lists to exact counts without changing retained records or the other direction',()=>{
+  const draft=C.blankRoute();
+  draft.outbound.stops[0]=stop('甲站','甲路');
+  draft.outbound.stops[1]=stop('乙站','乙路','左转');
+  const original=JSON.parse(JSON.stringify(draft));
+  const expanded=C.resizeStops(draft.outbound.stops,22);
+  assert.equal(expanded.length,22);
+  assert.deepEqual(expanded.slice(0,2),original.outbound.stops);
+  assert.equal(expanded.slice(2).every(r=>!C.hasStopData(r)),true);
+  assert.notEqual(expanded[2],expanded[3]);
+  assert.deepEqual(draft,original);
+  draft.outbound.stops=expanded;
+  assert.equal(C.validateProject({...C.blank(),draft}).draft.outbound.stops.length,22);
+  assert.deepEqual(C.resizeStops(expanded,2),original.outbound.stops);
+  assert.deepEqual(C.resizeStops(expanded,0),[]);
+  for(const n of [-1,501,2.5,NaN,'22'])assert.throws(()=>C.resizeStops(expanded,n),/整数/);
+});
+test('selected movements and manual road names work without any cardinal heading',()=>{
+  const moves=C.MOVEMENTS;
+  assert.deepEqual(moves,['直行','左转','右转','掉头']);
+  assert.deepEqual(moves.map(m=>C.parseMovement(m).delta),[0,-1,1,2]);
+  const r=route('test','88',{heading:'',stops:[stop('甲站','甲路'),stop('乙站','乙路','左转'),stop('丙站','丙路','直行'),stop('丁站','丁路','右转')]});
+  const parsed=C.validateProject(JSON.parse(JSON.stringify(proj(r))));
+  assert.deepEqual(parsed.routes[0],r);
+  const a=C.analyze(parsed);
+  assert.equal(a.summary.confirmed,0);
+  assert.equal(a.summary.relative,4);
+  assert.equal(a.relations.length,3);
+  assert.equal(a.pending.length,0);
+});
