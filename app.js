@@ -43,10 +43,15 @@ function rowMarkup(r,key,i,length){
     '<button class="icon-btn" data-action="down" title="下移" aria-label="'+prefix+' 下移" '+(i===length-1?'disabled':'')+'>↓</button>'+
     '<button class="icon-btn del-row" data-action="delete" title="删除" aria-label="'+prefix+' 删除">×</button></div></div>';
 }
-function renderRows(key){
+function countFeedback(key,message='',invalid=false){
+  const el=$(key+'-count-feedback'),input=$(key+'-stop-count');
+  el.textContent=message;el.hidden=!message;input.setAttribute('aria-invalid',String(invalid));
+}
+function renderRows(key,{syncCount=true}={}){
   const rs=draft[key].stops;
   $(key+'-rows').innerHTML=rs.map((r,i)=>rowMarkup(r,key,i,rs.length)).join('');
-  $(key+'-stop-count').value=rs.length;
+  if(syncCount)$(key+'-stop-count').value=rs.length;
+  countFeedback(key);
   document.querySelectorAll('.add-row[data-direction="'+key+'"]').forEach(btn=>btn.disabled=rs.length>=C.MAX_STOPS);
 }
 function renderForm(){
@@ -66,16 +71,21 @@ function openNew({force=false}={}){
 function openRoute(id){const r=project.routes.find(x=>x.id===id);if(!r)return;if(draft.id===id){setView('entry');return}if(!allowSwitch())return;draft=clone(r);message('');persist();renderForm();setView('entry');}
 function updateField(key,value){draft[key]=value;updateRouteLabels();message('');persist()}
 function applyStopCount(key,{commit=true}={}){
-  const input=$(key+'-stop-count'),rs=draft[key].stops,count=input.valueAsNumber;
-  let next;
-  try{next=C.resizeStops(rs,count)}catch(e){if(commit){input.value=rs.length;showToast(e.message)}return}
-  if(count===rs.length)return;
-  const filled=rs.slice(count).filter(C.hasStopData).length;
-  if(filled&&!commit)return; // Wait until the user finishes editing before confirming deletion.
-  if(filled&&!confirm('将站点总数从 '+rs.length+' 调整为 '+count+'，会删除末尾 '+(rs.length-count)+' 行（其中 '+filled+' 行已填写）。确认继续？')){
-    input.value=rs.length;return;
+  const input=$(key+'-stop-count'),rs=draft[key].stops;
+  const raw=input.value.normalize('NFKC').trim(),count=/^\d+$/.test(raw)?Number(raw):NaN;
+  if(!Number.isInteger(count)||count<0||count>C.MAX_STOPS){
+    if(commit){input.value=rs.length;countFeedback(key);showToast('站点总数须为 0 至 '+C.MAX_STOPS+' 的整数')}
+    else countFeedback(key,raw?'请输入 0–'+C.MAX_STOPS+' 的整数':'',!!raw);
+    return;
   }
-  draft[key].stops=next;renderRows(key);message('');persist();
+  if(count===rs.length){if(commit)input.value=count;countFeedback(key);return}
+  const filled=rs.slice(count).filter(C.hasStopData).length;
+  if(filled&&!commit){countFeedback(key,'当前 '+rs.length+' 行，离开输入框时确认删除已填站点');return}
+  if(filled&&!confirm('将站点总数从 '+rs.length+' 调整为 '+count+'，会删除末尾 '+(rs.length-count)+' 行（其中 '+filled+' 行已填写）。确认继续？')){
+    input.value=rs.length;countFeedback(key);return;
+  }
+  draft[key].stops=C.resizeStops(rs,count);
+  renderRows(key,{syncCount:commit});message('');persist();
 }
 function addRow(key){
   if(draft[key].stops.length>=C.MAX_STOPS){showToast('每个方向最多录入 500 站');return}
@@ -142,14 +152,11 @@ function init(){
   for(const k of ['number','start','end'])$(k).addEventListener('input',e=>updateField(k,e.target.value));
   for(const key of ['outbound','inbound']){
     const count=$(key+'-stop-count'),rows=$(key+'-rows');
-    let countTimer;
-    const commitCount=()=>{clearTimeout(countTimer);applyStopCount(key)};
-    count.addEventListener('input',()=>{
-      clearTimeout(countTimer);
-      countTimer=setTimeout(()=>applyStopCount(key,{commit:false}),350);
-    });
-    count.addEventListener('change',commitCount);
-    count.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commitCount()}});
+    count.addEventListener('focus',()=>count.select());
+    count.addEventListener('click',()=>count.select());
+    count.addEventListener('input',()=>applyStopCount(key,{commit:false}));
+    count.addEventListener('blur',()=>applyStopCount(key));
+    count.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyStopCount(key)}});
     const updateRow=e=>{
       const row=e.target.closest('.station-row'),field=e.target.dataset.field;
       if(row&&['station','road','movement'].includes(field)){

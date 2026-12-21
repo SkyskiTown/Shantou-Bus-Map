@@ -39,7 +39,11 @@ with sync_playwright() as p:
     ]
     # Bulk count creates the exact row count, leaves the other direction alone,
     # and persists even before any of the new rows are filled.
-    set_count("outbound", 22, enter=False)
+    outbound_count = page.locator("#outbound-stop-count")
+    outbound_count.click()
+    assert outbound_count.evaluate("(el) => el.selectionStart === 0 && el.selectionEnd === el.value.length")
+    page.keyboard.type("22")
+    assert outbound_count.input_value() == "22"
     assert rows("outbound").count() == 22
     assert rows("inbound").count() == 2
     page.reload()
@@ -47,6 +51,12 @@ with sync_playwright() as p:
     assert rows("outbound").count() == 22
     set_count("outbound", 3, enter=False)
     assert rows("outbound").count() == 3
+    # Full-width pasted digits work too; deleting the text doesn't delete rows.
+    page.locator("#outbound-stop-count").fill("２２")
+    assert rows("outbound").count() == 22
+    page.locator("#outbound-stop-count").fill("")
+    assert rows("outbound").count() == 22
+    set_count("outbound", 3, enter=False)
     set_count("inbound", 0)
     assert rows("inbound").count() == 0
     set_count("inbound", 2, enter=False)
@@ -73,7 +83,10 @@ with sync_playwright() as p:
         dialogs.append(dialog.message)
         dialog.dismiss()
     page.on("dialog", dismiss_truncation)
-    set_count("outbound", 2)
+    page.locator("#outbound-stop-count").fill("2")
+    assert rows("outbound").count() == 3
+    assert "当前 3 行" in page.locator("#outbound-count-feedback").inner_text()
+    page.locator("#outbound-stop-count").press("Enter")
     page.remove_listener("dialog", dismiss_truncation)
     assert dialogs and "已填写" in dialogs[0]
     assert rows("outbound").count() == 3
