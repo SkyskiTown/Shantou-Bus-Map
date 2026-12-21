@@ -13,7 +13,7 @@ test('whole named corridors are straight, aligned and retain shared junctions',(
   input.stops.push({id:'s',name:'旧站',key:'osm:1'});
   input.routes.push({id:'r',name:'旧线路',direction:'单向',color:'#123456',waypoints:['osm:1','osm:5'],stopIds:['s']});
   const p=C.schematize(input);
-  assert.equal(p.meta.layout,'continuous-corridor-v3');
+  assert.equal(p.meta.layout,'direction-audited-v4');
   for(const r of p.roads.filter(r=>r.name)){
     assert.ok(r.nodes.every(n=>r.schematicAxis==='h'?n.y===r.schematicTrack:n.x===r.schematicTrack));
     assert.equal(r.schematicTrack%p.meta.gridSpacing,0);
@@ -59,4 +59,15 @@ test('real initial map: all names and genuine junctions survive corridor straigh
   const [lo,hi]=road.schematicGapRanges[0],mid=Math.floor((lo+hi)/2);
   const anchor=road.nodes.find(n=>n.x===mid);assert.ok(anchor,'the former gap needs a selectable node');
   const only=C.graph({roads:[road]});assert.ok(C.shortest(only,road.nodes[0].key,road.nodes.at(-1).key));
+});
+
+test('direction audit covers every real road and rejects clear orientation regressions',()=>{
+  const source=require('../data/initial.json'),p=C.schematize(source);
+  const rows=C.directionAudit(source,p),byName=new Map(rows.map(r=>[r.name,r]));
+  assert.equal(rows.length,187);
+  const expected={天山北路:'h',华山北路:'h',天山南路:'v',天山路:'v',华山南路:'v',东厦北路:'v',金新北路:'v',湾津西一街:'h',汕北大道:'v',金鸿公路:'v',金洲大桥:'v',东海岸大道:'h',津溪大桥:'h',外砂河大桥:'h',泰兴三街:'h',鄱阳湖路:'h',友谊路:'v',金砂东路:'h',长平路:'h',黄河路:'h',泰山南路:'v',金环南路:'v'};
+  for(const [name,axis] of Object.entries(expected))assert.equal(byName.get(name)?.axis,axis,name);
+  for(const r of rows)if(r.review==='geographic-axis')assert.equal(r.axis,r.geographicAxis,r.name);
+  for(const r of rows)if(r.review==='corridor-exception')assert.ok(['津溪大桥','泰兴三街'].includes(r.name),r.name+' unexplained direction exception');
+  assert.equal(new Set(rows.map(r=>r.name)).size,rows.length);
 });
