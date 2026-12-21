@@ -13,7 +13,7 @@ test('whole named corridors are straight, aligned and retain shared junctions',(
   input.stops.push({id:'s',name:'旧站',key:'osm:1'});
   input.routes.push({id:'r',name:'旧线路',direction:'单向',color:'#123456',waypoints:['osm:1','osm:5'],stopIds:['s']});
   const p=C.schematize(input);
-  assert.equal(p.meta.layout,'strict-corridor-v2');
+  assert.equal(p.meta.layout,'continuous-corridor-v3');
   for(const r of p.roads.filter(r=>r.name)){
     assert.ok(r.nodes.every(n=>r.schematicAxis==='h'?n.y===r.schematicTrack:n.x===r.schematicTrack));
     assert.equal(r.schematicTrack%p.meta.gridSpacing,0);
@@ -41,6 +41,22 @@ test('real initial map: all names and genuine junctions survive corridor straigh
   for(const [k,n] of counts)if(n>1)assert.ok(after.nodes.has(k),'lost shared OSM junction '+k);
   const cmp=g=>{const labels=new Map();let idx=0;for(const k of g.nodes.keys()){if(labels.has(k))continue;const q=[k];labels.set(k,idx);while(q.length){for(const e of g.adj.get(q.pop())||[])if(!labels.has(e.to)){labels.set(e.to,idx);q.push(e.to)}}idx++}return labels};
   const a=cmp(before),b=cmp(after),forward=new Map(),reverse=new Map();
-  for(const [k,v] of a)if(k.startsWith('osm:')&&b.has(k)){const w=b.get(k);if(forward.has(v))assert.equal(forward.get(v),w,'component split');else forward.set(v,w);if(reverse.has(w))assert.equal(reverse.get(w),v,'false connection');else reverse.set(w,v);}
-  assert.equal(new Set(a.values()).size,new Set(b.values()).size);
+  for(const [k,v] of a)if(k.startsWith('osm:')&&b.has(k)){const w=b.get(k);if(forward.has(v))assert.equal(forward.get(v),w,'component split');else forward.set(v,w);if(!reverse.has(w))reverse.set(w,v);}
+  // Same-name schematic continuity can merge disconnected source fragments;
+  // no original connected component may split.
+  assert.ok(new Set(b.values()).size<=new Set(a.values()).size);
+  assert.equal(p.meta.continuity.namedRoads,named(old).size);
+  assert.ok(p.meta.continuity.internalGaps>0);
+  for(const [name,rs] of C.namedRoads(p).filter(([n])=>n!=='未命名道路')){
+    assert.equal(rs.length,1,name+' must be a single editable road');
+    const r=rs[0],axis=r.schematicAxis==='h'?'x':'y';
+    for(let i=1;i<r.nodes.length;i++)assert.ok(r.nodes[i][axis]-r.nodes[i-1][axis]>=0&&r.nodes[i][axis]-r.nodes[i-1][axis]<=1,name+' has an internal gap or discontinuity');
+  }
+  const shown=p.roads.filter(r=>r.name&&!r.sourceUnconnected||r.schematicContinuity),vg=C.graph({roads:shown}),vc=cmp(vg);
+  assert.equal(new Set(vc.values()).size,1,'default shown grid should be one connected network');
+  assert.equal(shown.filter(r=>r.name).length+p.meta.continuity.unconnectedNames.length,named(old).size);
+  const road=p.roads.find(r=>r.name==='金砂西路');assert.ok(road.schematicGapRanges.length);
+  const [lo,hi]=road.schematicGapRanges[0],mid=Math.floor((lo+hi)/2);
+  const anchor=road.nodes.find(n=>n.x===mid);assert.ok(anchor,'the former gap needs a selectable node');
+  const only=C.graph({roads:[road]});assert.ok(C.shortest(only,road.nodes[0].key,road.nodes.at(-1).key));
 });
