@@ -248,6 +248,10 @@ with sync_playwright() as p:
     assert steps.count()==3
     assert steps.nth(2).locator('[data-field=road]').input_value()=="丁路"
     multi.click("#tab-diagram")
+    assert multi.locator("#diagram-geo").get_attribute("aria-pressed")=="true"
+    assert multi.locator("#geo-direction").input_value()=="both"
+    assert multi.locator("#geo-map iframe").count()==0
+    multi.click("#diagram-line")
     # Both directions are the initial selection, even when only one has data.
     assert multi.locator("#diagram-direction").input_value()=="both"
     assert multi.locator("#diagram-canvas [data-overlay=true] svg").count()==1
@@ -358,6 +362,8 @@ with sync_playwright() as p:
     assert "乙路" in multi.locator("#analysis-roads").inner_text()
     assert "丙路" in multi.locator("#analysis-roads").inner_text()
     multi.click("#open-diagram")
+    assert multi.locator("#diagram-geo").get_attribute("aria-pressed")=="true"
+    multi.click("#diagram-network")
     assert multi.locator("#diagram-network").get_attribute("aria-pressed")=="true"
     assert multi.get_by_role("button",name="全网线路示意图",exact=True).count()==1
     assert multi.locator("#diagram-canvas [data-network-schematic=true] svg").count()==1
@@ -790,6 +796,7 @@ with sync_playwright() as p:
     history.select_option("#sidebar-company","all")
     history.reload()
     history.click("#tab-diagram")
+    history.click("#diagram-line")
     history.select_option("#diagram-route","saved:"+versions[0]["id"])
     assert "旧站" in history.locator("#diagram-details").inner_text()
     assert "新站" not in history.locator("#diagram-details").inner_text()

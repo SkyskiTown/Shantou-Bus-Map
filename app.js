@@ -276,7 +276,7 @@ function renderAnalysis(){
   ].join('')||'<p class="field-note">当前没有已识别的方向冲突或待人工解释的行驶描述。</p>';
 }
 const D=RouteDiagram;
-let diagramMode='line',diagramZoom=1,networkModel=null;
+let diagramMode='geo',diagramZoom=1,networkModel=null;
 let diagramPan={x:0,y:0};
 const diagramRotation={line:0,network:0};
 const routeText=r=>C.companyLabel(r)+' · '+(r.number||'未填写编号')+' · '+(r.start||'起始站')+' → '+(r.end||'终点站')+' · '+C.periodLabel(r);
@@ -608,7 +608,7 @@ function bindDiagramGestures(){
     else if(e.key==='+'||e.key==='='){e.preventDefault();setDiagramZoom(diagramZoom*1.25)}
     else if(e.key==='-'){e.preventDefault();setDiagramZoom(diagramZoom/1.25)}
   });
-  window.addEventListener('resize',()=>{if(view==='diagram')applyDiagramCamera()});
+  window.addEventListener('resize',()=>{if(view==='diagram'&&diagramMode!=='geo')applyDiagramCamera()});
 }
 function diagramEmpty(s){$('diagram-stage').innerHTML='<div class="diagram-empty">'+esc(s)+'</div>'}
 function refreshDiagramSelectors(){
@@ -632,8 +632,19 @@ function renderLineDiagram(){
   $('diagram-details').hidden=!model.records.length;
   $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+diagramRecordList(model,key);
 }
+function selectedNetworkRoutes(){
+  const selection=$('network-route').value;
+  return selection==='all'?C.selectVersions(C.filterCompanies(project.routes,companySelection('network-company')),periodSelection('network-period')):project.routes.filter(r=>'saved:'+r.id===selection);
+}
+function renderGeoDiagram(){
+  const rs=selectedNetworkRoutes(),colors=sharedRouteColors().byId;
+  $('diagram-summary').textContent=rs.length+' 条已保存线路 · 百度地图实际道路与现行公交路径';
+  $('diagram-legend').innerHTML=diagramKey('现行站序相符','arrow','#506c71')+diagramKey('现行参考（虚线）','geo-dashed','#506c71')+diagramKey('同路同名共用站','dot shared-dot','#263b45')+rs.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
+  $('diagram-note').textContent='百度地图仅提供现行资料，实线也不证明以往车辆行驶路径完全相同。虚线为现行参考，不是历史路线复原。只标记匹配的录入站点；未匹配位置不猜测，也不改变或覆盖 GitHub 中的资料。共用道路保留真实坐标，同路同名且位置相近的站点合并标记。';
+  $('diagram-details').hidden=true;GeoPanel.render(rs,colors);
+}
 function renderNetworkDiagram(rebuild=true){
-  const selection=$('network-route').value,rs=selection==='all'?C.selectVersions(C.filterCompanies(project.routes,companySelection('network-company')),periodSelection('network-period')):project.routes.filter(r=>'saved:'+r.id===selection);
+  const selection=$('network-route').value,rs=selectedNetworkRoutes();
   if(rebuild||!networkModel){
     networkModel=D.buildNetworkSchematic(rs,{mapReference:$('network-reference').value==='map'});
     $('network-component').innerHTML=option('all','全网范围')+networkModel.components.map((c,i)=>option(String(i),'片段 '+(i+1)+' · '+c.stations.length+' 站 · '+c.routeIds.length+' 线')).join('');
@@ -653,9 +664,13 @@ function renderNetworkDiagram(rebuild=true){
 }
 function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
   if(selectors)refreshDiagramSelectors();
-  const line=diagramMode==='line';
-  for(const key of ['line','network']){const b=$('diagram-'+key);b.classList.toggle('active',diagramMode===key);b.setAttribute('aria-pressed',String(diagramMode===key))}
+  const line=diagramMode==='line',geo=diagramMode==='geo';
+  for(const key of ['geo','line','network']){const b=$('diagram-'+key);b.classList.toggle('active',diagramMode===key);b.setAttribute('aria-pressed',String(diagramMode===key))}
   $('line-controls').hidden=!line;$('network-controls').hidden=line;$('diagram-fit').textContent=line?'适应宽度':'适应画布';
+  $('geo-panel').hidden=!geo;$('diagram-canvas').hidden=geo;$('diagram-gestures').hidden=geo;
+  $('network-component-label').hidden=geo;$('network-reference-label').hidden=geo;
+  document.querySelector('.diagram-tools').hidden=geo;
+  if(geo){renderGeoDiagram();return}
   if(line)renderLineDiagram();else renderNetworkDiagram(rebuild);
   $('diagram-angle').textContent=diagramRotation[diagramMode]*90+'°';
   $('diagram-canvas').classList.toggle('empty',!hasDiagram());
@@ -747,8 +762,8 @@ function init(){
   $('route-list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openRoute(b.dataset.id)});
   $('tab-entry').addEventListener('click',()=>setView('entry'));$('tab-analysis').addEventListener('click',()=>setView('analysis'));$('refresh-analysis').addEventListener('click',()=>{renderAnalysis();showToast('已重新分析已保存的线路')});$('back-entry').addEventListener('click',()=>setView('entry'));
   $('tab-diagram').onclick=()=>setView('diagram');$('tab-announcement').onclick=()=>setView('announcement');
-  $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound')};$('open-diagram').onclick=()=>{diagramMode='network';setView('diagram')};
-  $('diagram-line').onclick=()=>setDiagramMode('line');$('diagram-network').onclick=()=>setDiagramMode('network');
+  $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound')};$('open-diagram').onclick=()=>{diagramMode='geo';setView('diagram')};
+  GeoPanel.init();$('diagram-geo').onclick=()=>setDiagramMode('geo');$('diagram-line').onclick=()=>setDiagramMode('line');$('diagram-network').onclick=()=>setDiagramMode('network');
   for(const id of ['diagram-route','diagram-direction','network-route','network-reference'])$(id).onchange=()=>renderDiagram();
   $('network-component').onchange=()=>renderDiagram({rebuild:false});
   $('diagram-details').onclick=e=>{const b=e.target.closest('[data-announce-index]');if(!b)return;const route=$('diagram-route').value;setView('announcement');Announce.select(route,b.dataset.announceDirection,Number(b.dataset.announceIndex));Announce.play()};
