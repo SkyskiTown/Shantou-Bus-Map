@@ -638,9 +638,9 @@ function selectedNetworkRoutes(){
 }
 function renderGeoDiagram(){
   const rs=selectedNetworkRoutes(),colors=sharedRouteColors().byId;
-  $('diagram-summary').textContent=rs.length+' 条已保存线路 · 百度地图实际道路与现行公交路径';
+  $('diagram-summary').textContent=rs.length+' 条已保存线路 · 实际道路与现行公交路径';
   $('diagram-legend').innerHTML=diagramKey('现行站序相符','arrow','#506c71')+diagramKey('现行参考（虚线）','geo-dashed','#506c71')+diagramKey('同路同名共用站','dot shared-dot','#263b45')+rs.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
-  $('diagram-note').textContent='百度地图仅提供现行资料，实线也不证明以往车辆行驶路径完全相同。虚线为现行参考，不是历史路线复原。只标记匹配的录入站点；未匹配位置不猜测，也不改变或覆盖 GitHub 中的资料。共用道路保留真实坐标，同路同名且位置相近的站点合并标记。';
+  $('diagram-note').textContent='地图服务仅提供现行资料，实线也不证明以往车辆行驶路径完全相同。虚线为现行参考，不是历史路线复原。只标记匹配的录入站点；未匹配位置不猜测，也不改变或覆盖 GitHub 中的资料。共用道路保留真实坐标，同路同名且位置相近的站点合并标记。';
   $('diagram-details').hidden=true;GeoPanel.render(rs,colors);
 }
 function renderNetworkDiagram(rebuild=true){

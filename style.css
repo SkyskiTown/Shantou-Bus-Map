@@ -110,3 +110,8 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 .geo-result.missing summary{color:#a33b32}
 .diagram-key i.geo-dashed{background:none;border-bottom:2px dashed var(--key);height:0}
 @media(max-width:760px){.geo-auth label{max-width:none;flex-basis:100%}.geo-controls{align-items:center}#geo-map iframe{height:55vh;min-height:380px}.geo-placeholder{min-height:210px}}
+
+/* Map providers use independently entered session credentials. */
+#geo-security-label[hidden]{display:none!important}
+.geo-auth label:has(#geo-provider){flex:0 1 150px;min-width:120px}
+.geo-auth label:has(#geo-ak),.geo-auth label:has(#geo-security){flex:1 1 220px;min-width:180px}
