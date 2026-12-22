@@ -1,0 +1,2096 @@
+{
+  "format": "shantou-bus-route-records",
+  "version": 1,
+  "routes": [
+    {
+      "id": "07c6e8f2-f665-49c8-ad88-50a995714fe1",
+      "number": "1",
+      "start": "洋滨",
+      "end": "至平西堤路口",
+      "outbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "嵩山汕樟路口",
+            "road": "嵩山北路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "汕樟北路",
+                "movement": "直行"
+              }
+            ]
+          },
+          {
+            "station": "下蓬中学",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "粤康颐养中心",
+            "road": "东厦北路",
+            "movement": "右转"
+          },
+          {
+            "station": "如龙工业园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": "右转"
+          },
+          {
+            "station": "金禧中学东",
+            "road": "金新北路",
+            "movement": "左转"
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "金禧花园东",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "右转"
+          },
+          {
+            "station": "桃园西",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "桃园",
+            "road": "金凤东路",
+            "movement": "左转"
+          },
+          {
+            "station": "海棠园",
+            "road": "金环南路",
+            "movement": "右转"
+          },
+          {
+            "station": "龙湖宾馆西",
+            "road": "金环南路",
+            "movement": "直行"
+          },
+          {
+            "station": "华润大厦",
+            "road": "金环南路",
+            "movement": "直行"
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": "右转"
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "长平东厦路口",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "市第四中学",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "市中心医院",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "东征军纪念馆",
+            "road": "外马路",
+            "movement": "右转"
+          },
+          {
+            "station": "外马新兴路口",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "外马邮电局",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "外马第三小学",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头开埠文化馆",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "至平西堤路口",
+            "road": "至平路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "左转"
+              }
+            ]
+          }
+        ]
+      },
+      "inbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "至平西堤路口",
+            "road": "至平路",
+            "movement": ""
+          },
+          {
+            "station": "招商横路",
+            "road": "招商横路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "左转"
+              },
+              {
+                "road": "外马路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "市总工会",
+            "road": "招商路",
+            "movement": "左转"
+          },
+          {
+            "station": "外马第三小学",
+            "road": "外马路",
+            "movement": "右转"
+          },
+          {
+            "station": "外马邮电局",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "外马新兴路口",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "东征军纪念馆",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "市中心医院",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "右转"
+          },
+          {
+            "station": "市第四中学",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "长平东厦路口",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "华润大厦",
+            "road": "金环南路",
+            "movement": "左转"
+          },
+          {
+            "station": "龙湖宾馆西",
+            "road": "金环南路",
+            "movement": "直行"
+          },
+          {
+            "station": "海棠园",
+            "road": "金环南路",
+            "movement": "直行"
+          },
+          {
+            "station": "桃园",
+            "road": "金凤东路",
+            "movement": "左转"
+          },
+          {
+            "station": "桃园西",
+            "road": "东厦北路",
+            "movement": "右转"
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "金禧花园东",
+            "road": "金新北路",
+            "movement": "右转"
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "金禧中学东",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": "右转"
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "左转"
+          },
+          {
+            "station": "如龙工业园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "粤康颐养中心",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "下蓬中学",
+            "road": "嵩山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "嵩山汕樟路口",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "汕樟北路",
+                "movement": "右转"
+              }
+            ]
+          }
+        ]
+      },
+      "period": "2026",
+      "company": "公交总"
+    },
+    {
+      "id": "a6b42b9d-ac9c-43d2-8190-beb889875a34",
+      "number": "2",
+      "start": "汕头站",
+      "end": "汕头开埠文化馆",
+      "outbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "汕头站（1）",
+            "road": "汕头站",
+            "movement": ""
+          },
+          {
+            "station": "客运中心站前",
+            "road": "泰山南路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "珠津四横街",
+                "movement": "左转"
+              },
+              {
+                "road": "韶山南路",
+                "movement": "右转"
+              },
+              {
+                "road": "韶山南路",
+                "movement": "掉头"
+              },
+              {
+                "road": "珠津三横街",
+                "movement": "左转"
+              },
+              {
+                "road": "站东一路",
+                "movement": "右转"
+              },
+              {
+                "road": "长江路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "经纬源家园",
+            "road": "珠江路",
+            "movement": "右转"
+          },
+          {
+            "station": "黄山珠池路口",
+            "road": "黄山路",
+            "movement": "左转"
+          },
+          {
+            "station": "珠池黄山路口",
+            "road": "珠池路",
+            "movement": "右转"
+          },
+          {
+            "station": "华丽家园",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "珠池衡山路口",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "明珠广场",
+            "road": "衡山路",
+            "movement": "左转"
+          },
+          {
+            "station": "奋发航空大厦",
+            "road": "金砂东路",
+            "movement": "右转"
+          },
+          {
+            "station": "全球通大厦",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "金海湾大酒店",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "金乐大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金平区政府",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "右转"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "中山公园南",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "金凤坛东",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "市总工会",
+            "road": "招商路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "招商横路",
+            "road": "招商横路",
+            "movement": "右转"
+          },
+          {
+            "station": "汕头开埠文化馆",
+            "road": "外马路",
+            "movement": "右转"
+          }
+        ]
+      },
+      "inbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "汕头开埠文化馆",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛东",
+            "road": "中山路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "招商路",
+                "movement": "左转"
+              },
+              {
+                "road": "民族路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "中山公园南",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "右转"
+          },
+          {
+            "station": "金平区政府",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金乐大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金海湾大酒店",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "全球通大厦",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "奋发航空大厦",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "明珠广场",
+            "road": "衡山路",
+            "movement": "左转"
+          },
+          {
+            "station": "珠池衡山路口",
+            "road": "珠池路",
+            "movement": "右转"
+          },
+          {
+            "station": "华丽家园",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "珠池黄山路口",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "黄山珠池路口",
+            "road": "黄山路",
+            "movement": "左转"
+          },
+          {
+            "station": "经纬源家园",
+            "road": "珠江路",
+            "movement": "右转"
+          },
+          {
+            "station": "客运中心站前",
+            "road": "泰山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "汕头站",
+            "road": "汕头站",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "长江路",
+                "movement": "右转"
+              },
+              {
+                "road": "站东一路",
+                "movement": "右转"
+              },
+              {
+                "road": "珠津三横街",
+                "movement": "左转"
+              },
+              {
+                "road": "韶山南路",
+                "movement": "右转"
+              },
+              {
+                "road": "韶山南路",
+                "movement": "掉头"
+              },
+              {
+                "road": "珠津四横街",
+                "movement": "左转"
+              }
+            ]
+          }
+        ]
+      },
+      "period": "2026",
+      "company": "公交总"
+    },
+    {
+      "id": "d93e5e8f-ebf4-4107-b133-1ff3fcfc294c",
+      "number": "3",
+      "start": "万吉工业区",
+      "end": "人民广场东",
+      "outbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "万吉工业区",
+            "road": "海河路",
+            "movement": ""
+          },
+          {
+            "station": "嵩山海河路口",
+            "road": "嵩山北路",
+            "movement": "右转"
+          },
+          {
+            "station": "超声集团",
+            "road": "龙江路",
+            "movement": "右转"
+          },
+          {
+            "station": "龙江兴安路口",
+            "road": "龙江西路",
+            "movement": "直行"
+          },
+          {
+            "station": "蓬鸥中学",
+            "road": "珠峰路",
+            "movement": "左转"
+          },
+          {
+            "station": "市第一中学新校区",
+            "road": "万吉南二街",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "珠峰北路",
+                "movement": "直行"
+              },
+              {
+                "road": "乐山路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "万吉工业区南",
+            "road": "万吉南二街",
+            "movement": "直行"
+          },
+          {
+            "station": "水果批发市场南",
+            "road": "万吉南二街",
+            "movement": "直行"
+          },
+          {
+            "station": "火车货站",
+            "road": "泰山北路",
+            "movement": "右转"
+          },
+          {
+            "station": "农副产品批发市场",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": "右转"
+          },
+          {
+            "station": "嵩山汕樟路口",
+            "road": "嵩山北路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "汕樟北路",
+                "movement": "直行"
+              }
+            ]
+          },
+          {
+            "station": "下蓬中学",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "嵩山东厦路口",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "育能实验学校",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "市人力资源市场",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "夏桂埔",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "嵩山浦江路口",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "大悦花园",
+            "road": "嵩山南路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江嵩山路口",
+            "road": "长江路",
+            "movement": "右转"
+          },
+          {
+            "station": "紫云庄",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙湖村北",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙湖村西",
+            "road": "华山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "金珠园",
+            "road": "华山南路",
+            "movement": "直行"
+          },
+          {
+            "station": "华山金砂路口",
+            "road": "华山南路",
+            "movement": "直行"
+          },
+          {
+            "station": "林百欣国际会展中心",
+            "road": "长平东路",
+            "movement": "右转"
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "长平东厦路口",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "市第四中学",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "汕樟路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "中山公园",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "红亭花园",
+            "road": "公园路",
+            "movement": "左转"
+          },
+          {
+            "station": "人民广场东",
+            "road": "博爱路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "跃进路",
+                "movement": "左转"
+              }
+            ]
+          }
+        ]
+      },
+      "inbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "人民广场东",
+            "road": "博爱路",
+            "movement": ""
+          },
+          {
+            "station": "广场轮渡",
+            "road": "海滨路",
+            "movement": "右转"
+          },
+          {
+            "station": "红亭花园",
+            "road": "公园路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              },
+              {
+                "road": "跃进路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "中山公园",
+            "road": "中山路",
+            "movement": "右转"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "汕樟路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "市第四中学",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "长平东厦路口",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "林百欣国际会展中心",
+            "road": "长平东路",
+            "movement": "直行"
+          },
+          {
+            "station": "华山金砂路口",
+            "road": "华山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "金珠园",
+            "road": "华山南路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙湖村西",
+            "road": "华山南路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": "右转"
+          },
+          {
+            "station": "龙湖村北",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "紫云庄",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江嵩山路口",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "大悦花园",
+            "road": "嵩山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "嵩山浦江路口",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "夏桂埔",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "市人力资源市场",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "育能实验学校",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "嵩山东厦路口",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "下蓬中学",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "嵩山汕樟路口",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "汕樟北路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "农副产品批发市场",
+            "road": "泰山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "火车货站",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "水果批发市场南",
+            "road": "万吉南二街",
+            "movement": "左转"
+          },
+          {
+            "station": "万吉工业区南",
+            "road": "万吉南二街",
+            "movement": "直行"
+          },
+          {
+            "station": "市第一中学新校区",
+            "road": "万吉南二街",
+            "movement": "直行"
+          },
+          {
+            "station": "蓬鸥中学",
+            "road": "珠峰路",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "乐山路",
+                "movement": "左转"
+              },
+              {
+                "road": "珠峰北路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "龙江兴安路口",
+            "road": "龙江西路",
+            "movement": "右转"
+          },
+          {
+            "station": "超声集团",
+            "road": "龙江路",
+            "movement": "直行"
+          },
+          {
+            "station": "嵩山海河路口",
+            "road": "嵩山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "万吉工业区",
+            "road": "海河路",
+            "movement": "左转"
+          }
+        ]
+      },
+      "period": "2026",
+      "company": "公交总"
+    },
+    {
+      "id": "7b390756-3d20-402f-b912-abe51532725c",
+      "number": "4",
+      "start": "华新住宅区",
+      "end": "汕头站",
+      "outbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "华新住宅区",
+            "road": "揭阳路",
+            "movement": ""
+          },
+          {
+            "station": "潮汕澄海路口",
+            "road": "潮汕路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "澄海路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "岐山中学",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "潮汕金环西路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "潮汕金凤路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "下岐南",
+            "road": "金凤东路",
+            "movement": "左转"
+          },
+          {
+            "station": "金凤汕樟路口",
+            "road": "金凤东路",
+            "movement": "直行"
+          },
+          {
+            "station": "东墩顺和善社",
+            "road": "金凤东路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦百花路口",
+            "road": "东厦南路",
+            "movement": "右转"
+          },
+          {
+            "station": "芙蓉园",
+            "road": "金湖路",
+            "movement": "左转"
+          },
+          {
+            "station": "玫瑰园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江大北山路口",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙湖村北",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "林百欣中学",
+            "road": "天山南路",
+            "movement": "右转"
+          },
+          {
+            "station": "珠池天山路口",
+            "road": "珠池路",
+            "movement": "左转"
+          },
+          {
+            "station": "珠池衡山路口",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "华丽家园",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "丽日庄东",
+            "road": "庐山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "庐山花园",
+            "road": "庐山南路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江黄山路口",
+            "road": "长江路",
+            "movement": "右转"
+          },
+          {
+            "station": "佰悦春天花园",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头站",
+            "road": "汕头站",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "站东一路",
+                "movement": "右转"
+              },
+              {
+                "road": "站东一路",
+                "movement": "左转"
+              },
+              {
+                "road": "韶山南路",
+                "movement": "右转"
+              },
+              {
+                "road": "珠津四横街",
+                "movement": "右转"
+              }
+            ]
+          }
+        ]
+      },
+      "inbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "汕头站（2）",
+            "road": "汕头站",
+            "movement": ""
+          },
+          {
+            "station": "佰悦春天花园",
+            "road": "长江路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "珠津四横街",
+                "movement": "左转"
+              },
+              {
+                "road": "韶山南路",
+                "movement": "左转"
+              },
+              {
+                "road": "站东一路",
+                "movement": "左转"
+              },
+              {
+                "road": "站东一路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "长江黄山路口",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "庐山花园",
+            "road": "庐山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "丽日庄东",
+            "road": "庐山南路",
+            "movement": "直行"
+          },
+          {
+            "station": "华丽家园",
+            "road": "珠池路",
+            "movement": "右转"
+          },
+          {
+            "station": "珠池衡山路口",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "珠池天山路口",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "林百欣中学",
+            "road": "天山南路",
+            "movement": "右转"
+          },
+          {
+            "station": "龙湖村北",
+            "road": "长江路",
+            "movement": "左转"
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江大北山路口",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "玫瑰园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "芙蓉园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦百花路口",
+            "road": "东厦南路",
+            "movement": "右转"
+          },
+          {
+            "station": "东墩顺和善社",
+            "road": "金凤东路",
+            "movement": "左转"
+          },
+          {
+            "station": "金凤汕樟路口",
+            "road": "金凤东路",
+            "movement": "直行"
+          },
+          {
+            "station": "下岐南",
+            "road": "金凤东路",
+            "movement": "直行"
+          },
+          {
+            "station": "潮汕金凤路口",
+            "road": "潮汕路",
+            "movement": "右转"
+          },
+          {
+            "station": "潮汕金环西路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "岐山中学",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "潮汕澄海路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "华新住宅区",
+            "road": "揭阳路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "澄海路",
+                "movement": "左转"
+              }
+            ]
+          }
+        ]
+      },
+      "period": "2026",
+      "company": "公交总"
+    },
+    {
+      "id": "d16bbe49-3df2-4979-833b-8d0dd0417249",
+      "number": "5",
+      "start": "万吉工业区",
+      "end": "汕头开埠文化馆",
+      "outbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "万吉工业区",
+            "road": "海河路",
+            "movement": ""
+          },
+          {
+            "station": "嵩山海河路口",
+            "road": "嵩山北路",
+            "movement": "右转"
+          },
+          {
+            "station": "水果批发市场",
+            "road": "泰山北路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "龙江路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "火车货站",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "农副产品批发市场",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": "右转"
+          },
+          {
+            "station": "嵩山汕樟路口",
+            "road": "嵩山北路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "汕樟北路",
+                "movement": "直行"
+              }
+            ]
+          },
+          {
+            "station": "金新盛业街路口",
+            "road": "金新北路",
+            "movement": "右转"
+          },
+          {
+            "station": "嘉顿小镇花园",
+            "road": "乐山路",
+            "movement": "左转"
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "右转"
+          },
+          {
+            "station": "东厦花园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "星汇国际花园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "右转"
+          },
+          {
+            "station": "金禧花园南",
+            "road": "华山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟华山路口",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "汕樟凤凰山路口",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "东墩",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟金凤路口",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟金湖路口",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂乡西",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟中学",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "杏花桥东",
+            "road": "金砂西路",
+            "movement": "右转"
+          },
+          {
+            "station": "大华金砂路口",
+            "road": "大华路",
+            "movement": "左转"
+          },
+          {
+            "station": "大华华坞路口",
+            "road": "大华路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "右转"
+          },
+          {
+            "station": "中山公园南",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "金凤坛东",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "市总工会",
+            "road": "招商路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "招商横路",
+            "road": "招商横路",
+            "movement": "右转"
+          },
+          {
+            "station": "汕头开埠文化馆",
+            "road": "外马路",
+            "movement": "右转"
+          }
+        ]
+      },
+      "inbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "汕头开埠文化馆",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛东",
+            "road": "中山路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "招商路",
+                "movement": "左转"
+              },
+              {
+                "road": "民族路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "中山公园南",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "大华华坞路口",
+            "road": "大华路",
+            "movement": "左转"
+          },
+          {
+            "station": "大华金砂路口",
+            "road": "大华路",
+            "movement": "直行"
+          },
+          {
+            "station": "杏花桥东",
+            "road": "金砂西路",
+            "movement": "右转"
+          },
+          {
+            "station": "汕樟中学",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "金砂乡西",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟金湖路口",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟金凤路口",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "东墩",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟凤凰山路口",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕樟华山路口",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金禧花园南",
+            "road": "华山北路",
+            "movement": "右转"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "星汇国际花园",
+            "road": "东厦北路",
+            "movement": "左转"
+          },
+          {
+            "station": "东厦花园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "嘉顿小镇花园",
+            "road": "乐山路",
+            "movement": "左转"
+          },
+          {
+            "station": "金新盛业街路口",
+            "road": "金新北路",
+            "movement": "右转"
+          },
+          {
+            "station": "嵩山汕樟路口",
+            "road": "嵩山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "汕樟北路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "农副产品批发市场",
+            "road": "泰山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "火车货站",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "水果批发市场",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "嵩山海河路口",
+            "road": "嵩山北路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "龙江路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "万吉工业区",
+            "road": "海河路",
+            "movement": "左转"
+          }
+        ]
+      },
+      "period": "2026",
+      "company": "公交总"
+    }
+  ],
+  "draft": {
+    "id": "d16bbe49-3df2-4979-833b-8d0dd0417249",
+    "number": "5",
+    "start": "万吉工业区",
+    "end": "汕头开埠文化馆",
+    "outbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "万吉工业区",
+          "road": "海河路",
+          "movement": ""
+        },
+        {
+          "station": "嵩山海河路口",
+          "road": "嵩山北路",
+          "movement": "右转"
+        },
+        {
+          "station": "水果批发市场",
+          "road": "泰山北路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "龙江路",
+              "movement": "左转"
+            }
+          ]
+        },
+        {
+          "station": "火车货站",
+          "road": "泰山北路",
+          "movement": "直行"
+        },
+        {
+          "station": "农副产品批发市场",
+          "road": "泰山北路",
+          "movement": "直行"
+        },
+        {
+          "station": "洋滨",
+          "road": "汕樟路",
+          "movement": "右转"
+        },
+        {
+          "station": "嵩山汕樟路口",
+          "road": "嵩山北路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "汕樟北路",
+              "movement": "直行"
+            }
+          ]
+        },
+        {
+          "station": "金新盛业街路口",
+          "road": "金新北路",
+          "movement": "右转"
+        },
+        {
+          "station": "嘉顿小镇花园",
+          "road": "乐山路",
+          "movement": "左转"
+        },
+        {
+          "station": "汕大附二医院",
+          "road": "东厦北路",
+          "movement": "右转"
+        },
+        {
+          "station": "东厦花园",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "星汇国际花园",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "荷花园",
+          "road": "华山北路",
+          "movement": "右转"
+        },
+        {
+          "station": "金禧花园南",
+          "road": "华山北路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟华山路口",
+          "road": "汕樟路",
+          "movement": "左转"
+        },
+        {
+          "station": "汕樟凤凰山路口",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "东墩",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟金凤路口",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟金湖路口",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "金砂乡西",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟中学",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "杏花桥东",
+          "road": "金砂西路",
+          "movement": "右转"
+        },
+        {
+          "station": "大华金砂路口",
+          "road": "大华路",
+          "movement": "左转"
+        },
+        {
+          "station": "大华华坞路口",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "花园里",
+          "road": "中山路",
+          "movement": "右转"
+        },
+        {
+          "station": "中山公园南",
+          "road": "中山路",
+          "movement": "直行"
+        },
+        {
+          "station": "金凤坛东",
+          "road": "中山路",
+          "movement": "直行"
+        },
+        {
+          "station": "市总工会",
+          "road": "招商路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "民族路",
+              "movement": "左转"
+            }
+          ]
+        },
+        {
+          "station": "招商横路",
+          "road": "招商横路",
+          "movement": "右转"
+        },
+        {
+          "station": "汕头开埠文化馆",
+          "road": "外马路",
+          "movement": "右转"
+        }
+      ]
+    },
+    "inbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "汕头开埠文化馆",
+          "road": "外马路",
+          "movement": ""
+        },
+        {
+          "station": "金凤坛东",
+          "road": "中山路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "招商路",
+              "movement": "左转"
+            },
+            {
+              "road": "民族路",
+              "movement": "右转"
+            }
+          ]
+        },
+        {
+          "station": "中山公园南",
+          "road": "中山路",
+          "movement": "直行"
+        },
+        {
+          "station": "花园里",
+          "road": "中山路",
+          "movement": "直行"
+        },
+        {
+          "station": "大华华坞路口",
+          "road": "大华路",
+          "movement": "左转"
+        },
+        {
+          "station": "大华金砂路口",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "杏花桥东",
+          "road": "金砂西路",
+          "movement": "右转"
+        },
+        {
+          "station": "汕樟中学",
+          "road": "汕樟路",
+          "movement": "左转"
+        },
+        {
+          "station": "金砂乡西",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟金湖路口",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟金凤路口",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "东墩",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟凤凰山路口",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕樟华山路口",
+          "road": "汕樟路",
+          "movement": "直行"
+        },
+        {
+          "station": "金禧花园南",
+          "road": "华山北路",
+          "movement": "右转"
+        },
+        {
+          "station": "荷花园",
+          "road": "华山北路",
+          "movement": "直行"
+        },
+        {
+          "station": "星汇国际花园",
+          "road": "东厦北路",
+          "movement": "左转"
+        },
+        {
+          "station": "东厦花园",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕大附二医院",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "嘉顿小镇花园",
+          "road": "乐山路",
+          "movement": "左转"
+        },
+        {
+          "station": "金新盛业街路口",
+          "road": "金新北路",
+          "movement": "右转"
+        },
+        {
+          "station": "嵩山汕樟路口",
+          "road": "嵩山北路",
+          "movement": "左转"
+        },
+        {
+          "station": "洋滨",
+          "road": "汕樟路",
+          "movement": "直行",
+          "via": [
+            {
+              "road": "汕樟北路",
+              "movement": "右转"
+            }
+          ]
+        },
+        {
+          "station": "农副产品批发市场",
+          "road": "泰山北路",
+          "movement": "左转"
+        },
+        {
+          "station": "火车货站",
+          "road": "泰山北路",
+          "movement": "直行"
+        },
+        {
+          "station": "水果批发市场",
+          "road": "泰山北路",
+          "movement": "直行"
+        },
+        {
+          "station": "嵩山海河路口",
+          "road": "嵩山北路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "龙江路",
+              "movement": "左转"
+            }
+          ]
+        },
+        {
+          "station": "万吉工业区",
+          "road": "海河路",
+          "movement": "左转"
+        }
+      ]
+    },
+    "period": "2026",
+    "company": "公交总"
+  }
+}
