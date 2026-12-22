@@ -38,7 +38,7 @@ with sync_playwright() as p:
 
     assert page.locator("#outbound-heading, #inbound-heading, .apply-count").count() == 0
     assert page.get_by_role("button", name="应用", exact=True).count() == 0
-    assert page.locator("textarea, input[type=radio],input[type=checkbox]").count() == 0
+    assert page.locator("textarea:visible, input[type=radio]:visible,input[type=checkbox]:visible").count() == 0
     assert page.locator("#number").input_value() == ""
     assert rows("outbound").count() == 2 and rows("inbound").count() == 2
     assert page.locator('#outbound-stop-count').input_value() == "2"
@@ -1163,6 +1163,8 @@ with sync_playwright() as p:
     assert remote_json("data/routes.json")["routes"][0]["number"]=="同步测试2"
     sync.click("#repo-close")
     sync.click("#tab-announcement")
+    sync_id=sync.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0].id")
+    sync.select_option("#announce-route","saved:"+sync_id)
     expect(sync.locator("#announce-play")).to_be_enabled()
     sync.fill("#audio-label","甲站")
     sync.select_option("#audio-language","zh")

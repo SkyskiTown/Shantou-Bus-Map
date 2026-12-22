@@ -133,6 +133,7 @@ function status(message,kind='idle'){
   $('repo-pull').disabled=busy;
   $('repo-overwrite').disabled=!connected||busy;
   $('repo-token').disabled=busy||connected;
+  $('repo-public').disabled=busy||connected;
   $('repo-drafts').disabled=busy;
 }
 function setPending(value){pending=value;prefs.pending=value;storePrefs()}
