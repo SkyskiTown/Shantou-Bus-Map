@@ -240,6 +240,11 @@ with sync_playwright() as p:
     assert steps.count()==3
     assert steps.nth(2).locator('[data-field=road]').input_value()=="丁路"
     multi.click("#tab-diagram")
+    # Both directions are the initial selection, even when only one has data.
+    assert multi.locator("#diagram-direction").input_value()=="both"
+    assert multi.locator("#diagram-canvas [data-overlay=true] svg").count()==1
+    assert "回程暂无完整站点" in multi.locator("#diagram-note").inner_text()
+    multi.select_option("#diagram-direction","outbound")
     assert multi.locator("#diagram-canvas .diagram-station").count()==2
     assert multi.locator("#diagram-canvas .diagram-segment").count()==3
     assert multi.locator("#diagram-canvas .diagram-segment .direction-arrow").count()==3
@@ -449,13 +454,18 @@ with sync_playwright() as p:
     # A route copied in reverse has opposing arrows on each shared road edge.
     copying.click("#tab-diagram")
     copying.click("#diagram-line")
+    assert copying.locator("#diagram-direction").input_value()=="both"
+    assert copying.locator("#diagram-canvas .overlay-direction[data-direction=outbound] .direction-arrow").count()==4
+    assert copying.locator("#diagram-canvas .overlay-direction[data-direction=inbound] .direction-arrow").count()==4
     copying.select_option("#diagram-direction","outbound")
     color_out=copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
     copying.select_option("#diagram-direction","inbound")
     assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_out
     # Overlay directions in a single SVG: each has four arrows, all are the same
     # route color, shared stations use one marker, and rotation preserves both.
-    copying.select_option("#diagram-direction","both")
+    copying.reload()
+    copying.click("#tab-diagram")
+    assert copying.locator("#diagram-direction").input_value()=="both"
     overlay=copying.locator("#diagram-canvas [data-overlay=true]")
     assert overlay.locator("svg").count()==1
     assert overlay.locator('.overlay-direction[data-direction=outbound] .direction-arrow').count()==4
