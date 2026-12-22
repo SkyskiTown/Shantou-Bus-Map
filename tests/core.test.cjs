@@ -165,17 +165,41 @@ test('line schematic never invents geometry for unknown turn or missing station'
   assert.equal(m.chunks.length,3);assert.equal(m.gaps,2);
   assert.ok(m.chunks.every(c=>c.segments.length===0));
 });
-test('whole network shares named roads and same-road stations but retains distinct stations',()=>{
+test('network schematic draws recorded paths, shares exact stop identity and retains missing-turn gaps',()=>{
   const a=route('a','1',{heading:'',stops:[stop('甲站','甲路'),{...stop('乙站','丁路','直行'),via:[{road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'}]}]});
   const b=route('b','2',{heading:'',stops:[stop('乙站','丁路'),stop('甲站','甲路',''),stop('乙站','戊路','右转')]});
-  const m=D.buildNetwork([a,b]),nodes=m.components.flatMap(c=>c.nodes),edges=m.components.flatMap(c=>c.edges);
-  assert.equal(m.roads,5);assert.equal(m.stations,3);assert.equal(m.components.length,1);
-  assert.equal(nodes.find(n=>n.name==='丁路').routeIds.length,2);
-  assert.equal(nodes.filter(n=>n.type==='station'&&n.name==='乙站').length,2);
-  assert.ok(edges.some(e=>e.type==='road'&&!e.known));assert.ok(nodes.some(n=>n.name==='丙路'));
-  assert.equal(D.buildNetwork([]).nodes,0);
+  const model=D.buildNetworkSchematic([a,b]),c=model.components[0];
+  assert.equal(model.roads,5);assert.equal(model.stations,3);assert.equal(model.components.length,1);assert.equal(model.gaps,1);
+  assert.equal(c.stations.find(s=>s.road==='丁路').refs.length,2);
+  assert.equal(c.stations.filter(s=>s.name==='乙站').length,2);
+  assert.ok(c.labels.some(l=>l.road==='丙路'));
+  assert.ok(c.layers.filter(l=>l.routeId==='b').some(l=>l.chunk.segments.length===0));
+  assert.ok(c.edges.every(e=>e.lanes.length&&e.lanes.every(l=>l.refs.length)));
+  assert.equal(D.buildNetworkSchematic([]).stations,0);
 });
-
+test('different routes share common path and station coordinates even when one skips a stop',()=>{
+  const a=route('a','1',{heading:'',stops:[stop('甲站','甲路'),stop('中途站','甲路','直行'),stop('乙站','甲路','直行')]});
+  const b=route('b','2',{heading:'',stops:[stop('乙站','甲路'),stop('甲站','甲路','直行')]});
+  const before=JSON.stringify([a,b]),model=D.buildNetworkSchematic([a,b]),c=model.components[0];
+  assert.equal(model.stations,3);assert.equal(c.layers.length,2);
+  assert.equal(c.edges.length,2);
+  assert.ok(c.edges.every(e=>e.lanes.length===2&&e.lanes[0].directions[0]===-e.lanes[1].directions[0]));
+  for(const s of c.stations)for(const ref of s.refs){
+    const marker=c.layers.find(l=>l.routeId===ref.routeId&&l.direction===ref.direction).chunk.stations.find(x=>x.index===ref.index);
+    assert.deepEqual(marker.point,s.point);
+  }
+  assert.equal(JSON.stringify([a,b]),before);
+});
+test('bridge routes join the network through shared stops, unrelated fragments remain unconnected on one canvas',()=>{
+  const make=(id,stops)=>route(id,id,{heading:'',stops});
+  const a=make('a',[stop('甲','甲路'),stop('乙','甲路','直行')]),b=make('b',[stop('丙','丙路'),stop('丁','丙路','直行')]),c=make('c',[stop('乙','甲路'),stop('丙','丙路','左转')]),d=make('d',[stop('无关','甲路')]);
+  const model=D.buildNetworkSchematic([a,b,c,d]);assert.equal(model.components.length,2);assert.equal(model.stations,5);
+  const group=model.components.find(c=>c.routeIds.length===3);
+  assert.equal(group.stations.length,4);assert.equal(group.layers.length,3);
+  const map=D.layoutNetworkSchematic(model.components,0);assert.equal(map.groups.length,2);
+  assert.ok(map.groups[1].bounds.y>=map.groups[0].bounds.y+map.groups[0].bounds.height);
+  assert.equal(map.groups[1].edges.length,0);
+});
 test('rotate line schematic without changing steps or source coordinates',()=>{
   const original=D.buildRoute({stops:[stop('甲站','甲路'),stop('乙站','乙路','左转')]}).chunks[0];
   const before=JSON.stringify(original);
@@ -186,19 +210,17 @@ test('rotate line schematic without changing steps or source coordinates',()=>{
   assert.deepEqual(D.rotateRouteChunk(turned,3),original);
   assert.equal(JSON.stringify(original),before);
 });
-test('rotate whole network with upright-node room and preserve every edge',()=>{
+test('rotate the actual network line geometry while preserving station identities and travel directions',()=>{
   const a=route('a','1',{heading:'',stops:[stop('甲站','甲路'),stop('乙站','乙路','左转'),stop('丙站','丙路','右转')]});
-  const original=D.buildNetwork([a]).components[0],before=JSON.stringify(original);
-  const turned=D.rotateNetworkLayout(original,1);
-  assert.deepEqual(turned.edges,original.edges);
-  assert.deepEqual(turned.nodes.map(n=>n.id),original.nodes.map(n=>n.id));
-  assert.ok(turned.nodes.every(n=>n.x>=114&&n.x<=turned.width-114&&n.y>=52&&n.y<=turned.height-52));
-  const a0=original.nodes[0],b0=original.nodes.find(n=>n.x!==a0.x);
-  const a1=turned.nodes.find(n=>n.id===a0.id),b1=turned.nodes.find(n=>n.id===b0.id);
-  assert.equal(Math.sign(b1.y-a1.y),Math.sign(b0.x-a0.x));
+  const original=D.buildNetworkSchematic([a]).components,before=JSON.stringify(original);
+  const base=D.layoutNetworkSchematic(original,0),turned=D.layoutNetworkSchematic(original,1);
+  const e0=base.groups[0].edges[0],e1=turned.groups[0].edges[0];
+  assert.deepEqual(e0.lanes,e1.lanes);
+  assert.ok(Math.abs((e1.b.y-e1.a.y)-(e0.b.x-e0.a.x))<1e-7);
+  assert.deepEqual(base.groups[0].stations.map(s=>s.id),turned.groups[0].stations.map(s=>s.id));
+  assert.ok(turned.groups[0].stations.every(s=>s.point.x>=0&&s.point.x<=turned.width&&s.point.y>=0&&s.point.y<=turned.height));
   assert.equal(JSON.stringify(original),before);
 });
-
 test('copy reverse direction: reverse stations, all roads and turns without touching the source',()=>{
   const original=[stop('甲站','甲路'),{...stop('乙站','丁路','直行'),via:[{road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'}]},stop('丙站','丁路','掉头'),C.emptyRow(),C.emptyRow()];
   const before=JSON.stringify(original),r=C.reverseStopList(original);
@@ -229,16 +251,16 @@ test('route palette uses a unique color per route and leaves existing entries un
   assert.deepEqual(D.routeColors(15),colors.slice(0,15));
   assert.ok(colors.every(c=>/^#[0-9a-f]{6}$/.test(c)));
 });
-test('network retains ordered road traversal per route, including both directions through the same pair',()=>{
-  const a=route('a','1',{heading:'',stops:[stop('甲站','甲路'),stop('乙站','乙路','左转'),stop('再到甲站','甲路','右转')]},{heading:'',stops:[stop('乙站','乙路'),stop('甲站','甲路','右转')]});
-  const b=route('b','2',{heading:'',stops:[stop('甲站','甲路'),stop('乙站','乙路','直行')]});
-  const graph=D.buildNetwork([a,b]),edges=graph.components.flatMap(c=>c.edges);
-  const edge=edges.find(e=>e.type==='road');
-  assert.deepEqual(D.edgeDirections(edge,'a'),[1,-1]);
-  const expected=edge.a===JSON.stringify(['road','甲路',''])?1:-1;
-  assert.deepEqual(D.edgeDirections(edge,'b'),[expected]);
-  assert.ok(edge.refs.every(r=>r.from&&r.to));
-  assert.ok(edges.filter(e=>e.type==='station').every(e=>D.edgeDirections(e,'a').length===0));
+test('network corridor combines both directions of the same route into one colored lane',()=>{
+  const stops=[stop('甲站','甲路'),stop('乙站','乙路','左转'),stop('丙站','乙路','直行')];
+  const a=route('a','1',{heading:'',stops},{heading:'',stops:C.reverseStopList(stops).stops});
+  const b=route('b','2',{heading:'',stops:[stop('乙站','乙路'),stop('丙站','乙路','直行')]});
+  const c=D.buildNetworkSchematic([a,b]).components[0];
+  assert.ok(c.edges.every(e=>e.lanes.find(l=>l.routeId==='a').directions.length===2));
+  const shared=c.edges.filter(e=>e.lanes.length===2);
+  assert.equal(shared.length,1);assert.deepEqual(shared[0].lanes.find(l=>l.routeId==='a').directions,[1,-1]);
+  assert.equal(shared[0].lanes.find(l=>l.routeId==='b').directions.length,1);
+  assert.ok(c.edges.every(e=>e.lanes.every(l=>new Set(l.refs.map(r=>r.routeId)).size===1)));
 });
 test('inline arrow points in actual travel direction along the path and follows rotation',()=>{
   const a={x:0,y:0},b={x:100,y:0};
@@ -393,7 +415,7 @@ test('company classification preserves legacy data, independent same-number rout
   assert.deepEqual(C.selectVersions([a,b,moved]),[moved,b]);
   assert.deepEqual(C.groupCompanies([a,b,old,moved]).map(g=>[g.label,g.routes.length]),[['甲公司',1],['乙公司',2],['未标注公司',1]]);
   assert.deepEqual(C.validateProject(proj(a,b,moved)).routes,[a,b,moved]);
-  assert.equal(D.buildNetwork([a,b]).routes[0].company,'甲公司');
+  assert.equal(D.buildNetworkSchematic([a,b]).routes[0].company,'甲公司');
 });
 
 test('renumbered or rerouted history remains in its explicit lineage despite completely changed metadata',()=>{

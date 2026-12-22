@@ -354,23 +354,25 @@ with sync_playwright() as p:
     assert "丙路" in multi.locator("#analysis-roads").inner_text()
     multi.click("#open-diagram")
     assert multi.locator("#diagram-network").get_attribute("aria-pressed")=="true"
-    assert multi.locator("#diagram-canvas .network-node.road").count()==4
-    assert multi.locator("#diagram-canvas .network-node.station").count()==2
-    assert multi.locator("#diagram-canvas .network-edge").count()==5
-    assert multi.locator("#diagram-canvas .network-edge[data-edge-type=road] .direction-arrow").count()==3
-    assert multi.locator("#diagram-canvas .network-edge[data-edge-type=station] .direction-arrow").count()==0
+    assert multi.get_by_role("button",name="全网线路示意图",exact=True).count()==1
+    assert multi.locator("#diagram-canvas [data-network-schematic=true] svg").count()==1
+    assert multi.locator("#diagram-canvas .network-node, #diagram-canvas .network-edge").count()==0
+    assert multi.locator("#diagram-canvas .network-station").count()==2
+    assert multi.locator("#diagram-canvas .network-corridor").count()==5
+    assert multi.locator("#diagram-canvas .direction-arrow").count()==5
+    assert "4 条道路" in multi.locator("#diagram-summary").inner_text()
     assert multi.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==line_color
-    before_rect=multi.locator("#diagram-canvas .network-node rect").first.get_attribute("x")
+    before_path=multi.locator("#diagram-canvas .route-line").first.get_attribute("points")
     multi.click("#diagram-rotate-right")
     assert multi.locator("#diagram-angle").inner_text()=="90°"
-    assert multi.locator("#diagram-canvas .network-node rect").first.get_attribute("x")!=before_rect
-    assert multi.locator("#diagram-canvas .network-node.road").count()==4
-    assert multi.locator("#diagram-canvas .network-edge").count()==5
+    assert multi.locator("#diagram-canvas .route-line").first.get_attribute("points")!=before_path
+    assert multi.locator("#diagram-canvas .network-station").count()==2
+    assert multi.locator("#diagram-canvas .network-corridor").count()==5
     multi.click("#diagram-fit")
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     multi.click("#diagram-rotate-reset")
     assert multi.locator("#diagram-angle").inner_text()=="0°"
-    assert multi.locator("#diagram-canvas .network-node rect").first.get_attribute("x")==before_rect
+    assert multi.locator("#diagram-canvas .route-line").first.get_attribute("points")==before_path
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     multi.screenshot(path="/tmp/shantou-route-network-mobile-test.png",full_page=True)
     multi.set_viewport_size({"width":1366,"height":950})
@@ -389,12 +391,14 @@ with sync_playwright() as p:
     multi.click("#save-route")
     multi.click("#tab-diagram")
     multi.click("#diagram-network")
-    assert multi.locator("#diagram-canvas .network-node.road").count()==5
-    assert multi.locator("#diagram-canvas .network-node.station").count()==3
+    assert "5 条道路" in multi.locator("#diagram-summary").inner_text()
+    assert multi.locator("#diagram-canvas .network-station").count()==3
+    assert multi.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==1
+    assert multi.locator("#diagram-canvas .network-fragment").count()==1
     assert "2 条线路" in multi.locator("#diagram-summary").inner_text()
     multi.select_option("#network-route",index=2)
-    assert multi.locator("#diagram-canvas .network-node.road").count()==2
-    assert multi.locator("#diagram-canvas .network-node.station").count()==2
+    assert "2 条道路" in multi.locator("#diagram-summary").inner_text()
+    assert multi.locator("#diagram-canvas .network-station").count()==2
     # Bidirectional reverse copying preserves list length and all turning steps;
     # replacing a filled direction requires explicit confirmation.
     copying=browser.new_context(viewport={"width":390,"height":844}).new_page()
@@ -497,29 +501,37 @@ with sync_playwright() as p:
     assert copying.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     assert copying.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")==copied
     copying.click("#diagram-network")
-    assert copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .direction-arrow").count()==6
-    for lane in copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .network-route-lane").all():
-        assert sorted(lane.locator(".direction-arrow").evaluate_all("(els)=>els.map(e=>e.dataset.travelDirection)"))==["-1","1"]
+    lanes=copying.locator("#diagram-canvas .network-route-lane")
+    assert lanes.count()>0
+    assert all(v=="1,-1" for v in lanes.evaluate_all("(els)=>els.map(e=>e.dataset.directions)"))
+    assert copying.locator("#diagram-canvas .direction-arrow").count()==2*lanes.count()
+    assert copying.locator("#diagram-canvas .network-station").count()==3
     # A second route shares a road link and receives its own color, also in the single-line view.
     copying.click("#tab-entry")
     copying.click("#new-route")
     copying.fill("#number","共用道路2")
-    copying.fill("#start","丁路站")
-    copying.fill("#end","丙路站")
-    out.nth(0).locator('[data-field=station]').fill("丁路站")
+    copying.fill("#start","乙站")
+    copying.fill("#end","丙站改")
+    out.nth(0).locator('[data-field=station]').fill("乙站")
     out.nth(0).locator('[data-field=road]').fill("丁路")
-    out.nth(1).locator('[data-field=station]').fill("丙路站")
-    out.nth(1).locator('[data-field=road]').fill("丙路")
-    out.nth(1).locator('[data-field=movement]').select_option("直行")
+    out.nth(1).locator('[data-field=station]').fill("丙站改")
+    out.nth(1).locator('[data-field=road]').fill("丁路")
+    out.nth(1).locator('[data-field=movement]').select_option("掉头")
     copying.click("#save-route")
     copying.click("#tab-diagram")
     copying.click("#diagram-network")
-    lanes=copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .network-route-lane")
+    lanes=copying.locator("#diagram-canvas .network-route-lane")
     colors=lanes.evaluate_all("(els)=>[...new Set(els.map(e=>e.querySelector('.route-line').getAttribute('stroke')))]")
     assert len(colors)==2 and color_out in colors
-    assert copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .direction-arrow").count()==7
+    assert copying.locator("#diagram-canvas .network-corridor[data-lane-count=2]").count()>0
+    assert copying.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==2
+    assert copying.locator("#diagram-canvas .network-station").count()==3
+    # Both colors share actual endpoints, then fan out along their common corridor.
+    for edge in copying.locator("#diagram-canvas .network-corridor[data-lane-count=2]").all():
+        paths=edge.locator(".route-line").evaluate_all("(els)=>els.map(e=>e.getAttribute('points').split(' '))")
+        assert paths[0][0]==paths[1][0] and paths[0][-1]==paths[1][-1] and paths[0]!=paths[1]
     copying.select_option("#network-route",index=2)
-    color_second=copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .route-line").first.get_attribute("stroke")
+    color_second=copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
     assert color_second!=color_out
     copying.click("#diagram-line")
     copying.select_option("#diagram-route",index=2)
@@ -556,6 +568,27 @@ with sync_playwright() as p:
     assert o.locator(".overlay-station[data-shared=true]").count()==3
     partial.click("#diagram-rotate-reset")
     partial.screenshot(path="/tmp/shantou-route-partial-overlap-test.png",full_page=True)
+    # All unrelated fragments remain in one SVG and the range selector can isolate one.
+    isolated=browser.new_context(viewport={"width":1366,"height":950}).new_page()
+    def net_route(rid,stops):
+        return {"id":rid,"number":rid,"start":stops[0]["station"],"end":stops[-1]["station"],"outbound":{"heading":"","stops":stops},"inbound":{"heading":"","stops":[]}}
+    fixtures=[net_route("甲线",[ps("甲","甲路"),ps("乙","甲路","直行")]),net_route("乙线",[ps("乙","甲路"),ps("丙","乙路","左转")]),net_route("独立线",[ps("另站","甲路"),ps("另终点","甲路","直行")])]
+    dataset={"format":"shantou-bus-route-records","version":1,"routes":fixtures,"draft":fixtures[0],"draftRevision":2}
+    isolated.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(dataset,ensure_ascii=False))+")")
+    isolated.goto("http://127.0.0.1:8765/")
+    isolated.click("#tab-diagram")
+    isolated.click("#diagram-network")
+    assert isolated.locator("#diagram-canvas svg").count()==1
+    assert isolated.locator("#diagram-canvas .network-fragment").count()==2
+    assert isolated.locator("#diagram-canvas .network-station").count()==5
+    assert isolated.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==1
+    isolated.select_option("#network-component","1")
+    assert isolated.locator("#diagram-canvas .network-fragment").count()==1
+    assert isolated.locator("#diagram-canvas .network-station").count()==2
+    isolated.select_option("#network-component","all")
+    isolated.click("#diagram-fit")
+    isolated.screenshot(path="/tmp/shantou-route-whole-network-test.png",full_page=True)
+
     # Insert directly between stations in either direction, with no shifting
     # or rewriting of the existing intermediate driving steps.
     inserting=browser.new_context(viewport={"width":390,"height":844}).new_page()
@@ -713,7 +746,7 @@ with sync_playwright() as p:
     assert "新站" in history.locator("#diagram-details").inner_text()
     assert history.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==old_color
     history.click("#diagram-network")
-    assert history.locator("#diagram-canvas .network-node.station").count()==2
+    assert history.locator("#diagram-canvas .network-station").count()==2
     history.select_option("#network-company","company:甲公司")
     assert "旧站" in history.locator("#diagram-canvas").text_content()
     assert "新站" not in history.locator("#diagram-canvas").text_content()
