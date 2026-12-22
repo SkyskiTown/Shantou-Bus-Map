@@ -769,7 +769,7 @@ with sync_playwright() as p:
     with history.expect_download() as announcement_download:
         history.click("#audio-export")
     audio_backup=json.load(open(announcement_download.value.path(),encoding="utf-8"))
-    assert audio_backup["format"]=="shantou-bus-audio-library" and audio_backup["version"]==4
+    assert audio_backup["format"]=="shantou-bus-audio-library" and audio_backup["version"]==5
     assert len(audio_backup["clips"])==7
     profiles={v["scope"]:v["template"] for v in audio_backup["profiles"]}
     old_scope=json.dumps(["甲公司","2018年版"],ensure_ascii=False,separators=(",",":"))
@@ -926,7 +926,7 @@ with sync_playwright() as p:
     with multi.expect_download() as dl:
         multi.click("#audio-export")
     multi_backup=json.load(open(dl.value.path(),encoding="utf-8"))
-    assert multi_backup["version"]==4 and len(multi_backup["clips"])==10
+    assert multi_backup["version"]==5 and len(multi_backup["clips"])==10
     assert {c["lang"] for c in multi_backup["clips"]}=={"zh","teo","en"}
     profiles={p["scope"]:p["template"] for p in multi_backup["profiles"]}
     assert [p["lang"] for p in profiles[scopes[0]]]==["zh","zh","teo","teo","en","en"]
@@ -981,7 +981,7 @@ with sync_playwright() as p:
     with multi.expect_download() as borrowed_download:
         multi.click("#audio-export")
     borrow_backup=json.load(open(borrowed_download.value.path(),encoding="utf-8"))
-    assert borrow_backup["version"]==4
+    assert borrow_backup["version"]==5
     rules={v["scope"]:v["rules"] for v in borrow_backup["fallbackRules"]}
     assert rules[borrower_shared]==[{"source":shared,"kind":"station","lang":"zh"}]
     assert [r["source"] for r in rules[scopes[2]]]==[scopes[0],shared]
@@ -989,8 +989,10 @@ with sync_playwright() as p:
     multi.locator("#borrow-list [data-borrow-action=delete]").first.click()
     expect(multi.locator("#announce-message")).to_have_text("备用音频来源已保存")
     assert "缺音频" in multi.locator("#announce-preview").inner_text()
+    old_v4={k:v for k,v in borrow_backup.items() if k not in ["formatNames","formatDefaults"]}
+    old_v4["version"]=4
     multi.once("dialog",lambda d:d.accept())
-    multi.locator("#audio-backup-file").set_input_files({"name":"borrowed.json","mimeType":"application/json","buffer":json.dumps(borrow_backup,ensure_ascii=False).encode()})
+    multi.locator("#audio-backup-file").set_input_files({"name":"borrowed.json","mimeType":"application/json","buffer":json.dumps(old_v4,ensure_ascii=False).encode()})
     expect(multi.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
     expect(multi.locator("#announce-preview .borrowed")).to_have_count(5)
     multi.reload()
@@ -1003,8 +1005,86 @@ with sync_playwright() as p:
     select_route(0)
     expect(multi.locator("#announce-preview .borrowed")).to_have_count(0)
     select_route(2)
+    # Multiple named formats within precisely the same saved route + era.
+    select_route(0)
+    assert "原有格式" in multi.locator("#format-current").inner_text()
+    original_order=order()
+    multi.fill("#format-name","旧车版")
+    multi.click("#format-add")
+    expect(multi.locator("#announce-message")).to_have_text("已新增报站格式：旧车版")
+    first_format=multi.locator("#announce-profile").input_value()[8:]
+    assert json.loads(first_format)[:2]==["format",routes[0]["id"]]
+    assert order()==original_order
+    assert "缺音频" not in multi.locator("#announce-preview").inner_text()
+    assert multi.locator("#announce-preview .audio-piece").nth(2).get_attribute("title")=="线路共用音频"
+    multi.click("#announce-order-teo")
+    expect(multi.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    assert order()==["teo","teo","zh","zh","en","en"]
+    # Override just this format with its own recording of the same prompt.
+    upload("teo","prompt","线路一提示","旧车专属.wav")
+    assert multi.locator("#announce-preview .audio-piece").nth(1).get_attribute("title") is None
+    multi.click("#announce-play")
+    expect(multi.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    multi.fill("#format-name","新车版")
+    multi.click("#format-add")
+    expect(multi.locator("#announce-message")).to_have_text("已新增报站格式：新车版")
+    second_format=multi.locator("#announce-profile").input_value()[8:]
+    assert first_format!=second_format and json.loads(second_format)[:2]==["format",routes[0]["id"]]
+    assert order()==["teo","teo","zh","zh","en","en"]
+    multi.click("#announce-order-zh")
+    expect(multi.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    assert order()==original_order
+    assert "旧车专属.wav" not in multi.locator("#audio-list").inner_text()
+    multi.fill("#format-name","新车普通话版")
+    multi.click("#format-rename")
+    expect(multi.locator("#announce-message")).to_have_text("报站格式名称已保存")
+    assert multi.locator("#announce-profile").input_value()=="profile:"+second_format
+    multi.select_option("#announce-profile","profile:"+first_format)
+    assert order()==["teo","teo","zh","zh","en","en"]
+    assert "旧车专属.wav" in multi.locator("#audio-list").inner_text()
+    multi.click("#format-default")
+    expect(multi.locator("#announce-message")).to_have_text("已设为本线路默认报站格式")
+    select_route(1)
+    select_route(0)
+    assert "旧车版" in multi.locator("#format-current").inner_text()
+    assert order()==["teo","teo","zh","zh","en","en"]
+    multi.reload()
+    multi.click("#tab-announcement")
+    select_route(0)
+    expect(multi.locator("#format-current")).to_have_text("当前格式：旧车版")
+    assert order()==["teo","teo","zh","zh","en","en"]
+    multi.select_option("#announce-profile","profile:"+scopes[0])
+    assert order()==original_order
+    assert "缺音频" not in multi.locator("#announce-preview").inner_text()
+    assert "旧车专属.wav" not in multi.locator("#audio-list").inner_text()
+    # Create then remove an empty format; it must not delete route/shared assets.
+    multi.fill("#format-name","临时测试格式")
+    multi.click("#format-add")
+    expect(multi.locator("#announce-message")).to_have_text("已新增报站格式：临时测试格式")
+    multi.once("dialog",lambda d:d.accept())
+    multi.click("#format-delete")
+    expect(multi.locator("#announce-message")).to_have_text("已删除报站格式")
+    assert "旧车版" in multi.locator("#format-current").inner_text()
+    with multi.expect_download() as formats_download:
+        multi.click("#audio-export")
+    format_backup=json.load(open(formats_download.value.path(),encoding="utf-8"))
+    assert format_backup["version"]==5
+    assert {v["scope"]:v["name"] for v in format_backup["formatNames"]}=={first_format:"旧车版",second_format:"新车普通话版"}
+    assert {v["scope"]:v["format"] for v in format_backup["formatDefaults"]}[scopes[0]]==first_format
+    multi.select_option("#announce-profile","profile:"+scopes[0])
+    multi.click("#format-default")
+    expect(multi.locator("#announce-message")).to_have_text("已设为本线路默认报站格式")
+    multi.once("dialog",lambda d:d.accept())
+    multi.locator("#audio-backup-file").set_input_files({"name":"formats.json","mimeType":"application/json","buffer":json.dumps(format_backup,ensure_ascii=False).encode()})
+    expect(multi.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
+    select_route(1)
+    select_route(0)
+    assert "旧车版" in multi.locator("#format-current").inner_text()
+    assert order()==["teo","teo","zh","zh","en","en"]
+    multi.select_option("#announce-profile","profile:"+second_format)
+    assert order()==original_order
     multi.set_viewport_size({"width":390,"height":844})
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     multi.screenshot(path="/tmp/shantou-route-multilingual-test.png",full_page=True)
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, mobile layout")

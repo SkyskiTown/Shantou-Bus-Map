@@ -445,3 +445,28 @@ test('cross-operator borrowing is explicit, filtered, ordered and direct without
   assert.throws(()=>A.validateBorrowRules([{source:first,kind:'all',lang:'unknown'}],target),/无效/);
   assert.equal(A.partAsset(parts[0],target,shared,new Map([[b.key,b]]),[rules[0]]),undefined);
 });
+
+test('independent named-format scopes retain stable base route and reuse only their own common recordings',()=>{
+  const A=require('../announcement.js');
+  const base=A.routeScopeForRoute({id:'r',company:'甲公司',period:'2020'});
+  const shared=A.scopeForRoute({company:'甲公司',period:'2020'});
+  const f1=A.formatScope('r','f1'),f2=A.formatScope('r','f2');
+  assert.notEqual(f1,f2);assert.equal(A.baseScope(f1),base);assert.equal(A.routeScopeId(f2),'r');
+  assert.equal(A.validScope(f1),f1);assert.equal(A.formatId(f1),'f1');assert.equal(A.formatId(base),'');
+  assert.equal(A.validateFormatName('  旧车版  '),'旧车版');
+  assert.throws(()=>A.validateFormatName(' '),/名称/);
+  assert.equal(A.validateDefaultFormat(base,f1),f1);
+  assert.equal(A.validateDefaultFormat(base,base),base);
+  assert.throws(()=>A.validateDefaultFormat(base,A.formatScope('another','f1')),/关联/);
+  const order=A.makeMultilingualTemplate(),p=A.resolveTemplate(order,'同站',f1)[0];
+  const a={key:A.key('station','同站',base,'zh')},b={key:A.key('station','同站',shared,'zh')},c={key:p.key},d={key:A.key('station','同站',f2,'zh')};
+  const assets=new Map([[b.key,b],[d.key,d]]);
+  assert.equal(A.partAsset(p,f1,shared,assets),b);
+  assets.set(a.key,a);assert.equal(A.partAsset(p,f1,shared,assets),a);
+  assets.set(c.key,c);assert.equal(A.partAsset(p,f1,shared,assets),c);
+  const p2=A.resolveTemplate(order,'同站',f2)[0];
+  assert.equal(A.partAsset(p2,f2,shared,assets),d);
+  assets.delete(d.key);assert.equal(A.partAsset(p2,f2,shared,assets),a);
+  const m=new Map([[d.key,d]]);
+  assert.equal(A.partAsset(p,f1,shared,m),undefined);
+});
