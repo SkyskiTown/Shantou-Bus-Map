@@ -505,6 +505,7 @@ with sync_playwright() as p:
     # route color, shared stations use one marker, and rotation preserves both.
     copying.reload()
     copying.click("#tab-diagram")
+    copying.click("#diagram-line")
     assert copying.locator("#diagram-direction").input_value()=="both"
     overlay=copying.locator("#diagram-canvas [data-overlay=true]")
     assert overlay.locator("svg").count()==1
