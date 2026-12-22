@@ -470,3 +470,40 @@ test('independent named-format scopes retain stable base route and reuse only th
   const m=new Map([[d.key,d]]);
   assert.equal(A.partAsset(p,f1,shared,m),undefined);
 });
+
+test('GitHub data sync checks parent before committing, stores binary blobs separately and refuses force updates',async()=>{
+  const S=require('../repo-sync.js');
+  const sha=(c)=>c.repeat(40);
+  const head=sha('a'),baseTree=sha('b'),newTree=sha('c'),newHead=sha('d');
+  let files=new Map([['README.md',sha('e')]]),newFiles,updated=false;
+  const blobs=new Map(),calls=[];
+  const api=async(path,method='GET',body)=>{
+    calls.push([path,method,body]);
+    if(path==='/git/ref/heads/bus-data')return {object:{sha:updated?newHead:head}};
+    if(path==='/git/commits/'+head)return {tree:{sha:baseTree}};
+    if(path==='/git/trees/'+baseTree+'?recursive=1')return {tree:[...files].map(([path,sha])=>({path,sha,type:'blob'})),truncated:false};
+    if(path==='/git/blobs'&&method==='POST'){
+      const bytes=Buffer.from(body.content,'base64'),id=await S.gitSha(new Blob([bytes]));blobs.set(id,bytes);return {sha:id};
+    }
+    if(path==='/git/trees'&&method==='POST'){
+      assert.equal(body.base_tree,baseTree);newFiles=new Map(files);
+      for(const f of body.tree){if(f.sha===null)newFiles.delete(f.path);else newFiles.set(f.path,f.sha)}
+      return {sha:newTree};
+    }
+    if(path==='/git/trees/'+newTree+'?recursive=1')return {tree:[...newFiles].map(([path,sha])=>({path,sha,type:'blob'})),truncated:false};
+    if(path==='/git/commits'&&method==='POST'){assert.deepEqual(body.parents,[head]);assert.equal(body.tree,newTree);return {sha:newHead}}
+    if(path==='/git/refs/heads/bus-data'&&method==='PATCH'){assert.equal(body.force,false);assert.equal(body.sha,newHead);updated=true;return {object:{sha:newHead}}}
+    if(path.startsWith('/git/blobs/')){const b=blobs.get(path.slice(11));return {encoding:'base64',size:b.length,content:b.toString('base64')}}
+    throw Error(path);
+  };
+  const routeData={format:C.FORMAT,version:1,routes:[]},audio={settings:[['template',[{kind:'station'}]]],clips:[{key:'x',kind:'station',label:'甲站',filename:'甲.wav',blob:new Blob([new Uint8Array([1,2,3])])},{key:'y',kind:'station',label:'乙站',filename:'乙.wav',blob:new Blob([new Uint8Array([1,2,3])])}]};
+  const remote=await S.remoteState(api);
+  await assert.rejects(()=>S.pushSnapshot(api,remote,sha('f'),routeData,audio),/仓库已有新版本/);
+  const result=await S.pushSnapshot(api,remote,head,routeData,audio);assert.equal(result.head,newHead);
+  assert.equal([...newFiles.keys()].filter(path=>path.startsWith('data/audio/')).length,1);
+  assert.ok(newFiles.has('README.md'));
+  const restored=await S.pullSnapshot(api,{head:newHead,tree:newTree,files:newFiles,has:true});
+  assert.deepEqual(restored.routes,routeData);assert.equal(restored.audio.clips.length,2);
+  assert.deepEqual([...new Uint8Array(await restored.audio.clips[0].blob.arrayBuffer())],[1,2,3]);
+  assert.equal((await S.pushSnapshot(api,{head:newHead,tree:newTree,files:newFiles,has:true},newHead,routeData,audio)).changed,false);
+});

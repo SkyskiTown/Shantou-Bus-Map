@@ -174,12 +174,12 @@ async function getAll(){
     t.oncomplete=()=>resolve({clips:a.result,settings:keys.result.map((k,i)=>[k,values.result[i]])});t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error);
   });
 }
-async function write(mutator){
+async function write(mutator,notify=true){
   const d=await db();
   return new Promise((resolve,reject)=>{
     const t=d.transaction(['clips','settings'],'readwrite');
     try{mutator(t.objectStore('clips'),t.objectStore('settings'))}catch(e){t.abort();reject(e)}
-    t.oncomplete=()=>resolve();t.onerror=()=>reject(t.error||Error('音频保存失败'));t.onabort=()=>reject(t.error||Error('音频保存取消'));
+    t.oncomplete=()=>{resolve();if(notify)deps?.saved?.()};t.onerror=()=>reject(t.error||Error('音频保存失败'));t.onabort=()=>reject(t.error||Error('音频保存取消'));
   });
 }
 function route(){
@@ -544,17 +544,46 @@ function init(options){
   $('audio-backup-file').onchange=e=>importAudio(e.target.files[0]);
   $('audio-list').onclick=e=>{const b=e.target.closest('[data-audio-action]'),c=b&&clips.get(b.dataset.audioKey);if(c){if(b.dataset.audioAction==='play')previewClip(c);else deleteClip(c)}};
   if($('audio-search'))$('audio-search').oninput=renderLibrary;
-  refresh();getAll().then(data=>{
-    clips=new Map(data.clips.map(c=>[c.key,c]));
-    for(const [k,v] of data.settings){
-      if(k==='template')templates.set(GLOBAL_SCOPE,validateTemplate(v));
-      else if(typeof k==='string'&&k.startsWith('template:'))templates.set(validScope(k.slice(9)),validateTemplate(v));
-      else if(typeof k==='string'&&k.startsWith('formatName:')){const s=validScope(k.slice(11));if(formatId(s))formats.set(s,validateFormatName(v))}
-      else if(typeof k==='string'&&k.startsWith('defaultFormat:')){const s=validScope(k.slice(14));defaultFormats.set(s,validateDefaultFormat(s,v))}
-      else if(typeof k==='string'&&k.startsWith('borrow:')){const target=validScope(k.slice(7));borrows.set(target,validateBorrowRules(v,target))}
-    }
-    ready=true;profileOptions();renderLibrary();
-  }).catch(e=>{msg('无法读取本机音频库：'+e.message);setState('不可用')});
+  refresh();getAll().then(data=>{hydrate(data);ready=true;profileOptions();renderLibrary()}).catch(e=>{msg('无法读取本机音频库：'+e.message);setState('不可用')});
 }
-return {init,refresh,select,play,stop,key,scopeForRoute,routeScopeForRoute,routeScopeId,formatScope,formatId,baseScope,validateFormatName,validateDefaultFormat,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,makeMultilingualTemplate,reorderLanguages,partAsset,validateBorrowRules,ruleMatches};
+function hydrate(data){
+  clips=new Map(data.clips.map(c=>[c.key,c]));templates=new Map();formats=new Map();defaultFormats=new Map();borrows=new Map();
+  for(const [k,v] of data.settings){
+    if(k==='template')templates.set(GLOBAL_SCOPE,validateTemplate(v));
+    else if(typeof k==='string'&&k.startsWith('template:'))templates.set(validScope(k.slice(9)),validateTemplate(v));
+    else if(typeof k==='string'&&k.startsWith('formatName:')){const s=validScope(k.slice(11));if(formatId(s))formats.set(s,validateFormatName(v))}
+    else if(typeof k==='string'&&k.startsWith('defaultFormat:')){const s=validScope(k.slice(14));defaultFormats.set(s,validateDefaultFormat(s,v))}
+    else if(typeof k==='string'&&k.startsWith('borrow:')){const target=validScope(k.slice(7));borrows.set(target,validateBorrowRules(v,target))}
+  }
+}
+function validateSyncSnapshot(data){
+  if(!data||!Array.isArray(data.clips)||!Array.isArray(data.settings)||data.clips.length>10000||data.settings.length>50000)throw Error('音频仓库快照格式无效');
+  const keys=new Set(),settingsKeys=new Set();
+  for(const c of data.clips){
+    const s=validScope(clipScope(c)),lang=normalizeLanguage(c.lang);
+    if(!['station','prompt'].includes(c.kind)||typeof c.label!=='string'||!clean(c.label)||c.label.length>300||typeof c.filename!=='string'||c.filename.length>300||!(c.blob instanceof Blob)||c.blob.size<=0||c.blob.size>MAX_CLIP||c.key!==key(c.kind,c.label,s,lang)||keys.has(c.key))throw Error('音频仓库片段无效');
+    keys.add(c.key);
+  }
+  if(totalSize(data.clips)>MAX_TOTAL)throw Error('音频仓库超过 100 MB');
+  for(const row of data.settings){
+    if(!Array.isArray(row)||row.length!==2)throw Error('报站设置格式无效');
+    const [k,v]=row;if(typeof k!=='string'||settingsKeys.has(k))throw Error('报站设置标识无效');
+    settingsKeys.add(k);
+    if(k==='template')validateTemplate(v);
+    else if(k.startsWith('template:')){validScope(k.slice(9));validateTemplate(v)}
+    else if(k.startsWith('formatName:')){if(!formatId(validScope(k.slice(11))))throw Error('报站格式标识无效');validateFormatName(v)}
+    else if(k.startsWith('defaultFormat:'))validateDefaultFormat(validScope(k.slice(14)),v);
+    else if(k.startsWith('borrow:'))validateBorrowRules(v,validScope(k.slice(7)));
+    else throw Error('未知报站设置，请更新程序后再恢复');
+  }
+  return data;
+}
+async function replaceSyncSnapshot(data){
+  if(uploading)throw Error('音频仍在保存，请稍后恢复');
+  validateSyncSnapshot(data);stop();
+  await write((store,prefs)=>{store.clear();prefs.clear();for(const c of data.clips)store.put(c);for(const [k,v] of data.settings)prefs.put(v,k)},false);
+  hydrate(data);ready=true;
+}
+
+return {init,refresh,select,play,stop,syncSnapshot:getAll,validateSyncSnapshot,replaceSyncSnapshot,key,scopeForRoute,routeScopeForRoute,routeScopeId,formatScope,formatId,baseScope,validateFormatName,validateDefaultFormat,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,makeMultilingualTemplate,reorderLanguages,partAsset,validateBorrowRules,ruleMatches};
 });

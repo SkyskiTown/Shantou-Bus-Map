@@ -11,8 +11,8 @@ function activeRoute(){return project.routes.find(r=>r.id===draft.id)||null}
 function fingerprint(r){return JSON.stringify(r)}
 function dirty(){const saved=activeRoute();return saved?fingerprint(saved)!==fingerprint(draft):fingerprint(C.blankRoute())!==fingerprint(draft)}
 function setStatus(value,bad=false){$('save-status').textContent=value;$('save-status').style.color=bad?'#a33d34':''}
-function persist(){
-  try{localStorage.setItem(STORAGE,JSON.stringify({...project,draft,draftRevision:DRAFT_REVISION}));setStatus(dirty()?'草稿已保存于本机':project.routes.length?'已保存于本机':'尚未录入资料');return true}
+function persist(kind='draft'){
+  try{localStorage.setItem(STORAGE,JSON.stringify({...project,draft,draftRevision:DRAFT_REVISION}));setStatus(dirty()?'草稿已保存于本机':project.routes.length?'已保存于本机':'尚未录入资料');RepoSync.changed(kind);return true}
   catch(e){setStatus('本地保存失败，请导出备份',true);return false}
 }
 function message(s,type='error'){const el=$('message');el.textContent=s;el.className='message'+(type==='success'?' success':'');el.hidden=!s}
@@ -249,7 +249,7 @@ function saveRoute(next=false){
   if(idx>=0)project.routes[idx]=cleaned;else project.routes.push(cleaned);
   draft=clone(cleaned);
   if(companySelection('sidebar-company')!==null&&companySelection('sidebar-company')!==C.companyKey(cleaned))$('sidebar-company').value='all';
-  const ok=persist();
+  const ok=persist('data');
   if(next)openNew({force:true});else renderForm();
   if(ok){message('线路 '+cleaned.number+' 已保存。'+(next?'可以继续录入下一条。':''),'success');showToast('线路 '+cleaned.number+' 已保存')}
   else message('线路仅暂存在当前页面，浏览器存储失败。请立即导出 JSON 备份。');
@@ -257,7 +257,7 @@ function saveRoute(next=false){
 }
 function deleteRoute(){
   const r=activeRoute();if(!r||!confirm('确认删除 '+r.number+' 线路 · '+C.periodLabel(r)+' 的去程、回程记录？其他时期不受影响。建议先导出备份。'))return;
-  project.routes=project.routes.filter(x=>x.id!==r.id);draft=C.blankRoute();persist();renderForm();message('已删除线路。','success');showToast('已删除线路');
+  project.routes=project.routes.filter(x=>x.id!==r.id);draft=C.blankRoute();persist('data');renderForm();message('已删除线路。','success');showToast('已删除线路');
 }
 function renderAnalysis(){
   refreshPeriodSelect('analysis-period');refreshCompanySelect('analysis-company');
@@ -587,7 +587,7 @@ function exportProject(){
 async function importProject(file){
   if(!file)return;if(file.size>25*1024*1024){showToast('文件超过 25 MB，无法导入');return}
   try{const p=C.validateProject(JSON.parse(await file.text()));if((project.routes.length||dirty())&&!confirm('导入将替换当前已保存线路和草稿，请先导出备份。是否继续？'))return;
-    project={format:C.FORMAT,version:C.VERSION,routes:p.routes};draft=p.draft||C.blankRoute();persist();renderForm();setView('entry');message('已导入 '+project.routes.length+' 条线路。','success');showToast('导入成功');
+    project={format:C.FORMAT,version:C.VERSION,routes:p.routes};draft=p.draft||C.blankRoute();persist('data');renderForm();setView('entry');message('已导入 '+project.routes.length+' 条线路。','success');showToast('导入成功');
   }catch(e){setView('entry');message('导入失败：'+e.message)}finally{$('file').value=''}
 }
 function init(){
@@ -670,7 +670,20 @@ function init(){
   $('diagram-fit').onclick=fitDiagram;bindDiagramGestures();
   $('save-route').onclick=$('save-bottom').onclick=()=>saveRoute();$('save-new').onclick=()=>saveRoute(true);
   $('delete-route').onclick=deleteRoute;$('discard-draft').onclick=()=>{if(dirty()&&!confirm('清空当前草稿？已保存的线路不受影响。'))return;openNew({force:true})};
-  Announce.init({routes:()=>project.routes,draft:()=>draft,routeText,companyRouteOptions,toast:showToast});
+  Announce.init({routes:()=>project.routes,draft:()=>draft,routeText,companyRouteOptions,toast:showToast,saved:()=>RepoSync.changed('data')});
+  RepoSync.init({
+    routes:includeDraft=>C.validateProject({...clone(project),...(includeDraft?{draft:clone(draft)}:{})}),
+    audio:Announce.syncSnapshot,
+    restore:async data=>{
+      const p=C.validateProject(data.routes);Announce.validateSyncSnapshot(data.audio);
+      const old=localStorage.getItem(STORAGE),nextProject={format:C.FORMAT,version:C.VERSION,routes:p.routes},nextDraft=p.draft||C.blankRoute();
+      // Route storage is written first; on audio transaction failure restore the old value.
+      localStorage.setItem(STORAGE,JSON.stringify({...nextProject,draft:nextDraft,draftRevision:DRAFT_REVISION}));
+      try{await Announce.replaceSyncSnapshot(data.audio)}
+      catch(e){if(old===null)localStorage.removeItem(STORAGE);else localStorage.setItem(STORAGE,old);throw e}
+      project=nextProject;draft=nextDraft;renderForm();setView('entry');Announce.refresh();setStatus('已恢复 GitHub 资料');showToast('已从 GitHub 恢复线路与报站资料');
+    }
+  });
   $('export').onclick=exportProject;$('import').onclick=()=>$('file').click();$('file').addEventListener('change',e=>importProject(e.target.files?.[0]));
 }
 init();

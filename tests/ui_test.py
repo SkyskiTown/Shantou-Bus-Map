@@ -1,6 +1,9 @@
 """Real browser acceptance test for the route-only editor."""
 import json
 import base64
+import hashlib
+import re
+from urllib.parse import urlsplit
 import io
 import math
 import struct
@@ -1086,5 +1089,127 @@ with sync_playwright() as p:
     multi.set_viewport_size({"width":390,"height":844})
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     multi.screenshot(path="/tmp/shantou-route-multilingual-test.png",full_page=True)
+    # Browser-facing GitHub synchronization with a fake REST service. Requests
+    # are intercepted; this test never uploads fixture or personal data to GitHub.
+    git={"head":"a"*40,"commits":{"a"*40:{"tree":{"sha":"b"*40}}},"trees":{"b"*40:{}},"blobs":{},"patches":[]}
+    prefix="/repos/SkyskiTown/Shantou-Bus-Map"
+    def fake_id(value):
+        return hashlib.sha1(json.dumps(value,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    def github_mock(route):
+        req=route.request
+        headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,content-type,accept","Access-Control-Allow-Methods":"GET,POST,PATCH,OPTIONS"}
+        if req.method=="OPTIONS":
+            route.fulfill(status=204,headers=headers,body="");return
+        path=urlsplit(req.url).path.removeprefix(prefix)
+        data=req.post_data_json if req.method in ("POST","PATCH") else None
+        status=200
+        if path=="/git/ref/heads/bus-data": out={"object":{"sha":git["head"]}}
+        elif path.startswith("/git/commits/"): out=git["commits"][path.split("/")[-1]]
+        elif path.startswith("/git/trees/"):
+            tree=git["trees"][path.split("/")[-1]]
+            out={"truncated":False,"tree":[{"path":p,"type":"blob","sha":v} for p,v in tree.items()]}
+        elif path=="/git/blobs" and req.method=="POST":
+            raw=base64.b64decode(data["content"]);h=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+            git["blobs"][h]=raw;out={"sha":h};status=201
+        elif path.startswith("/git/blobs/"):
+            raw=git["blobs"][path.split("/")[-1]];out={"encoding":"base64","content":base64.b64encode(raw).decode(),"size":len(raw)}
+        elif path=="/git/trees" and req.method=="POST":
+            tree=dict(git["trees"][data["base_tree"]])
+            for f in data["tree"]:
+                if f["sha"] is None: tree.pop(f["path"],None)
+                else: tree[f["path"]]=f["sha"]
+            h=fake_id(tree);git["trees"][h]=tree;out={"sha":h};status=201
+        elif path=="/git/commits" and req.method=="POST":
+            h=fake_id(data);git["commits"][h]={"tree":{"sha":data["tree"]},"parents":data["parents"]};out={"sha":h};status=201
+        elif path=="/git/refs/heads/bus-data" and req.method=="PATCH":
+            assert data["force"] is False
+            assert git["commits"][data["sha"]]["parents"]==[git["head"]]
+            git["head"]=data["sha"];git["patches"].append(data);out={"object":{"sha":git["head"]}}
+        else:
+            status=404;out={"message":"unexpected mock request "+path}
+        route.fulfill(status=status,headers=headers,content_type="application/json",body=json.dumps(out))
+    sync_context=browser.new_context(viewport={"width":1366,"height":950})
+    sync_context.route("https://api.github.com/**",github_mock)
+    sync=sync_context.new_page()
+    sync.goto("http://127.0.0.1:8765/")
+    sync.fill("#number","同步测试1")
+    sync.fill("#start","甲站")
+    sync.fill("#end","乙站")
+    sync.fill("#company","测试公司")
+    sync.fill("#period-label","测试时期")
+    sync.locator("#outbound-rows .station-row").first.locator('[data-field=station]').fill("甲站")
+    sync.locator("#outbound-rows .station-row").first.locator('[data-field=road]').fill("甲路")
+    sync.click("#save-route")
+    sync.click("#repo-sync-open")
+    sync.fill("#repo-token","fake-test-only-not-a-real-token")
+    sync.check("#repo-public")
+    sync.uncheck("#repo-drafts")
+    sync.click("#repo-connect")
+    expect(sync.locator("#repo-status")).to_have_text(re.compile("GitHub 已同步"),timeout=15000)
+    assert git["patches"]
+    def remote_tree():
+        return git["trees"][git["commits"][git["head"]]["tree"]["sha"]]
+    def remote_json(path):
+        return json.loads(git["blobs"][remote_tree()[path]])
+    assert remote_json("data/routes.json")["routes"][0]["number"]=="同步测试1"
+    assert "draft" not in remote_json("data/routes.json")
+    assert not sync.evaluate("JSON.stringify(localStorage).includes('fake-test-only-not-a-real-token')")
+    assert sync.locator("#repo-token").input_value()==""
+    sync.click("#repo-close")
+    sync.fill("#number","同步测试2")
+    sync.click("#save-route")
+    sync.click("#repo-sync-open")
+    expect(sync.locator("#repo-status")).to_have_text(re.compile("GitHub 已同步"),timeout=15000)
+    assert remote_json("data/routes.json")["routes"][0]["number"]=="同步测试2"
+    sync.click("#repo-close")
+    sync.click("#tab-announcement")
+    expect(sync.locator("#announce-play")).to_be_enabled()
+    sync.fill("#audio-label","甲站")
+    sync.select_option("#audio-language","zh")
+    sync.locator("#audio-file").set_input_files({"name":"test.wav","mimeType":"audio/wav","buffer":fixture})
+    sync.click("#audio-upload")
+    expect(sync.locator("#announce-message")).to_have_text("音频片段已保存在本机：甲站",timeout=10000)
+    sync.click("#repo-sync-open")
+    expect(sync.locator("#repo-status")).to_have_text(re.compile("GitHub 已同步"),timeout=15000)
+    audio_data=remote_json("data/announcement.json")
+    assert len(audio_data["clips"])==1 and audio_data["clips"][0]["label"]=="甲站"
+    assert git["blobs"][remote_tree()[audio_data["clips"][0]["path"]]]==fixture
+    sync.click("#repo-close")
+    sync.click("#announce-order-teo")
+    expect(sync.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    sync.click("#repo-sync-open")
+    expect(sync.locator("#repo-status")).to_have_text(re.compile("GitHub 已同步"),timeout=15000)
+    assert any(v[0].startswith("template:") and v[1][0]["lang"]=="teo" for v in remote_json("data/announcement.json")["settings"])
+    # A different device commits while this page is open. No overwrite occurs.
+    external=fake_id({"external":git["head"]});git["commits"][external]=dict(git["commits"][git["head"]]);git["head"]=external
+    sync.click("#repo-close")
+    sync.click("#tab-entry")
+    sync.fill("#number","冲突时本机仍保留")
+    sync.click("#save-route")
+    sync.click("#repo-sync-open")
+    expect(sync.locator("#repo-status")).to_have_text(re.compile("仓库已出现新版本"),timeout=15000)
+    assert git["head"]==external
+    assert remote_json("data/routes.json")["routes"][0]["number"]=="同步测试2"
+    assert sync.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0].number")=="冲突时本机仍保留"
+    pull_context=browser.new_context(viewport={"width":1366,"height":950})
+    pull_context.route("https://api.github.com/**",github_mock)
+    restored=pull_context.new_page()
+    restored.goto("http://127.0.0.1:8765/")
+    restored.click("#repo-sync-open")
+    restored.once("dialog",lambda d:d.accept())
+    restored.click("#repo-pull")
+    expect(restored.locator("#repo-status")).to_have_text(re.compile("已从 GitHub 恢复"),timeout=15000)
+    restored.click("#repo-close")
+    assert restored.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0].number")=="同步测试2"
+    saved_id=restored.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0].id")
+    restored.click("#tab-announcement")
+    restored.select_option("#announce-route","saved:"+saved_id)
+    expect(restored.locator("#audio-list .audio-asset")).to_have_count(1)
+    assert "test.wav" in restored.locator("#audio-list").inner_text()
+    assert restored.locator("#announce-template [data-template-language]").first.input_value()=="teo"
+    restored.set_viewport_size({"width":390,"height":844})
+    restored.click("#repo-sync-open")
+    assert restored.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    restored.screenshot(path="/tmp/shantou-route-github-sync-test.png",full_page=True)
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, atomic mocked GitHub save and recovery, mobile layout")
