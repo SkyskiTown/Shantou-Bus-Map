@@ -703,6 +703,9 @@ with sync_playwright() as p:
         history.click("#audio-upload")
         expect(history.locator("#announce-message")).to_have_text("音频片段已保存在本机："+label,timeout=10000)
         expect(history.locator("#audio-upload")).to_be_enabled()
+    old_scope=json.dumps(["甲公司","2018年版"],ensure_ascii=False,separators=(",",":"))
+    new_scope=json.dumps(["乙公司","改道后"],ensure_ascii=False,separators=(",",":"))
+    history.select_option("#announce-profile","profile:"+new_scope)
     assert "乙公司 · 改道后" in history.locator("#announce-profile-label").inner_text()
     assert "乙公司 · 改道后" in history.locator("#audio-profile-label").inner_text()
     expect(history.locator("#announce-play")).to_be_enabled()
@@ -732,6 +735,7 @@ with sync_playwright() as p:
     history.reload()
     history.click("#tab-announcement")
     history.select_option("#announce-route","saved:"+versions[0]["id"])
+    history.select_option("#announce-profile","profile:"+old_scope)
     expect(history.locator("#announce-play")).to_be_enabled()
     assert "甲公司 · 2018年版" in history.locator("#announce-profile-label").inner_text()
     expect(history.locator("#audio-list .audio-asset")).to_have_count(0)
@@ -743,6 +747,7 @@ with sync_playwright() as p:
     history.click("#announce-play")
     expect(history.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
     history.select_option("#announce-route","saved:"+versions[1]["id"])
+    history.select_option("#announce-profile","profile:"+new_scope)
     expect(history.locator("#audio-list .audio-asset")).to_have_count(4)
     assert "旧版提示.wav" not in history.locator("#audio-list").inner_text()
     assert history.locator("#announce-preview .audio-piece").all_text_contents()==["新站","通用提示"]
@@ -758,13 +763,13 @@ with sync_playwright() as p:
     history.select_option("#announce-profile","profile:")
     expect(history.locator("#audio-list .audio-asset")).to_have_count(1)
     assert "旧通用.wav" in history.locator("#audio-list").inner_text()
-    history.select_option("#announce-profile","auto")
+    history.select_option("#announce-profile","profile:"+new_scope)
     expect(history.locator("#audio-list .audio-asset")).to_have_count(4)
     # A backup captures every company/period even when only one is visible.
     with history.expect_download() as announcement_download:
         history.click("#audio-export")
     audio_backup=json.load(open(announcement_download.value.path(),encoding="utf-8"))
-    assert audio_backup["format"]=="shantou-bus-audio-library" and audio_backup["version"]==2
+    assert audio_backup["format"]=="shantou-bus-audio-library" and audio_backup["version"]==3
     assert len(audio_backup["clips"])==7
     profiles={v["scope"]:v["template"] for v in audio_backup["profiles"]}
     old_scope=json.dumps(["甲公司","2018年版"],ensure_ascii=False,separators=(",",":"))
@@ -775,16 +780,20 @@ with sync_playwright() as p:
     history.reload()
     history.click("#tab-announcement")
     history.select_option("#announce-route","saved:"+versions[0]["id"])
+    history.select_option("#announce-profile","profile:"+old_scope)
     expect(history.locator("#audio-list .audio-asset")).to_have_count(2)
     assert "旧版提示.wav" in history.locator("#audio-list").inner_text()
     assert history.locator("#announce-preview .audio-piece").all_text_contents()==["通用提示","旧站"]
     history.select_option("#announce-route","saved:"+versions[1]["id"])
+    history.select_option("#announce-profile","profile:"+new_scope)
     expect(history.locator("#audio-list .audio-asset")).to_have_count(4)
-    # Restoring the V2 backup preserves the three independent scopes and orders.
+    # Restoring a genuine V2 backup (no language fields) preserves legacy scopes.
+    legacy_v2={**audio_backup,"version":2,"clips":[{k:v for k,v in c.items() if k!="lang"} for c in audio_backup["clips"]]}
     history.once("dialog",lambda d:d.accept())
-    history.locator("#audio-backup-file").set_input_files({"name":"scoped.json","mimeType":"application/json","buffer":json.dumps(audio_backup,ensure_ascii=False).encode()})
+    history.locator("#audio-backup-file").set_input_files({"name":"scoped.json","mimeType":"application/json","buffer":json.dumps(legacy_v2,ensure_ascii=False).encode()})
     expect(history.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
     history.select_option("#announce-route","saved:"+versions[0]["id"])
+    history.select_option("#announce-profile","profile:"+old_scope)
     expect(history.locator("#audio-list .audio-asset")).to_have_count(2)
     assert history.locator("#announce-preview .audio-piece").all_text_contents()==["通用提示","旧站"]
     history.set_viewport_size({"width":390,"height":844})
@@ -836,5 +845,98 @@ with sync_playwright() as p:
     history.reload()
     assert history.locator("#history-version-list .history-version").count()==3
     assert history.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    # Same operator and era, same names, different route-specific multilingual orders.
+    multi=browser.new_context(viewport={"width":1366,"height":950},accept_downloads=True).new_page()
+    multi.goto("http://127.0.0.1:8765/")
+    def make_route(number,period):
+        multi.click("#new-route")
+        multi.fill("#number",number)
+        multi.fill("#start","同名站")
+        multi.fill("#end","终点")
+        multi.fill("#company","测试公司")
+        multi.fill("#period-label",period)
+        rows=multi.locator("#outbound-rows .station-row")
+        rows.nth(0).locator('[data-field=station]').fill("同名站")
+        rows.nth(0).locator('[data-field=road]').fill("甲路")
+        multi.click("#save-route")
+    make_route("1","2020年版")
+    make_route("2","2020年版")
+    make_route("3","2024年版")
+    routes=multi.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    scopes=[json.dumps(["route",r["id"],"v3"],ensure_ascii=False,separators=(",",":")) for r in routes]
+    shared=json.dumps(["测试公司","2020年版"],ensure_ascii=False,separators=(",",":"))
+    multi.click("#tab-announcement")
+    def select_route(i):
+        multi.select_option("#announce-route","saved:"+routes[i]["id"])
+        assert "线路专属" in multi.locator("#announce-profile-label").inner_text()
+        assert multi.locator("#announce-profile").input_value()=="auto"
+        expect(multi.locator("#announce-play")).to_be_enabled()
+    def upload(lang,kind,label,filename):
+        multi.select_option("#audio-language",lang)
+        multi.select_option("#audio-kind",kind)
+        multi.fill("#audio-label",label)
+        multi.locator("#audio-file").set_input_files({"name":filename,"mimeType":"audio/wav","buffer":fixture})
+        multi.click("#audio-upload")
+        expect(multi.locator("#announce-message")).to_have_text("音频片段已保存在本机："+label,timeout=10000)
+        expect(multi.locator("#audio-upload")).to_be_enabled()
+    def order():
+        return multi.locator("#announce-template [data-template-language]").evaluate_all("(nodes)=>nodes.map(n=>n.value)")
+    select_route(0)
+    assert order()==["zh","zh","teo","teo","en","en"]
+    multi.select_option("#audio-scope",shared)
+    for lang in ["zh","teo","en"]:
+        upload(lang,"station","同名站",lang+"共用站名.wav")
+    multi.select_option("#audio-scope",scopes[0])
+    for lang in ["zh","teo","en"]:
+        upload(lang,"prompt","线路一提示",lang+"线路一.wav")
+    assert "缺音频" not in multi.locator("#announce-preview").inner_text()
+    assert multi.locator("#announce-preview .audio-piece").all_text_contents()==["普通话 · 同名站","普通话 · 线路一提示","潮汕话 · 同名站","潮汕话 · 线路一提示","英语 · 同名站","英语 · 线路一提示"]
+    upload("teo","station","同名站","潮汕话线路一专属.wav")
+    assert multi.locator("#announce-preview .audio-piece").nth(2).get_attribute("title") is None
+    multi.click("#announce-play")
+    expect(multi.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    select_route(1)
+    assert order()==["zh","zh","teo","teo","en","en"]
+    assert "线路一提示" not in multi.locator("#announce-preview").inner_text()
+    for lang in ["zh","teo","en"]:
+        upload(lang,"prompt","线路二提示",lang+"线路二.wav")
+    multi.click("#announce-order-teo")
+    expect(multi.locator("#announce-preview .audio-piece").first).to_have_text("潮汕话 · 同名站")
+    assert order()==["teo","teo","zh","zh","en","en"]
+    assert multi.locator("#announce-preview .audio-piece").first.get_attribute("title")=="公司时期共用音频"
+    assert "缺音频" not in multi.locator("#announce-preview").inner_text()
+    multi.click("#announce-play")
+    expect(multi.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    select_route(2)
+    assert "缺音频" in multi.locator("#announce-preview").inner_text()
+    assert order()==["zh","zh","teo","teo","en","en"]
+    select_route(0)
+    assert order()==["zh","zh","teo","teo","en","en"]
+    assert multi.locator("#announce-preview .audio-piece").nth(2).get_attribute("title") is None
+    assert "线路二提示" not in multi.locator("#announce-preview").inner_text()
+    multi.reload()
+    multi.click("#tab-announcement")
+    select_route(1)
+    expect(multi.locator("#announce-preview .audio-piece").first).to_have_text("潮汕话 · 同名站")
+    assert "缺音频" not in multi.locator("#announce-preview").inner_text()
+    multi.select_option("#audio-filter-language","en")
+    expect(multi.locator("#audio-list .audio-asset")).to_have_count(1)
+    multi.select_option("#audio-filter-language","all")
+    with multi.expect_download() as dl:
+        multi.click("#audio-export")
+    multi_backup=json.load(open(dl.value.path(),encoding="utf-8"))
+    assert multi_backup["version"]==3 and len(multi_backup["clips"])==10
+    assert {c["lang"] for c in multi_backup["clips"]}=={"zh","teo","en"}
+    profiles={p["scope"]:p["template"] for p in multi_backup["profiles"]}
+    assert [p["lang"] for p in profiles[scopes[0]]]==["zh","zh","teo","teo","en","en"]
+    assert [p["lang"] for p in profiles[scopes[1]]]==["teo","teo","zh","zh","en","en"]
+    # Import V3 and verify the language tags and route order survive.
+    multi.once("dialog",lambda d:d.accept())
+    multi.locator("#audio-backup-file").set_input_files({"name":"multilingual.json","mimeType":"application/json","buffer":json.dumps(multi_backup,ensure_ascii=False).encode()})
+    expect(multi.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
+    assert order()==["teo","teo","zh","zh","en","en"]
+    multi.set_viewport_size({"width":390,"height":844})
+    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    multi.screenshot(path="/tmp/shantou-route-multilingual-test.png",full_page=True)
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy and V2 audio backup, mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3 audio backup, multilingual route-specific templates, mobile layout")

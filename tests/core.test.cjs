@@ -392,3 +392,29 @@ test('announcement scopes isolate operator and era independently and preserve le
   assert.deepEqual(fragments.map(f=>f.key),[A.key('station','同名',a),A.key('prompt','同名',a)]);
   assert.notEqual(fragments[0].key,A.resolveTemplate(order,'同名',b)[0].key);
 });
+
+test('multilingual route identities, distinct language recordings and exact shared reuse',()=>{
+  const A=require('../announcement.js');
+  const base={company:'甲公司',period:'2020年版',id:'r1',number:'1'};
+  const other={...base,id:'r2',number:'2'};
+  const s=A.routeScopeForRoute(base),t=A.routeScopeForRoute(other),shared=A.scopeForRoute(base);
+  assert.notEqual(s,t);
+  assert.equal(A.validScope(s),s);
+  assert.equal(A.routeScopeForRoute({...base,number:'11',period:'新版'}),s);
+  assert.equal(A.routeScopeForRoute({...base,id:''}),shared);
+  assert.notEqual(A.routeScopeForRoute(other),A.scopeForRoute(other));
+  const order=A.makeMultilingualTemplate();
+  assert.deepEqual(order.map(p=>p.lang),['zh','zh','teo','teo','en','en']);
+  assert.deepEqual(A.reorderLanguages(order,['teo','zh','en']).map(p=>p.lang),['teo','teo','zh','zh','en','en']);
+  assert.throws(()=>A.validateTemplate([{kind:'station',lang:'unknown'}]),/语种/);
+  const parts=A.resolveTemplate(order,'同名站',s);
+  assert.equal(new Set(parts.map(p=>p.key)).size,6);
+  assert.equal(new Set(['zh','teo','en',''].map(l=>A.key('station','同名站',s,l))).size,4);
+  const legacy={key:A.key('station','同名站',shared)},common={key:A.key('station','同名站',shared,'zh')},own={key:parts[0].key};
+  const assets=new Map([[legacy.key,legacy],[common.key,common]]);
+  assert.equal(A.partAsset(parts[0],s,shared,assets),common);
+  assert.equal(A.partAsset(parts[2],s,shared,assets),undefined);
+  assert.equal(A.partAsset(parts[0],s,A.scopeForRoute({...base,period:'2024年版'}),assets),undefined);
+  assets.set(own.key,own);assert.equal(A.partAsset(parts[0],s,shared,assets),own);
+  assert.equal(A.partAsset(A.resolveTemplate(order,'同名站',t)[0],t,shared,assets),common);
+});
