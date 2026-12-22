@@ -1,9 +1,192 @@
 {
   "format": "shantou-bus-route-records",
   "version": 1,
-  "routes": [],
+  "routes": [
+    {
+      "id": "07c6e8f2-f665-49c8-ad88-50a995714fe1",
+      "number": "1",
+      "start": "洋滨",
+      "end": "至平西堤路口",
+      "outbound": {
+        "heading": "",
+        "stops": [
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "嵩山汕樟路口",
+            "road": "嵩山北路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "汕樟北路",
+                "movement": "直行"
+              }
+            ]
+          },
+          {
+            "station": "下蓬中学",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "粤康颐养中心",
+            "road": "东厦北路",
+            "movement": "右转"
+          },
+          {
+            "station": "如龙工业园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": "右转"
+          },
+          {
+            "station": "金禧中学东",
+            "road": "金新北路",
+            "movement": "左转"
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "金禧花园东",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "右转"
+          },
+          {
+            "station": "桃园西",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "桃园",
+            "road": "金凤东路",
+            "movement": "左转"
+          },
+          {
+            "station": "海棠园",
+            "road": "金环南路",
+            "movement": "右转"
+          },
+          {
+            "station": "龙湖宾馆西",
+            "road": "金环南路",
+            "movement": "直行"
+          },
+          {
+            "station": "华润大厦",
+            "road": "金环南路",
+            "movement": "直行"
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": "右转"
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "长平东厦路口",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "市第四中学",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "市中心医院",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "东征军纪念馆",
+            "road": "外马路",
+            "movement": "右转"
+          },
+          {
+            "station": "外马新兴路口",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "外马邮电局",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "外马第三小学",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头开埠文化馆",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "至平西堤路口",
+            "road": "至平路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "左转"
+              }
+            ]
+          }
+        ]
+      },
+      "inbound": {
+        "heading": "",
+        "stops": []
+      },
+      "period": "2026",
+      "company": "公交总"
+    }
+  ],
   "draft": {
-    "id": "",
+    "id": "07c6e8f2-f665-49c8-ad88-50a995714fe1",
     "number": "1",
     "start": "洋滨",
     "end": "至平西堤路口",
@@ -179,18 +362,7 @@
     },
     "inbound": {
       "heading": "",
-      "stops": [
-        {
-          "station": "",
-          "road": "",
-          "movement": ""
-        },
-        {
-          "station": "",
-          "road": "",
-          "movement": ""
-        }
-      ]
+      "stops": []
     },
     "period": "2026",
     "company": "公交总"
