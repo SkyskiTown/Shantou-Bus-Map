@@ -418,3 +418,30 @@ test('multilingual route identities, distinct language recordings and exact shar
   assets.set(own.key,own);assert.equal(A.partAsset(parts[0],s,shared,assets),own);
   assert.equal(A.partAsset(A.resolveTemplate(order,'同名站',t)[0],t,shared,assets),common);
 });
+
+test('cross-operator borrowing is explicit, filtered, ordered and direct without altering originals',()=>{
+  const A=require('../announcement.js');
+  const target=A.routeScopeForRoute({id:'borrower',company:'乙公交',period:'2024'});
+  const shared=A.scopeForRoute({company:'乙公交',period:'2024'});
+  const first=A.scopeForRoute({company:'甲公交',period:'2020'});
+  const second=A.routeScopeForRoute({id:'source2',company:'丙公交',period:'2017'});
+  const parts=A.resolveTemplate(A.makeMultilingualTemplate(),'同站',target);
+  const asset=(kind,label,s,lang)=>({key:A.key(kind,label,s,lang),scope:s});
+  const a=asset('station','同站',first,'zh'),b=asset('station','同站',second,'zh');
+  const t=asset('station','同站',first,'teo'),p=asset('prompt','提示语',first,'zh');
+  const old=asset('station','同站',first,''),local=asset('station','同站',target,'zh'),common=asset('station','同站',shared,'zh');
+  const m=new Map([a,b,t,p,old].map(x=>[x.key,x]));
+  const rules=A.validateBorrowRules([{source:first,kind:'station',lang:'zh'},{source:second,kind:'all',lang:'all'}],target);
+  assert.equal(A.partAsset(parts[0],target,shared,m),undefined);
+  assert.equal(A.partAsset(parts[0],target,shared,m,rules),a);
+  assert.equal(A.partAsset(parts[0],target,shared,m,[...rules].reverse()),b);
+  assert.equal(A.partAsset(parts[1],target,shared,m,rules),undefined);
+  assert.equal(A.partAsset(parts[2],target,shared,m,rules),undefined);
+  assert.equal(A.partAsset(parts[0],target,shared,new Map([[old.key,old]]),rules),undefined);
+  m.set(common.key,common);assert.equal(A.partAsset(parts[0],target,shared,m,rules),common);
+  m.set(local.key,local);assert.equal(A.partAsset(parts[0],target,shared,m,rules),local);
+  assert.throws(()=>A.validateBorrowRules([{source:target,kind:'all',lang:'all'}],target),/无效/);
+  assert.throws(()=>A.validateBorrowRules([rules[0],rules[0]],target),/已添加/);
+  assert.throws(()=>A.validateBorrowRules([{source:first,kind:'all',lang:'unknown'}],target),/无效/);
+  assert.equal(A.partAsset(parts[0],target,shared,new Map([[b.key,b]]),[rules[0]]),undefined);
+});

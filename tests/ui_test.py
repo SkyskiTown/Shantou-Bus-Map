@@ -769,7 +769,7 @@ with sync_playwright() as p:
     with history.expect_download() as announcement_download:
         history.click("#audio-export")
     audio_backup=json.load(open(announcement_download.value.path(),encoding="utf-8"))
-    assert audio_backup["format"]=="shantou-bus-audio-library" and audio_backup["version"]==3
+    assert audio_backup["format"]=="shantou-bus-audio-library" and audio_backup["version"]==4
     assert len(audio_backup["clips"])==7
     profiles={v["scope"]:v["template"] for v in audio_backup["profiles"]}
     old_scope=json.dumps(["甲公司","2018年版"],ensure_ascii=False,separators=(",",":"))
@@ -848,12 +848,12 @@ with sync_playwright() as p:
     # Same operator and era, same names, different route-specific multilingual orders.
     multi=browser.new_context(viewport={"width":1366,"height":950},accept_downloads=True).new_page()
     multi.goto("http://127.0.0.1:8765/")
-    def make_route(number,period):
+    def make_route(number,period,company="测试公司"):
         multi.click("#new-route")
         multi.fill("#number",number)
         multi.fill("#start","同名站")
         multi.fill("#end","终点")
-        multi.fill("#company","测试公司")
+        multi.fill("#company",company)
         multi.fill("#period-label",period)
         rows=multi.locator("#outbound-rows .station-row")
         rows.nth(0).locator('[data-field=station]').fill("同名站")
@@ -861,7 +861,8 @@ with sync_playwright() as p:
         multi.click("#save-route")
     make_route("1","2020年版")
     make_route("2","2020年版")
-    make_route("3","2024年版")
+    make_route("3","2024年版","借用公司")
+    make_route("4","2024年版","借用公司")
     routes=multi.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
     scopes=[json.dumps(["route",r["id"],"v3"],ensure_ascii=False,separators=(",",":")) for r in routes]
     shared=json.dumps(["测试公司","2020年版"],ensure_ascii=False,separators=(",",":"))
@@ -925,18 +926,85 @@ with sync_playwright() as p:
     with multi.expect_download() as dl:
         multi.click("#audio-export")
     multi_backup=json.load(open(dl.value.path(),encoding="utf-8"))
-    assert multi_backup["version"]==3 and len(multi_backup["clips"])==10
+    assert multi_backup["version"]==4 and len(multi_backup["clips"])==10
     assert {c["lang"] for c in multi_backup["clips"]}=={"zh","teo","en"}
     profiles={p["scope"]:p["template"] for p in multi_backup["profiles"]}
     assert [p["lang"] for p in profiles[scopes[0]]]==["zh","zh","teo","teo","en","en"]
     assert [p["lang"] for p in profiles[scopes[1]]]==["teo","teo","zh","zh","en","en"]
-    # Import V3 and verify the language tags and route order survive.
+    # Import genuine V3 and verify the language tags and route order survive.
+    old_v3={k:v for k,v in multi_backup.items() if k!="fallbackRules"}
+    old_v3["version"]=3
     multi.once("dialog",lambda d:d.accept())
-    multi.locator("#audio-backup-file").set_input_files({"name":"multilingual.json","mimeType":"application/json","buffer":json.dumps(multi_backup,ensure_ascii=False).encode()})
+    multi.locator("#audio-backup-file").set_input_files({"name":"multilingual.json","mimeType":"application/json","buffer":json.dumps(old_v3,ensure_ascii=False).encode()})
     expect(multi.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
     assert order()==["teo","teo","zh","zh","en","en"]
+    # Cross-operator, cross-era borrowing is opt-in, filtered and ordered.
+    select_route(2)
+    assert "缺音频" in multi.locator("#announce-preview").inner_text()
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(0)
+    borrower_shared=json.dumps(["借用公司","2024年版"],ensure_ascii=False,separators=(",",":"))
+    def add_borrow(source,kind,lang):
+        multi.select_option("#borrow-source","source:"+source)
+        multi.select_option("#borrow-kind",kind)
+        multi.select_option("#borrow-language",lang)
+        multi.click("#borrow-add")
+        expect(multi.locator("#announce-message")).to_have_text("备用音频来源已保存",timeout=10000)
+    multi.select_option("#borrow-target","company")
+    add_borrow(shared,"station","zh")
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(1)
+    assert multi.locator("#announce-preview .audio-piece").first.get_attribute("title")=="借用音频 · 测试公司 · 2020年版"
+    select_route(3)
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(1)
+    assert "继承的公司时期备用来源" in multi.locator("#borrow-inherited").inner_text()
+    assert "缺音频" in multi.locator("#announce-preview").inner_text()
+    select_route(2)
+    assert multi.locator("#borrow-target").input_value()=="profile"
+    add_borrow(shared,"station","all")
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(3)
+    add_borrow(scopes[0],"all","all")
+    # Borrowed prompt labels are available while keeping the borrower's own language order.
+    for i in [1,3,5]:
+        multi.locator("#announce-template .template-row").nth(i).locator("[data-template-prompt]").select_option("线路一提示")
+        expect(multi.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(6)
+    assert "缺音频" not in multi.locator("#announce-preview").inner_text()
+    assert multi.locator("#announce-preview .audio-piece").nth(2).get_attribute("title")=="借用音频 · 测试公司 · 2020年版"
+    multi.locator("#borrow-list [data-borrow-action=up]").nth(1).click()
+    expect(multi.locator("#announce-message")).to_have_text("备用音频来源已保存")
+    assert "线路专属" in multi.locator("#announce-preview .audio-piece").nth(2).get_attribute("title")
+    multi.click("#announce-play")
+    expect(multi.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    upload("zh","station","同名站","借用公司自己的普通话.wav")
+    assert multi.locator("#announce-preview .audio-piece").first.get_attribute("title") is None
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(5)
+    # Backup V4 stores both company-wide and per-route ordered rules.
+    with multi.expect_download() as borrowed_download:
+        multi.click("#audio-export")
+    borrow_backup=json.load(open(borrowed_download.value.path(),encoding="utf-8"))
+    assert borrow_backup["version"]==4
+    rules={v["scope"]:v["rules"] for v in borrow_backup["fallbackRules"]}
+    assert rules[borrower_shared]==[{"source":shared,"kind":"station","lang":"zh"}]
+    assert [r["source"] for r in rules[scopes[2]]]==[scopes[0],shared]
+    # Removing an explicit rule immediately exposes missing data; restoring reverses that.
+    multi.locator("#borrow-list [data-borrow-action=delete]").first.click()
+    expect(multi.locator("#announce-message")).to_have_text("备用音频来源已保存")
+    assert "缺音频" in multi.locator("#announce-preview").inner_text()
+    multi.once("dialog",lambda d:d.accept())
+    multi.locator("#audio-backup-file").set_input_files({"name":"borrowed.json","mimeType":"application/json","buffer":json.dumps(borrow_backup,ensure_ascii=False).encode()})
+    expect(multi.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(5)
+    multi.reload()
+    multi.click("#tab-announcement")
+    select_route(2)
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(5)
+    assert "线路专属" in multi.locator("#announce-preview .audio-piece").nth(2).get_attribute("title")
+    select_route(3)
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(1)
+    select_route(0)
+    expect(multi.locator("#announce-preview .borrowed")).to_have_count(0)
+    select_route(2)
     multi.set_viewport_size({"width":390,"height":844})
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     multi.screenshot(path="/tmp/shantou-route-multilingual-test.png",full_page=True)
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3 audio backup, multilingual route-specific templates, mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, mobile layout")

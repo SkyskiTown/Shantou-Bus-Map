@@ -51,14 +51,38 @@ function reorderLanguages(template,order){
   const t=validateTemplate(template),langs=[...order,...LANGUAGE_ORDER.filter(l=>!order.includes(l)),''];
   return langs.flatMap(lang=>t.filter(p=>(p.lang||'')===lang));
 }
-function partAsset(part,scope,shared,assets){
+const BORROW_KINDS={all:'站名及提示语',station:'仅站名',prompt:'仅提示语'};
+function validateBorrowRules(value,target){
+  if(!Array.isArray(value)||value.length>30)throw Error('备用来源最多 30 条');
+  const seen=new Set();
+  return value.map(r=>{
+    const source=validScope(r?.source),kind=r?.kind,lang=r?.lang;
+    if(source===target||!Object.hasOwn(BORROW_KINDS,kind)||!['all',...LANGUAGE_ORDER].includes(lang))throw Error('备用音频来源规则无效');
+    const rule={source,kind,lang},id=JSON.stringify(rule);
+    if(seen.has(id))throw Error('该备用来源规则已添加');
+    seen.add(id);return rule;
+  });
+}
+function ruleMatches(rule,part){
+  return !!part.lang&&(rule.kind==='all'||rule.kind===part.kind)&&(rule.lang==='all'||rule.lang===part.lang);
+}
+function partAsset(part,scope,shared,assets,rules=[]){
   const local=assets.get(part.key);
   if(local)return local;
-  // Reuse only positively language-tagged clips from the same company + era.
-  // Never infer a language or pull material from an unrelated operator or era.
-  if(routeScopeId(scope)&&shared&&part.lang)return assets.get(key(part.kind,part.label,shared,part.lang));
+  // Direct, explicitly authorized lookup only; no transitive borrowing or guessed language.
+  if(!part.lang)return undefined;
+  if(routeScopeId(scope)&&shared){
+    const common=assets.get(key(part.kind,part.label,shared,part.lang));
+    if(common)return common;
+  }
+  for(const rule of rules){
+    if(rule.source===scope||!ruleMatches(rule,part))continue;
+    const other=assets.get(key(part.kind,part.label,rule.source,part.lang));
+    if(other)return other;
+  }
   return undefined;
 }
+const borrowStorageKey=scope=>'borrow:'+scope;
 const templateStorageKey=scope=>scope?'template:'+scope:'template';
 const clipScope=c=>c.scope||GLOBAL_SCOPE;
 const DEFAULT_TEMPLATE=[{kind:'station'},{kind:'prompt',label:'提示语'}];
@@ -82,7 +106,7 @@ function stationList(route,direction){
   return (route?.[direction]?.stops||[]).map((s,i)=>({index:i+1,name:String(s.station||'').trim(),road:String(s.road||'').trim()})).filter(s=>s.name);
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
-let deps=null,dbPromise=null,clips=new Map(),templates=new Map(),scope=GLOBAL_SCOPE,template=clone(DEFAULT_TEMPLATE),ready=false;
+let deps=null,dbPromise=null,clips=new Map(),templates=new Map(),borrows=new Map(),scope=GLOBAL_SCOPE,template=clone(DEFAULT_TEMPLATE),ready=false;
 let audioScope=GLOBAL_SCOPE;
 function sharedForScope(s){
   const id=routeScopeId(s),r=id&&(deps.routes().find(r=>r.id===id)||(deps.draft().id===id?deps.draft():null));
@@ -90,7 +114,12 @@ function sharedForScope(s){
 }
 const scopedClips=(s=scope)=>[...clips.values()].filter(c=>clipScope(c)===s);
 const getTemplate=s=>clone(templates.get(s)||(routeScopeId(s)?makeMultilingualTemplate():DEFAULT_TEMPLATE));
-const resolveAssets=(t,station,s)=>resolveTemplate(t,station,s).map(p=>({...p,asset:partAsset(p,s,sharedForScope(s),clips)}));
+const effectiveRules=s=>[...(borrows.get(s)||[]),...(sharedForScope(s)?borrows.get(sharedForScope(s))||[]:[])];
+const resolveAssets=(t,station,s)=>resolveTemplate(t,station,s).map(p=>({...p,asset:partAsset(p,s,sharedForScope(s),clips,effectiveRules(s))}));
+function knownScopes(){
+  const routes=[...deps.routes(),deps.draft()];
+  return [...new Set([GLOBAL_SCOPE,...routes.map(scopeForRoute),...routes.map(routeScopeForRoute),...[...clips.values()].map(clipScope),...templates.keys(),...borrows.keys(),...[...borrows.values()].flatMap(rs=>rs.map(r=>r.source))])];
+}
 const partTitle=p=>p.lang?LANGUAGES[p.lang]+' · '+p.label:p.label;
 
 let current=0,stations=[],ctx=null,sources=[],generation=0,timer=null,busy=false,uploading=false;
@@ -127,8 +156,7 @@ function route(){
 }
 function profileOptions(reset=false){
   const select=$('announce-profile'),old=reset?'auto':select.value,automatic=routeScopeForRoute(route()),priorScope=scope;
-  const routes=[...deps.routes(),deps.draft()];
-  const scopes=[...new Set([GLOBAL_SCOPE,...routes.map(scopeForRoute),...routes.map(routeScopeForRoute),...[...clips.values()].map(clipScope),...templates.keys()])];
+  const scopes=knownScopes();
   const scopeOption=s=>option('profile:'+s,scopeLabel(s)+(s&&!routeScopeId(s)?'（公司时期共用）':''));
   select.innerHTML=option('auto','自动 · '+scopeLabel(automatic))+scopes.map(scopeOption).join('');
   if([...select.options].some(o=>o.value===old))select.value=old;
@@ -138,6 +166,7 @@ function profileOptions(reset=false){
   audio.innerHTML=option(scope,'当前方案 · '+scopeLabel(scope))+(shared?option(shared,'公司时期共用 · '+scopeLabel(shared)):'');
   audioScope=(!reset&&priorScope===scope&&[...audio.options].some(o=>o.value===priorAudio))?priorAudio:scope;
   audio.value=audioScope;
+  if(priorScope!==scope||reset)$('borrow-target').value='';
   if(priorScope!==scope){
     $('template-new-language').value=routeScopeId(scope)?'zh':'';
     $('audio-language').value=routeScopeId(scope)?'zh':'';
@@ -145,7 +174,7 @@ function profileOptions(reset=false){
   if((priorAudio!==audioScope||priorScope!==scope)&&!uploading)clearAudioEntry();
   $('announce-profile-label').textContent='当前报站方案：'+scopeLabel(scope);
   $('audio-profile-label').textContent='素材保存到：'+scopeLabel(audioScope);
-  $('announce-profile-note').textContent=routeScopeId(scope)?'线路每个历史版本独立保存顺序及专属音频；同公司同期的已标注语种共用音频可复用，专属素材优先。':'此为公司时期共用或旧版方案。如需独立线路报站顺序，请先保存线路并选择自动方案。';
+  $('announce-profile-note').textContent=routeScopeId(scope)?'线路每个历史版本独立保存顺序及专属音频；专属和同公司同期音频优先，可在下方指定其他公司的备用音频来源。':'此为公司时期共用或旧版方案。如需独立线路报站顺序，请先保存线路并选择自动方案。';
 }
 function clearAudioEntry(){
   $('audio-file').value='';$('audio-label').value='';if($('audio-search'))$('audio-search').value='';
@@ -181,7 +210,11 @@ function renderPlayer(){
   $('announce-prev').disabled=!st||current===0;$('announce-next').disabled=!next;
   $('announce-play').disabled=!st||busy||!ready;$('announce-stop').disabled=!busy;
   $('audio-use-station').disabled=!st||uploading;
-  $('announce-preview').innerHTML=st?resolveAssets(template,st.name,scope).map(s=>'<span class="audio-piece'+(!s.asset?' missing':'')+'"'+(s.asset&&clipScope(s.asset)!==scope?' title="公司时期共用音频"':'')+'>'+esc(partTitle(s))+(s.asset?'':'（缺音频）')+'</span>').join('<span class="piece-plus">＋</span>'):'';
+  $('announce-preview').innerHTML=st?resolveAssets(template,st.name,scope).map(s=>{
+    const other=s.asset&&clipScope(s.asset)!==scope,common=other&&!!sharedForScope(scope)&&clipScope(s.asset)===sharedForScope(scope),borrowed=other&&!common;
+    const title=common?'公司时期共用音频':borrowed?'借用音频 · '+scopeLabel(clipScope(s.asset)):'';
+    return '<span class="audio-piece'+(!s.asset?' missing':borrowed?' borrowed':'')+'"'+(title?' title="'+esc(title)+'"':'')+'>'+esc(partTitle(s))+(s.asset?'':'（缺音频）')+(borrowed?'<small class="borrowed-source">借用：'+esc(scopeLabel(clipScope(s.asset)))+'</small>':'')+'</span>';
+  }).join('<span class="piece-plus">＋</span>'):'';
   $('announce-stations').innerHTML=stations.map((s,i)=>'<button type="button" class="announce-station'+(i===current?' selected':'')+'" data-station-index="'+i+'" aria-pressed="'+(i===current)+'"><b>'+s.index+'</b><span>'+esc(s.name)+'</span><small>'+esc(s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
 }
 function languageOptions(selected){
@@ -189,10 +222,12 @@ function languageOptions(selected){
 }
 function renderLibrary(){
   const shared=sharedForScope(scope);
-  const prompts=[...scopedClips(),...(shared?scopedClips(shared).filter(c=>clipLang(c)):[])].filter(c=>c.kind==='prompt').sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
+  const rules=effectiveRules(scope);
+  const borrowed=rules.flatMap(r=>scopedClips(r.source).filter(c=>ruleMatches(r,c)));
+  const prompts=[...scopedClips(),...(shared?scopedClips(shared).filter(c=>clipLang(c)):[]),...borrowed].filter(c=>c.kind==='prompt').sort((a,b)=>a.label.localeCompare(b.label,'zh-CN'));
   const promptOptions=(label,lang)=>{
     const choices=[...new Set([label,...prompts.filter(c=>clipLang(c)===lang).map(c=>c.label)].filter(Boolean))];
-    return choices.map(p=>{const part={kind:'prompt',label:p,lang,key:key('prompt',p,scope,lang)},c=partAsset(part,scope,shared,clips);return option(p,p+(c?'':'（缺音频）'))}).join('');
+    return choices.map(p=>{const part={kind:'prompt',label:p,lang,key:key('prompt',p,scope,lang)},c=partAsset(part,scope,shared,clips,rules);return option(p,p+(c?(clipScope(c)!==scope&&(!shared||clipScope(c)!==shared)?'（借用）':''):'（缺音频）'))}).join('');
   };
   const pick=$('announce-prompt-choice'),old=pick.value,lang=$('template-new-language').value;
   pick.innerHTML=promptOptions('提示语',lang);if([...pick.options].some(o=>o.value===old))pick.value=old;
@@ -200,12 +235,47 @@ function renderLibrary(){
   const list=scopedClips(audioScope).sort((a,b)=>clipLang(a).localeCompare(clipLang(b))||a.kind.localeCompare(b.kind)||a.label.localeCompare(b.label,'zh-CN'));
   const query=clean($('audio-search')?.value).toLowerCase(),filter=$('audio-filter-language').value,filtered=list.filter(c=>c.label.toLowerCase().includes(query)&&(filter==='all'||clipLang(c)===filter));
   $('audio-list').innerHTML=filtered.map(c=>'<div class="audio-asset"><span><strong>'+esc(c.label)+'</strong><small>'+LANGUAGES[clipLang(c)]+' · '+(c.kind==='station'?'站名':'提示语')+' · '+esc(c.filename)+' · '+Math.round(c.blob.size/1024)+' KB</small></span><button type="button" class="small" data-audio-action="play" data-audio-key="'+esc(c.key)+'">试听</button><button type="button" class="small" data-audio-action="delete" data-audio-key="'+esc(c.key)+'">删除</button></div>').join('')||'<p class="field-note">'+(list.length?'没有匹配片段':'暂未上传任何音频片段')+'</p>';
+  renderBorrow();
   renderPlayer();
+}
+function borrowTarget(){
+  return $('borrow-target').value==='company'?sharedForScope(scope)||scope:scope;
+}
+function renderBorrow(){
+  const shared=sharedForScope(scope),targetSelect=$('borrow-target'),old=targetSelect.value;
+  targetSelect.innerHTML=option('profile',routeScopeId(scope)?'当前线路版本':'当前报站方案')+(shared?option('company','公司时期共用 · '+scopeLabel(shared)):'');
+  if([...targetSelect.options].some(o=>o.value===old))targetSelect.value=old;
+  const target=borrowTarget(),rules=borrows.get(target)||[],source=$('borrow-source'),oldSource=source.value;
+  source.innerHTML=option('','选择备用音频来源')+knownScopes().filter(s=>s!==target&&(!sharedForScope(target)||s!==sharedForScope(target))).map(s=>option('source:'+s,scopeLabel(s))).join('');
+  if([...source.options].some(o=>o.value===oldSource))source.value=oldSource;
+  $('borrow-add').disabled=!ready||!source.value;
+  const ruleText=r=>esc(scopeLabel(r.source))+'<small>'+BORROW_KINDS[r.kind]+' · '+(r.lang==='all'?'所有已标注语种':LANGUAGES[r.lang])+'</small>';
+  $('borrow-list').innerHTML=rules.map((r,i)=>'<div class="borrow-rule" data-borrow-index="'+i+'"><span class="template-order">'+(i+1)+'</span><div>'+ruleText(r)+'</div><div class="template-actions"><button class="small" type="button" data-borrow-action="up" aria-label="提高备用来源优先级" '+(i===0?'disabled':'')+'>↑</button><button class="small" type="button" data-borrow-action="down" aria-label="降低备用来源优先级" '+(i===rules.length-1?'disabled':'')+'>↓</button><button class="small" type="button" data-borrow-action="delete">移除</button></div></div>').join('')||'<p class="field-note">尚未添加备用音频来源。</p>';
+  const inherited=target===scope&&shared?borrows.get(shared)||[]:[];
+  $('borrow-inherited').innerHTML=inherited.length?'<p class="field-note">继承的公司时期备用来源（排在线路规则之后）</p>'+inherited.map(r=>'<div class="borrow-inherited">'+ruleText(r)+'</div>').join(''):'';
+}
+async function changeBorrow(target,rules){
+  if(!ready)return;
+  stop();
+  try{
+    const checked=validateBorrowRules(rules,target);msg('正在保存备用音频来源…');
+    await write((_,settings)=>settings.put(checked,borrowStorageKey(target)));
+    borrows.set(target,checked);
+    renderLibrary();msg('备用音频来源已保存');
+  }catch(e){msg('无法保存备用音频来源：'+e.message);renderBorrow()}
+}
+function borrowAction(index,action){
+  const target=borrowTarget(),next=clone(borrows.get(target)||[]);
+  if(action==='up'&&index>0)[next[index],next[index-1]]=[next[index-1],next[index]];
+  else if(action==='down'&&index<next.length-1)[next[index],next[index+1]]=[next[index+1],next[index]];
+  else if(action==='delete'&&index>=0&&index<next.length)next.splice(index,1);
+  else return;
+  changeBorrow(target,next);
 }
 async function changeTemplate(next){
   stop();if(!ready){msg('音频库尚未就绪');return}
   try{
-    const checked=validateTemplate(next),target=scope;
+    const checked=validateTemplate(next),target=scope;msg('正在保存报站片段顺序…');
     await write((_,s)=>s.put(checked,templateStorageKey(target)));
     templates.set(target,checked);if(scope===target){template=checked;renderLibrary();msg('报站片段顺序已保存')}
   }catch(e){msg('无法保存报站顺序：'+e.message);renderLibrary()}
@@ -243,7 +313,7 @@ async function schedule(assets,onDone,token){
 async function play(){
   stop();const st=stations[current];if(!st||!ready){msg('请先选择有效站点并加载音频库');return}
   const parts=resolveAssets(template,st.name,scope),missing=parts.filter(s=>!s.asset);
-  if(missing.length){msg('缺少音频片段：'+missing.map(partTitle).join('、')+'。请在当前方案上传或调整报站顺序。');return}
+  if(missing.length){msg('缺少音频片段：'+missing.map(partTitle).join('、')+'。请上传缺失录音、调整报站顺序或指定备用音频来源。');return}
   const token=++generation;busy=true;setState('准备播放');renderPlayer();msg('');
   try{
     await schedule(parts.map(s=>s.asset),()=>{
@@ -268,7 +338,7 @@ async function addClip(){
   if(file.size===0||file.size>MAX_CLIP){msg('每个音频文件必须小于或等于 15 MB');return}
   const target=audioScope,profile=scope,targetTemplate=getTemplate(profile),k=key(kind,label,target,lang),prior=clips.get(k);
   if(totalSize(clips.values())-(prior?.blob.size||0)+file.size>MAX_TOTAL){msg('音频库超过 100 MB，请先备份并减少素材');return}
-  if(prior&&!confirm('在「'+scopeLabel(target)+'」中替换音频片段「'+label+'」？其他方案的同名音频不受影响。'))return;
+  if(prior&&!confirm('在「'+scopeLabel(target)+'」中替换音频片段「'+label+'」？其他方案独立保存的音频不会被覆盖，但借用此片段的线路将使用新录音。'))return;
   uploading=true;for(const id of ['audio-kind','audio-language','audio-scope','audio-label','audio-file','audio-upload','audio-use-station'])$(id).disabled=true;
   msg('正在读取并保存音频：'+label);
   try{
@@ -287,7 +357,7 @@ async function addClip(){
   finally{uploading=false;for(const id of ['audio-kind','audio-language','audio-scope','audio-label','audio-file','audio-upload'])$(id).disabled=false;$('audio-use-station').disabled=!stations[current]}
 }
 async function deleteClip(c){
-  if(!confirm('删除「'+scopeLabel(clipScope(c))+'」中的「'+c.label+'」音频？其他方案不受影响，请先确认已有备份。'))return;
+  if(!confirm('删除「'+scopeLabel(clipScope(c))+'」中的「'+c.label+'」音频？借用此音频的线路将无法继续使用该片段，请先确认已有备份。'))return;
   stop();try{await write(store=>store.delete(c.key));clips.delete(c.key);renderLibrary();msg('片段已删除')}catch(e){msg('删除失败：'+e.message)}
 }
 const blobData=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)});
@@ -296,8 +366,9 @@ async function exportAudio(){
     if(!ready)throw Error('音频库尚未就绪');
     const items=await Promise.all([...clips.values()].map(async c=>({scope:clipScope(c),lang:clipLang(c),kind:c.kind,label:c.label,filename:c.filename,data:await blobData(c.blob)})));
     const profiles=[...new Set([GLOBAL_SCOPE,...templates.keys(),...items.map(c=>c.scope)])].map(scope=>({scope,template:getTemplate(scope)}));
-    const blob=new Blob([JSON.stringify({format:'shantou-bus-audio-library',version:3,profiles,clips:items})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='汕头公交报站音频库.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('已导出所有公司的时期音频及报站顺序备份');
+    const fallbackRules=[...borrows].map(([scope,rules])=>({scope,rules}));
+    const blob=new Blob([JSON.stringify({format:'shantou-bus-audio-library',version:4,profiles,clips:items,fallbackRules})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='汕头公交报站音频库.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('已导出所有音频、报站顺序及备用来源规则备份');
   }catch(e){msg('无法导出音频备份：'+e.message)}
 }
 async function importAudio(file){
@@ -305,27 +376,34 @@ async function importAudio(file){
   if(file.size>140*1024*1024){msg('音频备份过大');return}
   try{
     const p=JSON.parse(await file.text());
-    if(p?.format!=='shantou-bus-audio-library'||![1,2,3].includes(p.version)||!Array.isArray(p.clips)||p.clips.length>10000)throw Error('不是有效的报站音频库备份');
-    const nextTemplates=new Map(templates),restored=new Map(),next=new Map(clips);
+    if(p?.format!=='shantou-bus-audio-library'||![1,2,3,4].includes(p.version)||!Array.isArray(p.clips)||p.clips.length>10000)throw Error('不是有效的报站音频库备份');
+    const nextTemplates=new Map(templates),restored=new Map(),next=new Map(clips),nextBorrows=new Map(borrows),restoredBorrows=new Map();
     if(p.version===1)restored.set(GLOBAL_SCOPE,validateTemplate(p.template));
     else{
       if(!Array.isArray(p.profiles)||p.profiles.length>10000)throw Error('报站方案列表无效');
       for(const v of p.profiles){const s=validScope(v?.scope);if(restored.has(s))throw Error('备份包含重复报站方案');restored.set(s,validateTemplate(v.template))}
     }
     for(const [s,t] of restored)nextTemplates.set(s,t);
+    if(p.version===4){
+      if(!Array.isArray(p.fallbackRules)||p.fallbackRules.length>10000)throw Error('备用来源规则列表无效');
+      for(const v of p.fallbackRules){
+        const target=validScope(v?.scope);if(restoredBorrows.has(target))throw Error('备份包含重复备用来源方案');
+        const rules=validateBorrowRules(v.rules,target);restoredBorrows.set(target,rules);nextBorrows.set(target,rules);
+      }
+    }
     for(const c of p.clips){
       if(!['station','prompt'].includes(c?.kind)||typeof c.label!=='string'||!clean(c.label)||c.label.length>300||typeof c.data!=='string'||!/^data:[^,]*;base64,/.test(c.data))throw Error('音频片段格式无效');
       // Parse the base64 without interpreting the backup as executable content.
       const raw=atob(c.data.split(',')[1]);if(!raw.length||raw.length>MAX_CLIP)throw Error('音频文件大小无效');
       const data=Uint8Array.from(raw,ch=>ch.charCodeAt(0)),blob=new Blob([data],{type:'application/octet-stream'});
       await audioContext().decodeAudioData(await blob.arrayBuffer());
-      const target=p.version===1?GLOBAL_SCOPE:validScope(c.scope),lang=p.version===3?normalizeLanguage(c.lang):'',label=clean(c.label),k=key(c.kind,label,target,lang);
+      const target=p.version===1?GLOBAL_SCOPE:validScope(c.scope),lang=p.version>=3?normalizeLanguage(c.lang):'',label=clean(c.label),k=key(c.kind,label,target,lang);
       next.set(k,{key:k,scope:target,lang,kind:c.kind,label,filename:String(c.filename||'音频').slice(0,300),blob});
       if(totalSize(next.values())>MAX_TOTAL)throw Error('合并后的音频库超过 100 MB');
     }
-    if(!confirm('合并 '+p.clips.length+' 个音频片段和 '+restored.size+' 个报站方案？仅同方案同语种的同名音频及对应顺序会被覆盖，其他方案资料保留。'))return;
-    stop();await write((store,settings)=>{for(const c of next.values())store.put(c);for(const [s,t] of restored)settings.put(t,templateStorageKey(s))});
-    clips=next;templates=nextTemplates;profileOptions();renderLibrary();msg('音频库合并完成');
+    if(!confirm('合并 '+p.clips.length+' 个音频片段和 '+restored.size+' 个报站方案？仅同方案同语种的同名音频及对应顺序、备用来源规则会被覆盖，其他方案资料保留。'))return;
+    stop();await write((store,settings)=>{for(const c of next.values())store.put(c);for(const [s,t] of restored)settings.put(t,templateStorageKey(s));for(const [s,r] of restoredBorrows)settings.put(r,borrowStorageKey(s))});
+    clips=next;templates=nextTemplates;borrows=nextBorrows;profileOptions();renderLibrary();msg('音频库合并完成');
   }catch(e){msg('导入失败，原音频库未变更：'+e.message)}
   finally{$('audio-backup-file').value=''}
 }
@@ -353,6 +431,14 @@ function init(options){
   $('announce-order-zh').onclick=()=>changeTemplate(reorderLanguages(template,['zh','teo','en']));
   $('announce-order-teo').onclick=()=>changeTemplate(reorderLanguages(template,['teo','zh','en']));
   $('announce-three-language').onclick=()=>{if(confirm('设置为默认三语片段（普通话、潮汕话、英语，各站名＋提示语）？将替换当前方案的片段排列，不会删除音频。'))changeTemplate(makeMultilingualTemplate())};
+  $('borrow-target').onchange=renderBorrow;
+  $('borrow-source').onchange=()=>{$('borrow-add').disabled=!ready||!$('borrow-source').value};
+  $('borrow-add').onclick=()=>{
+    const v=$('borrow-source').value;if(!v.startsWith('source:'))return;
+    const target=borrowTarget(),rule={source:v.slice(7),kind:$('borrow-kind').value,lang:$('borrow-language').value};
+    changeBorrow(target,[...(borrows.get(target)||[]),rule]);
+  };
+  $('borrow-list').onclick=e=>{const b=e.target.closest('[data-borrow-action]');if(b)borrowAction(Number(b.closest('[data-borrow-index]').dataset.borrowIndex),b.dataset.borrowAction)};
   $('audio-scope').onchange=()=>{audioScope=$('audio-scope').value;clearAudioEntry();$('audio-profile-label').textContent='素材保存到：'+scopeLabel(audioScope);renderLibrary()};
   $('audio-filter-language').onchange=renderLibrary;
   $('audio-use-station').onclick=()=>{const st=stations[current];if(st){$('audio-kind').value='station';$('audio-label').value=st.name}};
@@ -365,9 +451,10 @@ function init(options){
     for(const [k,v] of data.settings){
       if(k==='template')templates.set(GLOBAL_SCOPE,validateTemplate(v));
       else if(typeof k==='string'&&k.startsWith('template:'))templates.set(validScope(k.slice(9)),validateTemplate(v));
+      else if(typeof k==='string'&&k.startsWith('borrow:')){const target=validScope(k.slice(7));borrows.set(target,validateBorrowRules(v,target))}
     }
     ready=true;profileOptions();renderLibrary();
   }).catch(e=>{msg('无法读取本机音频库：'+e.message);setState('不可用')});
 }
-return {init,refresh,select,play,stop,key,scopeForRoute,routeScopeForRoute,routeScopeId,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,makeMultilingualTemplate,reorderLanguages,partAsset};
+return {init,refresh,select,play,stop,key,scopeForRoute,routeScopeForRoute,routeScopeId,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,makeMultilingualTemplate,reorderLanguages,partAsset,validateBorrowRules,ruleMatches};
 });
