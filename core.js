@@ -142,6 +142,15 @@ function validateDirection(d,label){
 const versionGroup=r=>r.familyId||r.id;
 const periodLabel=r=>text(r.period)||'未标注时期';
 const periodKey=r=>text(r.period);
+const companyKey=r=>text(r.company).normalize('NFKC');
+const companyLabel=r=>companyKey(r)||'未标注公司';
+const sameRouteIdentity=(a,b)=>companyKey(a)===companyKey(b)&&text(a.number)===text(b.number)&&text(a.start)===text(b.start)&&text(a.end)===text(b.end);
+function filterCompanies(routes,company=null){return company===null?routes:routes.filter(r=>companyKey(r)===company)}
+function groupCompanies(routes){
+  const groups=new Map();
+  for(const r of routes){const k=companyKey(r);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
+  return [...groups].map(([key,routes])=>({key,label:key||'未标注公司',routes}));
+}
 function copyVersion(r){
   return {...JSON.parse(JSON.stringify(r)),id:'',familyId:versionGroup(r),period:''};
 }
@@ -166,6 +175,7 @@ function validateRoute(r,{draft=false}={}){
     const p=ownString(r.period,'时期名称',200);
     if(text(p))out.period=p;
   }
+  if(r.company!==undefined){const c=ownString(r.company,'公交公司',200);if(text(c))out.company=c}
   if(draft)return out;
   if(!text(out.id)||!text(out.number)||!text(out.start)||!text(out.end))throw Error('请填写线路编号、起始站和终点站');
   for(const key of ['outbound','inbound']){
@@ -197,7 +207,7 @@ function analyze(project){
   const addAnchor=(name,axis,source)=>anchors.push({name,axis,source});
   for(const r of project.routes){
     for(const key of ['outbound','inbound']){
-      const d=r[key],label=r.number+' · '+(key==='outbound'?'去程':'回程'),ss=d.stops;
+      const d=r[key],label=(companyKey(r)?companyLabel(r)+' · ':'')+r.number+' · '+(key==='outbound'?'去程':'回程'),ss=d.stops;
       if(!ss.length)continue;
       const road=s=>text(s.road).normalize('NFKC');
       for(const s of ss)for(const step of stopSteps(s))if(road(step))addRoad(road(step),label);
@@ -263,5 +273,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,versionGroup,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

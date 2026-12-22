@@ -160,7 +160,7 @@ function offsetPolyline(points,offset){
 // Same-name road nodes are shared; same-name stations on different roads are not.
 function buildNetwork(routes){
   const nodes=new Map(),edges=new Map();
-  const routeList=routes.map((r,index)=>({id:r.id,number:r.number,index}));
+  const routeList=routes.map((r,index)=>({id:r.id,number:r.number,company:C.companyKey(r),index}));
   const getNode=(type,name,road='')=>{
     const id=JSON.stringify([type,name,road]);
     if(!nodes.has(id))nodes.set(id,{id,type,name,road,routeIds:new Set()});
@@ -175,7 +175,7 @@ function buildNetwork(routes){
     const ids=[a.id,b.id].sort(),id=JSON.stringify([type,...ids]);
     if(!edges.has(id))edges.set(id,{id,a:ids[0],b:ids[1],type,refs:new Map(),known:false});
     const e=edges.get(id),refKey=JSON.stringify([route.id,key,movement,a.id,b.id]);
-    e.refs.set(refKey,{id:route.id,number:route.number,direction:key,movement,from:a.id,to:b.id,known});
+    e.refs.set(refKey,{id:route.id,number:route.number,company:C.companyKey(route),direction:key,movement,from:a.id,to:b.id,known});
     e.known=e.known||known;
   };
   for(const route of routes){

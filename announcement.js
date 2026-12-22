@@ -62,7 +62,7 @@ function route(){
 function refresh(){
   if(!deps)return;
   const old=$('announce-route').value;
-  $('announce-route').innerHTML=option('draft','当前草稿 · '+deps.routeText(deps.draft()))+deps.routes().map(r=>option('saved:'+r.id,deps.routeText(r))).join('');
+  $('announce-route').innerHTML=option('draft','当前草稿 · '+deps.routeText(deps.draft()))+deps.companyRouteOptions(deps.routes());
   if([...$('announce-route').options].some(o=>o.value===old))$('announce-route').value=old;
   refreshStations(false);renderLibrary();
 }

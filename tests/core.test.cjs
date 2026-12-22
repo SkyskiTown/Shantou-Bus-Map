@@ -340,3 +340,19 @@ test('station audio resolves by historical stop name and reuses common prompt cl
   assert.deepEqual(A.stationList({outbound:{stops:[stop('甲','甲路'),C.emptyRow(),stop('乙','乙路')]}},'outbound').map(s=>s.index),[1,3]);
   assert.throws(()=>A.validateTemplate([]),/片段/);assert.throws(()=>A.validateTemplate([{kind:'prompt',label:''}]),/无效/);
 });
+
+test('company classification preserves legacy data, independent same-number routes and operator transfers',()=>{
+  const old=route('a','1',{heading:'',stops:[stop('甲站','甲路')]});
+  const a={...old,company:'甲公司',period:'旧版'},b={...old,id:'b',company:'乙公司',period:'旧版'};
+  assert.equal(C.companyLabel(old),'未标注公司');
+  assert.equal(C.sameRouteIdentity(a,b),false);
+  assert.equal(C.sameRouteIdentity(a,{...a,id:'other'}),true);
+  assert.equal(C.copyVersion(a).company,'甲公司');
+  const moved=C.validateRoute({...C.copyVersion(a),id:'c',company:'乙公司',period:'新版'});
+  assert.equal(C.versionGroup(moved),C.versionGroup(a));
+  assert.deepEqual(C.filterCompanies([a,b,moved],'甲公司'),[a]);
+  assert.deepEqual(C.selectVersions([a,b,moved]),[moved,b]);
+  assert.deepEqual(C.groupCompanies([a,b,old,moved]).map(g=>[g.label,g.routes.length]),[['甲公司',1],['乙公司',2],['未标注公司',1]]);
+  assert.deepEqual(C.validateProject(proj(a,b,moved)).routes,[a,b,moved]);
+  assert.equal(D.buildNetwork([a,b]).routes[0].company,'甲公司');
+});

@@ -627,6 +627,7 @@ with sync_playwright() as p:
     history.fill("#number","9")
     history.fill("#start","始发")
     history.fill("#end","终点")
+    history.fill("#company","甲公司")
     history.fill("#period-label","2018年版")
     historical_rows=history.locator("#outbound-rows .station-row")
     historical_rows.nth(0).locator('[data-field=station]').fill("旧站")
@@ -638,6 +639,8 @@ with sync_playwright() as p:
     history.click("#copy-version")
     assert history.locator("#period-label").input_value()==""
     assert historical_rows.nth(0).locator('[data-field=station]').input_value()=="旧站"
+    assert history.locator("#company").input_value()=="甲公司"
+    history.fill("#company","乙公司")
     history.fill("#period-label","改道后")
     historical_rows.nth(0).locator('[data-field=station]').fill("新站")
     history.click("#save-route")
@@ -646,6 +649,12 @@ with sync_playwright() as p:
     assert versions[0]["outbound"]["stops"][0]["station"]=="旧站"
     assert versions[1]["outbound"]["stops"][0]["station"]=="新站"
     assert versions[1]["familyId"]==versions[0]["id"]
+    assert [r["company"] for r in versions]==["甲公司","乙公司"]
+    assert history.locator("#route-list .company-heading").all_text_contents()==["甲公司","乙公司"]
+    history.select_option("#sidebar-company","company:甲公司")
+    assert history.locator("#route-list .route-item").count()==1
+    assert "2018年版" in history.locator("#route-list").inner_text()
+    history.select_option("#sidebar-company","all")
     history.reload()
     history.click("#tab-diagram")
     history.select_option("#diagram-route","saved:"+versions[0]["id"])
@@ -657,6 +666,10 @@ with sync_playwright() as p:
     assert history.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==old_color
     history.click("#diagram-network")
     assert history.locator("#diagram-canvas .network-node.station").count()==2
+    history.select_option("#network-company","company:甲公司")
+    assert "旧站" in history.locator("#diagram-canvas").text_content()
+    assert "新站" not in history.locator("#diagram-canvas").text_content()
+    history.select_option("#network-company","all")
     history.select_option("#network-period","period:2018年版")
     assert "旧站" in history.locator("#diagram-canvas").text_content()
     assert "新站" not in history.locator("#diagram-canvas").text_content()
@@ -716,5 +729,22 @@ with sync_playwright() as p:
     assert history.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     history.screenshot(path="/tmp/shantou-route-announcement-mobile-test.png",full_page=True)
     assert history.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==versions
+    history.click("#tab-entry")
+    history.click("#new-route")
+    history.fill("#number","9")
+    history.fill("#start","始发")
+    history.fill("#end","终点")
+    history.fill("#company","丙公司")
+    history.fill("#period-label","2018年版")
+    history.locator("#outbound-rows .station-row").nth(0).locator('[data-field=station]').fill("另一公司站")
+    history.locator("#outbound-rows .station-row").nth(0).locator('[data-field=road]').fill("其他路")
+    history.click("#save-route")
+    all_versions=history.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    assert len(all_versions)==3 and history.locator("#route-count").inner_text()=="2"
+    assert all_versions[:2]==versions and all_versions[2]["company"]=="丙公司"
+    history.click("#tab-analysis")
+    history.select_option("#analysis-company","company:丙公司")
+    assert "其他路" in history.locator("#analysis-roads").inner_text()
+    assert "甲路" not in history.locator("#analysis-roads").inner_text()
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods, reusable audio and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods, company classification, reusable audio and mobile layout")
