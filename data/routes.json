@@ -16,9 +16,15 @@
           "movement": ""
         },
         {
-          "station": "",
-          "road": "汕樟北路",
-          "movement": "直行"
+          "station": "嵩山汕樟路口",
+          "road": "",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "汕樟北路",
+              "movement": "直行"
+            }
+          ]
         },
         {
           "station": "",
