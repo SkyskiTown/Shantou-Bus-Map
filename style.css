@@ -86,32 +86,3 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 @media(max-width:760px){.topbar{flex-wrap:wrap;justify-content:space-between}.top-actions{width:100%;justify-content:flex-end;gap:5px}.top-actions #save-status{max-width:none;margin-right:auto}.repo-dialog{padding:14px}.repo-buttons button{font-size:12px}}
 
 .diagram-key i.shared-dot{background:radial-gradient(circle at center,var(--key,#263b45) 0 2px,white 2.5px);}
-
-/* Geographic map mode, with native Baidu controls in an isolated frame. */
-#geo-panel[hidden],#geo-map[hidden],#geo-placeholder[hidden],#diagram-canvas[hidden],#diagram-gestures[hidden],.diagram-tools[hidden],#network-component-label[hidden],#network-reference-label[hidden]{display:none!important}
-.geo-controls,.geo-auth{display:flex;align-items:end;gap:10px 15px;flex-wrap:wrap;margin:12px 0}
-.geo-controls label:first-child{max-width:210px;flex:1;min-width:140px}
-.geo-check{display:flex;align-items:center;gap:6px;font-size:13px;max-width:280px;margin:auto 0}
-.geo-check input{width:auto;flex:none;margin:0;accent-color:var(--primary)}
-.geo-auth{border:1px solid var(--line);border-radius:8px;padding:12px;background:#f8fbfa}
-.geo-auth label{max-width:340px;min-width:200px;flex:1}
-.geo-auth a{font-size:13px;color:var(--primary);margin:auto 0;text-decoration:underline}
-.geo-status{margin:12px 0;color:var(--primary);font-size:13px;font-weight:600}
-.geo-placeholder,#geo-map{border:1px solid var(--line);border-radius:9px;background:#edf3f1;overflow:hidden}
-.geo-placeholder{min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:var(--sub)}
-.geo-placeholder strong{font-size:19px;color:var(--primary)}
-.geo-placeholder span{font-size:13px}
-#geo-map iframe{display:block;width:100%;height:clamp(440px,65vh,850px);border:0}
-#geo-results{display:grid;gap:7px;margin-top:12px}
-.geo-result{border:1px solid var(--line);padding:9px 12px;border-radius:7px;font-size:13px;background:#fff}
-.geo-result summary{cursor:pointer;font-weight:600;color:var(--primary)}
-.geo-result p{margin:7px 0 0;overflow-wrap:anywhere;line-height:1.65;color:var(--sub)}
-.geo-result.reference summary,.geo-warning{color:#976219}
-.geo-result.missing summary{color:#a33b32}
-.diagram-key i.geo-dashed{background:none;border-bottom:2px dashed var(--key);height:0}
-@media(max-width:760px){.geo-auth label{max-width:none;flex-basis:100%}.geo-controls{align-items:center}#geo-map iframe{height:55vh;min-height:380px}.geo-placeholder{min-height:210px}}
-
-/* Map providers use independently entered session credentials. */
-#geo-security-label[hidden]{display:none!important}
-.geo-auth label:has(#geo-provider){flex:0 1 150px;min-width:120px}
-.geo-auth label:has(#geo-ak),.geo-auth label:has(#geo-security){flex:1 1 220px;min-width:180px}

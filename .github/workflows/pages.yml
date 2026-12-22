@@ -18,11 +18,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tests/*.test.cjs
+      - run: node --test tests/core.test.cjs
       - name: Prepare blank route-first application
         run: |
           mkdir -p _site
-          cp index.html style.css app.js core.js diagram.js announcement.js repo-sync.js geo-panel.js baidu-map.js map-frame.html map-frame.js _site/
+          cp index.html style.css app.js core.js diagram.js announcement.js repo-sync.js _site/
           touch _site/.nojekyll
           test ! -e _site/data/initial.json
       - uses: actions/upload-pages-artifact@v3
@@ -46,7 +46,6 @@ jobs:
           trap 'kill $server || true' EXIT
           for i in {1..30}; do curl -fs http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           python tests/ui_test.py
-          python tests/geo_ui_test.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

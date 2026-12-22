@@ -702,22 +702,3 @@ test('multi-route grid shares verified road approaches without merging different
   const overlayEdges=D.networkCorridors(overlay.layers.map(l=>({...l,routeId:'a'})));
   assert.ok(overlayEdges.some(e=>e.road==='站东路'&&e.lanes.some(l=>l.directions.length===2)));
 });
-
-test('checked current-map relations orient a schematic while historical records and unrelated stations stay untouched',()=>{
-  const d={heading:'',stops:[stop('汕头站','汕头站'),stop('客运中心站前','泰山南路','右转'),stop('经纬源家园','珠江路','右转'),stop('黄山珠池路口','黄山路','左转'),stop('珠池黄山路口','珠池路','右转'),stop('华丽家园','珠池路','直行'),stop('珠池衡山路口','珠池路','直行'),stop('奋发航空大厦','金砂东路','左转'),stop('金海湾大酒店','金砂东路','直行')]};
-  const r={...route('map','2',d),period:'2026'};
-  const before=JSON.stringify(r),current=D.buildNetworkSchematic([r]).components[0];
-  const byName=new Map(current.stations.map(s=>[s.name,s.point]));
-  assert.ok(current.referenceCount>0);
-  assert.equal(byName.get('珠池衡山路口').y,byName.get('华丽家园').y);
-  assert.ok(byName.get('珠池衡山路口').x<byName.get('华丽家园').x);
-  assertDistinctMarkers(current.layers.map(l=>l.chunk));
-  assert.equal(current.stations.length,d.stops.length);
-  assert.equal(JSON.stringify(r),before);
-  const manual=D.buildNetworkSchematic([r],{mapReference:false}).components[0];
-  const historical=D.buildNetworkSchematic([{...r,period:'2018年版'}]).components[0];
-  assert.equal(manual.referenceCount,0);assert.equal(historical.referenceCount,0);
-  assert.deepEqual(manual.stations,historical.stations);
-  const wrongRoad={...r,outbound:{...d,stops:d.stops.map(s=>s.station==='华丽家园'?{...s,road:'无关路'}:s)}};
-  assert.ok(D.buildNetworkSchematic([wrongRoad]).components[0].referenceCount<current.referenceCount);
-});

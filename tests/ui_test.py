@@ -248,10 +248,6 @@ with sync_playwright() as p:
     assert steps.count()==3
     assert steps.nth(2).locator('[data-field=road]').input_value()=="丁路"
     multi.click("#tab-diagram")
-    assert multi.locator("#diagram-geo").get_attribute("aria-pressed")=="true"
-    assert multi.locator("#geo-direction").input_value()=="both"
-    assert multi.locator("#geo-map iframe").count()==0
-    multi.click("#diagram-line")
     # Both directions are the initial selection, even when only one has data.
     assert multi.locator("#diagram-direction").input_value()=="both"
     assert multi.locator("#diagram-canvas [data-overlay=true] svg").count()==1
@@ -332,11 +328,6 @@ with sync_playwright() as p:
     assert "回程暂无完整站点" in multi.locator("#diagram-note").inner_text()
     multi.select_option("#diagram-direction","outbound")
     multi.click("#diagram-network")
-    assert multi.locator("#network-reference").input_value()=="map"
-    multi.select_option("#network-reference","record")
-    assert "仅按录入" in multi.locator("#diagram-note").inner_text()
-    multi.select_option("#network-reference","map")
-    assert "暂无适用" in multi.locator("#diagram-note").inner_text()
     assert "尚无已保存" in multi.locator("#diagram-canvas").inner_text()
     multi.click("#diagram-line")
     multi.screenshot(path="/tmp/shantou-route-diagram-test.png",full_page=True)
@@ -362,8 +353,6 @@ with sync_playwright() as p:
     assert "乙路" in multi.locator("#analysis-roads").inner_text()
     assert "丙路" in multi.locator("#analysis-roads").inner_text()
     multi.click("#open-diagram")
-    assert multi.locator("#diagram-geo").get_attribute("aria-pressed")=="true"
-    multi.click("#diagram-network")
     assert multi.locator("#diagram-network").get_attribute("aria-pressed")=="true"
     assert multi.get_by_role("button",name="全网线路示意图",exact=True).count()==1
     assert multi.locator("#diagram-canvas [data-network-schematic=true] svg").count()==1
@@ -505,7 +494,6 @@ with sync_playwright() as p:
     # route color, shared stations use one marker, and rotation preserves both.
     copying.reload()
     copying.click("#tab-diagram")
-    copying.click("#diagram-line")
     assert copying.locator("#diagram-direction").input_value()=="both"
     overlay=copying.locator("#diagram-canvas [data-overlay=true]")
     assert overlay.locator("svg").count()==1
@@ -797,7 +785,6 @@ with sync_playwright() as p:
     history.select_option("#sidebar-company","all")
     history.reload()
     history.click("#tab-diagram")
-    history.click("#diagram-line")
     history.select_option("#diagram-route","saved:"+versions[0]["id"])
     assert "旧站" in history.locator("#diagram-details").inner_text()
     assert "新站" not in history.locator("#diagram-details").inner_text()
