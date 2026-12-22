@@ -1,5 +1,9 @@
 """Real browser acceptance test for the route-only editor."""
 import json
+import io
+import math
+import struct
+import wave
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as p:
@@ -616,5 +620,100 @@ with sync_playwright() as p:
     inserting.click("#save-route")
     saved_folded=inserting.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")
     assert len(saved_folded["outbound"]["stops"])==3 and len(saved_folded["inbound"]["stops"])==4
+    # Historical periods are immutable snapshots until explicitly edited;
+    # route, network and report selector show the selected period only.
+    history=browser.new_context(viewport={"width":1366,"height":950},accept_downloads=True).new_page()
+    history.goto("http://127.0.0.1:8765/")
+    history.fill("#number","9")
+    history.fill("#start","始发")
+    history.fill("#end","终点")
+    history.fill("#period-label","2018年版")
+    historical_rows=history.locator("#outbound-rows .station-row")
+    historical_rows.nth(0).locator('[data-field=station]').fill("旧站")
+    historical_rows.nth(0).locator('[data-field=road]').fill("甲路")
+    historical_rows.nth(1).locator('[data-field=station]').fill("终点")
+    historical_rows.nth(1).locator('[data-field=road]').fill("乙路")
+    historical_rows.nth(1).locator('[data-field=movement]').select_option("左转")
+    history.click("#save-route")
+    history.click("#copy-version")
+    assert history.locator("#period-label").input_value()==""
+    assert historical_rows.nth(0).locator('[data-field=station]').input_value()=="旧站"
+    history.fill("#period-label","改道后")
+    historical_rows.nth(0).locator('[data-field=station]').fill("新站")
+    history.click("#save-route")
+    versions=history.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    assert len(versions)==2 and history.locator("#route-count").inner_text()=="1"
+    assert versions[0]["outbound"]["stops"][0]["station"]=="旧站"
+    assert versions[1]["outbound"]["stops"][0]["station"]=="新站"
+    assert versions[1]["familyId"]==versions[0]["id"]
+    history.reload()
+    history.click("#tab-diagram")
+    history.select_option("#diagram-route","saved:"+versions[0]["id"])
+    assert "旧站" in history.locator("#diagram-details").inner_text()
+    assert "新站" not in history.locator("#diagram-details").inner_text()
+    old_color=history.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
+    history.select_option("#diagram-route","saved:"+versions[1]["id"])
+    assert "新站" in history.locator("#diagram-details").inner_text()
+    assert history.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==old_color
+    history.click("#diagram-network")
+    assert history.locator("#diagram-canvas .network-node.station").count()==2
+    history.select_option("#network-period","period:2018年版")
+    assert "旧站" in history.locator("#diagram-canvas").text_content()
+    assert "新站" not in history.locator("#diagram-canvas").text_content()
+    history.click("#diagram-line")
+    history.click("#diagram-announcement")
+    assert history.locator("#announce-station-name").inner_text()=="新站"
+    assert "缺音频" in history.locator("#announce-preview").inner_text()
+    # Generate a tiny original WAV fixture (no third-party audio).
+    buf=io.BytesIO()
+    with wave.open(buf,"wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(b"".join(struct.pack("<h",int(1000*math.sin(2*math.pi*440*i/16000))) for i in range(3200)))
+    fixture=buf.getvalue()
+    def add_audio(kind,label):
+        history.select_option("#audio-kind",kind)
+        history.fill("#audio-label",label)
+        history.locator("#audio-file").set_input_files({"name":label+".wav","mimeType":"audio/wav","buffer":fixture})
+        history.click("#audio-upload")
+        expect(history.locator("#announce-message")).to_contain_text("音频片段已保存在本机",timeout=10000)
+    add_audio("station","新站")
+    add_audio("station","终点")
+    add_audio("station","旧站")
+    add_audio("prompt","通用提示")
+    assert "缺音频" not in history.locator("#announce-preview").inner_text()
+    assert history.locator("#announce-preview .audio-piece").all_text_contents()==["新站","通用提示"]
+    history.click("#announce-play")
+    expect(history.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    # Reordering template, then restoring original sequence.
+    history.locator("#announce-template [data-template-action=down]").first.click()
+    expect(history.locator("#announce-preview .audio-piece").first).to_have_text("通用提示")
+    history.locator("#announce-template [data-template-action=up]").nth(1).click()
+    expect(history.locator("#announce-preview .audio-piece").first).to_have_text("新站")
+    history.select_option("#announce-auto","1")
+    history.fill("#announce-interval","0")
+    history.click("#announce-play")
+    expect(history.locator("#announce-station-name")).to_have_text("终点",timeout=10000)
+    expect(history.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    history.click("#announce-prev")
+    assert history.locator("#announce-station-name").inner_text()=="新站"
+    history.select_option("#announce-auto","0")
+    history.locator(".announce-station").nth(1).click()
+    expect(history.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    history.reload()
+    history.click("#tab-announcement")
+    history.select_option("#announce-route","saved:"+versions[0]["id"])
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(4,timeout=10000)
+    assert history.locator("#announce-preview .audio-piece").all_text_contents()==["旧站","通用提示"]
+    with history.expect_download() as announcement_download:
+        history.click("#audio-export")
+    audio_backup=json.load(open(announcement_download.value.path(),encoding="utf-8"))
+    assert audio_backup["format"]=="shantou-bus-audio-library" and len(audio_backup["clips"])==4
+    assert audio_backup["template"]==[{"kind":"station"},{"kind":"prompt","label":"通用提示"}]
+    history.set_viewport_size({"width":390,"height":844})
+    assert history.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    history.screenshot(path="/tmp/shantou-route-announcement-mobile-test.png",full_page=True)
+    assert history.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==versions
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods, reusable audio and mobile layout")

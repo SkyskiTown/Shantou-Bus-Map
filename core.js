@@ -138,9 +138,34 @@ function validateDirection(d,label){
     return stop;
   })};
 }
+// A route version is a complete route snapshot, not a patch to the current one.
+const versionGroup=r=>r.familyId||r.id;
+const periodLabel=r=>text(r.period)||'未标注时期';
+const periodKey=r=>text(r.period);
+function copyVersion(r){
+  return {...JSON.parse(JSON.stringify(r)),id:'',familyId:versionGroup(r),period:''};
+}
+// A period is user-defined, not an assumed date. Use the last added version
+// of each lineage by default; an explicit name filters that exact period.
+function selectVersions(routes,period=null){
+  const groups=new Map();
+  for(const r of routes){
+    if(period!==null&&periodKey(r)!==period)continue;
+    groups.set(versionGroup(r),r);
+  }
+  return [...groups.values()];
+}
 function validateRoute(r,{draft=false}={}){
   if(!r||typeof r!=='object')throw Error('线路格式无效');
   const out={id:ownString(r.id,'线路ID',100),number:ownString(r.number,'线路编号',100),start:ownString(r.start,'起始站',300),end:ownString(r.end,'终点站',300),outbound:validateDirection(r.outbound,'去程'),inbound:validateDirection(r.inbound,'回程')};
+  if(r.familyId!==undefined){
+    const f=ownString(r.familyId,'线路系列ID',100);
+    if(text(f))out.familyId=f;
+  }
+  if(r.period!==undefined){
+    const p=ownString(r.period,'时期名称',200);
+    if(text(p))out.period=p;
+  }
   if(draft)return out;
   if(!text(out.id)||!text(out.number)||!text(out.start)||!text(out.end))throw Error('请填写线路编号、起始站和终点站');
   for(const key of ['outbound','inbound']){
@@ -238,5 +263,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,versionGroup,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

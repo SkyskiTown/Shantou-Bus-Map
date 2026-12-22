@@ -316,3 +316,27 @@ test('return lane offset preserves shared right-angle corners and the reverse ar
   assert.deepEqual(D.offsetPolyline(points,10),[{x:0,y:10},{x:90,y:10},{x:90,y:100}]);
   assert.deepEqual(D.offsetPolyline([...points].reverse(),10),[{x:110,y:100},{x:110,y:-10},{x:0,y:-10}]);
 });
+
+test('historical route copies keep existing station data, version identity and old format',()=>{
+  const original={...route('a','6路',{heading:'',stops:[stop('旧站','甲路'),stop('老终点','乙路','左转')]}),period:'2018年版'};
+  const draft=C.copyVersion(original);
+  assert.equal(draft.familyId,'a');assert.equal(draft.id,'');assert.equal(draft.period,'');
+  draft.outbound.stops[0].station='新站';draft.id='b';draft.period='改道后';
+  const next=C.validateRoute(draft);
+  assert.equal(original.outbound.stops[0].station,'旧站');
+  assert.equal(C.versionGroup(next),C.versionGroup(original));
+  assert.deepEqual(C.validateProject({...proj(original,next)}).routes,[original,next]);
+  assert.deepEqual(C.selectVersions([original,next]),[next]);
+  assert.deepEqual(C.selectVersions([original,next],'2018年版'),[original]);
+  assert.deepEqual(C.selectVersions([original,next],'不存在'),[]);
+  assert.equal(C.periodLabel(route('c','9路',{heading:'',stops:[stop('甲','甲路')]})),'未标注时期');
+});
+test('station audio resolves by historical stop name and reuses common prompt clips in custom order',()=>{
+  const A=require('../announcement.js');
+  const template=[{kind:'prompt',label:'下一站'},{kind:'station'},{kind:'prompt',label:'请下车'}];
+  const a=A.resolveTemplate(template,'旧站'),b=A.resolveTemplate(template,'新站');
+  assert.deepEqual(a.map(x=>x.label),['下一站','旧站','请下车']);
+  assert.equal(a[0].key,b[0].key);assert.equal(a[2].key,b[2].key);assert.notEqual(a[1].key,b[1].key);
+  assert.deepEqual(A.stationList({outbound:{stops:[stop('甲','甲路'),C.emptyRow(),stop('乙','乙路')]}},'outbound').map(s=>s.index),[1,3]);
+  assert.throws(()=>A.validateTemplate([]),/片段/);assert.throws(()=>A.validateTemplate([{kind:'prompt',label:''}]),/无效/);
+});
