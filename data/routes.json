@@ -159,7 +159,7 @@
         {
           "station": "至平西堤路口",
           "road": "",
-          "movement": "",
+          "movement": "右转",
           "via": [
             {
               "road": "海滨路",
