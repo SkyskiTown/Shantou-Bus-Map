@@ -370,3 +370,25 @@ test('renumbered or rerouted history remains in its explicit lineage despite com
   assert.equal(original.number,'1');assert.equal(original.outbound.stops[0].station,'旧首站');
   assert.deepEqual(C.validateProject(proj(original,saved)).routes,[original,saved]);
 });
+
+test('announcement scopes isolate operator and era independently and preserve legacy keys',()=>{
+  const A=require('../announcement.js');
+  const a=A.scopeForRoute({company:'甲公司',period:'2018年版',number:'9'});
+  const b=A.scopeForRoute({company:'甲公司',period:'2024年版',number:'9'});
+  const c=A.scopeForRoute({company:'乙公司',period:'2018年版',number:'9'});
+  assert.equal(a,A.scopeForRoute({company:' 甲公司 ',period:'2018年版',number:'19'}));
+  assert.equal(A.scopeForRoute({}), '');
+  assert.equal(A.scopeLabel(a),'甲公司 · 2018年版');
+  assert.equal(A.scopeLabel(''),'通用素材（旧版）');
+  assert.equal(A.validScope(a),a);assert.equal(A.validScope(''),'');
+  assert.throws(()=>A.validScope('["",""]'),/格式/);
+  assert.throws(()=>A.validScope('invalid'),/格式/);
+  assert.equal(A.key('station','旧站'),JSON.stringify(['station','旧站']));
+  for(const kind of ['station','prompt']){
+    assert.equal(new Set(['',a,b,c].map(s=>A.key(kind,'同名',s))).size,4);
+  }
+  const order=[{kind:'station'},{kind:'prompt',label:'同名'}];
+  const fragments=A.resolveTemplate(order,'同名',a);
+  assert.deepEqual(fragments.map(f=>f.key),[A.key('station','同名',a),A.key('prompt','同名',a)]);
+  assert.notEqual(fragments[0].key,A.resolveTemplate(order,'同名',b)[0].key);
+});

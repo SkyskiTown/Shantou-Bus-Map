@@ -1,5 +1,6 @@
 """Real browser acceptance test for the route-only editor."""
 import json
+import base64
 import io
 import math
 import struct
@@ -695,13 +696,16 @@ with sync_playwright() as p:
         wav.setframerate(16000)
         wav.writeframes(b"".join(struct.pack("<h",int(1000*math.sin(2*math.pi*440*i/16000))) for i in range(3200)))
     fixture=buf.getvalue()
-    def add_audio(kind,label):
+    def add_audio(kind,label,filename=None):
         history.select_option("#audio-kind",kind)
         history.fill("#audio-label",label)
-        history.locator("#audio-file").set_input_files({"name":label+".wav","mimeType":"audio/wav","buffer":fixture})
+        history.locator("#audio-file").set_input_files({"name":filename or label+".wav","mimeType":"audio/wav","buffer":fixture})
         history.click("#audio-upload")
         expect(history.locator("#announce-message")).to_have_text("音频片段已保存在本机："+label,timeout=10000)
         expect(history.locator("#audio-upload")).to_be_enabled()
+    assert "乙公司 · 改道后" in history.locator("#announce-profile-label").inner_text()
+    assert "乙公司 · 改道后" in history.locator("#audio-profile-label").inner_text()
+    expect(history.locator("#announce-play")).to_be_enabled()
     add_audio("station","新站")
     add_audio("station","新终点")
     add_audio("station","旧站")
@@ -728,13 +732,61 @@ with sync_playwright() as p:
     history.reload()
     history.click("#tab-announcement")
     history.select_option("#announce-route","saved:"+versions[0]["id"])
-    expect(history.locator("#audio-list .audio-asset")).to_have_count(4,timeout=10000)
-    assert history.locator("#announce-preview .audio-piece").all_text_contents()==["旧站","通用提示"]
+    expect(history.locator("#announce-play")).to_be_enabled()
+    assert "甲公司 · 2018年版" in history.locator("#announce-profile-label").inner_text()
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(0)
+    assert "缺音频" in history.locator("#announce-preview").inner_text()
+    add_audio("station","旧站","旧版站名.wav")
+    add_audio("prompt","通用提示","旧版提示.wav")
+    history.locator("#announce-template [data-template-action=down]").first.click()
+    expect(history.locator("#announce-preview .audio-piece").first).to_have_text("通用提示")
+    history.click("#announce-play")
+    expect(history.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
+    history.select_option("#announce-route","saved:"+versions[1]["id"])
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(4)
+    assert "旧版提示.wav" not in history.locator("#audio-list").inner_text()
+    assert history.locator("#announce-preview .audio-piece").all_text_contents()==["新站","通用提示"]
+    # Legacy global audio import does not overwrite or automatically fill scoped material.
+    legacy_backup={"format":"shantou-bus-audio-library","version":1,
+                   "template":[{"kind":"station"},{"kind":"prompt","label":"通用提示"}],
+                   "clips":[{"kind":"station","label":"旧站","filename":"旧通用.wav",
+                             "data":"data:audio/wav;base64,"+base64.b64encode(fixture).decode()}]}
+    history.once("dialog",lambda d:d.accept())
+    history.locator("#audio-backup-file").set_input_files({"name":"legacy.json","mimeType":"application/json","buffer":json.dumps(legacy_backup,ensure_ascii=False).encode()})
+    expect(history.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(4)
+    history.select_option("#announce-profile","profile:")
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(1)
+    assert "旧通用.wav" in history.locator("#audio-list").inner_text()
+    history.select_option("#announce-profile","auto")
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(4)
+    # A backup captures every company/period even when only one is visible.
     with history.expect_download() as announcement_download:
         history.click("#audio-export")
     audio_backup=json.load(open(announcement_download.value.path(),encoding="utf-8"))
-    assert audio_backup["format"]=="shantou-bus-audio-library" and len(audio_backup["clips"])==4
-    assert audio_backup["template"]==[{"kind":"station"},{"kind":"prompt","label":"通用提示"}]
+    assert audio_backup["format"]=="shantou-bus-audio-library" and audio_backup["version"]==2
+    assert len(audio_backup["clips"])==7
+    profiles={v["scope"]:v["template"] for v in audio_backup["profiles"]}
+    old_scope=json.dumps(["甲公司","2018年版"],ensure_ascii=False,separators=(",",":"))
+    new_scope=json.dumps(["乙公司","改道后"],ensure_ascii=False,separators=(",",":"))
+    assert profiles[old_scope]==[{"kind":"prompt","label":"通用提示"},{"kind":"station"}]
+    assert profiles[new_scope]==profiles[""]==[{"kind":"station"},{"kind":"prompt","label":"通用提示"}]
+    assert {v["scope"] for v in audio_backup["clips"] if v["label"]=="旧站"}=={"",old_scope,new_scope}
+    history.reload()
+    history.click("#tab-announcement")
+    history.select_option("#announce-route","saved:"+versions[0]["id"])
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(2)
+    assert "旧版提示.wav" in history.locator("#audio-list").inner_text()
+    assert history.locator("#announce-preview .audio-piece").all_text_contents()==["通用提示","旧站"]
+    history.select_option("#announce-route","saved:"+versions[1]["id"])
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(4)
+    # Restoring the V2 backup preserves the three independent scopes and orders.
+    history.once("dialog",lambda d:d.accept())
+    history.locator("#audio-backup-file").set_input_files({"name":"scoped.json","mimeType":"application/json","buffer":json.dumps(audio_backup,ensure_ascii=False).encode()})
+    expect(history.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
+    history.select_option("#announce-route","saved:"+versions[0]["id"])
+    expect(history.locator("#audio-list .audio-asset")).to_have_count(2)
+    assert history.locator("#announce-preview .audio-piece").all_text_contents()==["通用提示","旧站"]
     history.set_viewport_size({"width":390,"height":844})
     assert history.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     history.screenshot(path="/tmp/shantou-route-announcement-mobile-test.png",full_page=True)
@@ -785,4 +837,4 @@ with sync_playwright() as p:
     assert history.locator("#history-version-list .history-version").count()==3
     assert history.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, reusable audio and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy and V2 audio backup, mobile layout")
