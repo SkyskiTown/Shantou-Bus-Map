@@ -27,7 +27,7 @@ function stationList(route,direction){
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
 let deps=null,dbPromise=null,clips=new Map(),template=clone(DEFAULT_TEMPLATE),ready=false;
-let current=0,stations=[],ctx=null,sources=[],generation=0,timer=null,busy=false;
+let current=0,stations=[],ctx=null,sources=[],generation=0,timer=null,busy=false,uploading=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const option=(v,s)=>'<option value="'+esc(v)+'">'+esc(s)+'</option>';
@@ -86,7 +86,7 @@ function renderPlayer(){
   $('announce-next-name').textContent=next?'下一站：'+next.name:st?'终点站':'请先填写站名';
   $('announce-prev').disabled=!st||current===0;$('announce-next').disabled=!next;
   $('announce-play').disabled=!st||busy||!ready;$('announce-stop').disabled=!busy;
-  $('audio-use-station').disabled=!st;
+  $('audio-use-station').disabled=!st||uploading;
   $('announce-preview').innerHTML=st?resolveTemplate(template,st.name).map(s=>'<span class="audio-piece'+(!clips.has(s.key)?' missing':'')+'">'+esc(s.label)+(clips.has(s.key)?'':'（缺音频）')+'</span>').join('<span class="piece-plus">＋</span>'):'';
   $('announce-stations').innerHTML=stations.map((s,i)=>'<button type="button" class="announce-station'+(i===current?' selected':'')+'" data-station-index="'+i+'" aria-pressed="'+(i===current)+'"><b>'+s.index+'</b><span>'+esc(s.name)+'</span><small>'+esc(s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
 }
@@ -163,14 +163,15 @@ async function previewClip(c){
 }
 function totalSize(values){return [...values].reduce((n,c)=>n+c.blob.size,0)}
 async function addClip(){
-  if(!ready){msg('音频库尚未就绪');return}
+  if(!ready||uploading){msg('音频库尚未就绪或正在保存');return}
   const kind=$('audio-kind').value,label=clean($('audio-label').value),file=$('audio-file').files[0];
   if(!label||label.length>300||!file){msg('请填写片段名称并选择音频文件');return}
   if(file.size===0||file.size>MAX_CLIP){msg('每个音频文件必须小于或等于 15 MB');return}
   const k=key(kind,label),prior=clips.get(k);
   if(totalSize(clips.values())-(prior?.blob.size||0)+file.size>MAX_TOTAL){msg('音频库超过 100 MB，请先备份并减少素材');return}
   if(prior&&!confirm('替换同名音频片段「'+label+'」？旧音频将被替换，所有引用该片段的报站使用新音频。'))return;
-  $('audio-upload').disabled=true;
+  uploading=true;for(const id of ['audio-kind','audio-label','audio-file','audio-upload','audio-use-station'])$(id).disabled=true;
+  msg('正在读取并保存音频：'+label);
   try{
     await audioContext().decodeAudioData(await file.arrayBuffer());
     const c={key:k,kind,label,filename:file.name.slice(0,300),blob:file};
@@ -183,7 +184,7 @@ async function addClip(){
     }
     $('audio-file').value='';renderLibrary();msg('音频片段已保存在本机：'+label);
   }catch(e){msg('无法保存音频，请检查文件格式、浏览器支持及存储空间：'+(e.message||'音频无法解码'))}
-  finally{$('audio-upload').disabled=false}
+  finally{uploading=false;for(const id of ['audio-kind','audio-label','audio-file','audio-upload'])$(id).disabled=false;$('audio-use-station').disabled=!stations[current]}
 }
 async function deleteClip(c){
   if(!confirm('删除「'+c.label+'」的音频片段？报站顺序仍会保留该引用，请先确认已有备份。'))return;
