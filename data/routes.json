@@ -158,8 +158,8 @@
         },
         {
           "station": "至平西堤路口",
-          "road": "",
-          "movement": ""
+          "road": "海滨路",
+          "movement": "右转"
         }
       ]
     },
