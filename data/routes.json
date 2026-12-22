@@ -127,9 +127,9 @@
           "movement": "直行"
         },
         {
-          "station": "",
-          "road": "",
-          "movement": ""
+          "station": "市中心医院",
+          "road": "汕樟路",
+          "movement": "左转"
         },
         {
           "station": "",
