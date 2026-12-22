@@ -523,11 +523,11 @@ with sync_playwright() as p:
     lanes=copying.locator("#diagram-canvas .network-route-lane")
     colors=lanes.evaluate_all("(els)=>[...new Set(els.map(e=>e.querySelector('.route-line').getAttribute('stroke')))]")
     assert len(colors)==2 and color_out in colors
-    assert copying.locator("#diagram-canvas .network-corridor[data-lane-count=2]").count()>0
+    assert copying.locator("#diagram-canvas .network-corridor[data-lane-count=\"2\"]").count()>0
     assert copying.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==2
     assert copying.locator("#diagram-canvas .network-station").count()==3
     # Both colors share actual endpoints, then fan out along their common corridor.
-    for edge in copying.locator("#diagram-canvas .network-corridor[data-lane-count=2]").all():
+    for edge in copying.locator("#diagram-canvas .network-corridor[data-lane-count=\"2\"]").all():
         paths=edge.locator(".route-line").evaluate_all("(els)=>els.map(e=>e.getAttribute('points').split(' '))")
         assert paths[0][0]==paths[1][0] and paths[0][-1]==paths[1][-1] and paths[0]!=paths[1]
     copying.select_option("#network-route",index=2)
