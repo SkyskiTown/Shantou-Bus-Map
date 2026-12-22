@@ -673,3 +673,32 @@ test('collision detours preserve road identity and disconnected same-name roads 
   const segments=[{road:'同名路',a:{x:0,y:0},b:{x:100,y:0}},{road:'同名路',a:{x:0,y:60},b:{x:100,y:60}}];
   assert.equal(D.roadLabels(segments).length,2);
 });
+
+test('multi-route grid shares verified road approaches without merging differently named terminal platforms',()=>{
+  const first=[stop('西端','西路'),stop('共站甲','主路','左转'),stop('共站乙','主路','直行'),{...stop('总站（1）','站场路','右转'),via:[{road:'站东路',movement:'左转'}]}];
+  const second=[stop('北端','北路'),stop('共站甲','主路','右转'),stop('共站乙','主路','直行'),{...stop('总站','站场路','左转'),via:[{road:'站西路',movement:'右转'}]}];
+  const back1=C.reverseStopList(first).stops,back2=C.reverseStopList(second).stops;
+  back1[0].station='总站';back2[0].station='总站（2）';
+  const a=route('a','2',{heading:'',stops:first},{heading:'',stops:back1}),b=route('b','4',{heading:'',stops:second},{heading:'',stops:back2});
+  const before=JSON.stringify([a,b]),c=D.buildNetworkSchematic([a,b]).components[0];
+  assert.equal(c.grid,true);
+  assertDistinctMarkers(c.layers.map(l=>l.chunk));
+  assert.equal(c.stations.filter(s=>s.road==='站场路').length,3);
+  assert.equal(new Set(c.stations.find(s=>s.name==='总站').refs.map(r=>r.routeId)).size,2);
+  assert.ok(c.edges.some(e=>e.road==='主路'&&e.lanes.length===2));
+  for(const [id,road] of [['a','站东路'],['b','站西路']]){
+    assert.ok(c.edges.some(e=>e.road===road&&e.lanes.some(l=>l.routeId===id&&l.directions.length===2)),road+' must use the same verified two-way corridor');
+  }
+  for(const l of c.layers)for(const s of l.chunk.segments){
+    assert.equal(s.edgeRoads.length,s.points.length-1);
+    assert.equal(s.edgeRoads.at(-1),s.road);
+  }
+  assert.ok(c.edges.every(e=>e.lanes.every(l=>l.refs.every(ref=>ref.road===e.road))));
+  assert.ok(c.edges.every(e=>Math.abs(e.a.x-e.b.x)<1e-6||Math.abs(e.a.y-e.b.y)<1e-6||Math.hypot(e.a.x-e.b.x,e.a.y-e.b.y)<120));
+  checkRoadLabels(c.edges,c.labels);
+  assert.equal(JSON.stringify([a,b]),before);
+  const overlay=D.buildOverlay(a);
+  assertDistinctMarkers(overlay.layers.map(l=>l.chunk));
+  const overlayEdges=D.networkCorridors(overlay.layers.map(l=>({...l,routeId:'a'})));
+  assert.ok(overlayEdges.some(e=>e.road==='站东路'&&e.lanes.some(l=>l.directions.length===2)));
+});

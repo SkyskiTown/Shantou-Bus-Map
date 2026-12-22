@@ -179,7 +179,54 @@ function roadMatchedReuse(path,lo,hi,reuse){
   return source.length===target.length&&source.every((r,i)=>r.road===target[i].road)?{...reuse,source,target}:null;
 }
 function translated(p,from,to){return {x:p.x+to.x-from.x,y:p.y+to.y-from.y}}
-function alignChunk(chunk,anchors,placed){
+// Fit a recorded rectilinear polyline between the shared endpoint constraints
+// by changing edge lengths, rather than rotating the entire road sequence.
+function fitOrthogonalSpan(source,start,end){
+  const edges=source.slice(1).map((p,i)=>{const a=source[i],dx=p.x-a.x,dy=p.y-a.y;return {axis:Math.abs(dx)>=Math.abs(dy)?'x':'y',sign:Math.sign(Math.abs(dx)>=Math.abs(dy)?dx:dy)||1,length:Math.hypot(dx,dy)}});
+  const residual={x:0,y:0};
+  for(const axis of ['x','y']){
+    const list=edges.filter(e=>e.axis===axis),target=end[axis]-start[axis];
+    if(!list.length){residual[axis]=target;continue}
+    const signs=new Set(list.map(e=>e.sign));
+    const min=e=>Math.min(30,e.length*.45);
+    let low=signs.has(-1)?-Infinity:list.reduce((n,e)=>n+min(e),0),high=signs.has(1)?Infinity:-list.reduce((n,e)=>n+min(e),0);
+    // A short monotone span may need to shrink below its preferred length.
+    const feasible=Math.max(low,Math.min(high,target));
+    residual[axis]=target-feasible;
+    const total=t=>list.reduce((n,e)=>n+e.sign*Math.max(min(e),e.length+e.sign*t*Math.max(.25,e.length/152)),0);
+    let l=-1,h=1;while(total(l)>feasible+1e-7&&l>-1e6)l*=2;while(total(h)<feasible-1e-7&&h<1e6)h*=2;
+    for(let i=0;i<55;i++){const m=(l+h)/2;if(total(m)<feasible)l=m;else h=m}
+    for(const e of list)e.fitted=Math.max(min(e),e.length+e.sign*(l+h)/2*Math.max(.25,e.length/152));
+  }
+  // Rare inconsistent anchor directions require a schematic jog. Keep it
+  // local to one edge, rather than skewing the entire route onto a diagonal.
+  let jog=-1;
+  if(Math.hypot(residual.x,residual.y)>1e-6){
+    let best=-Infinity;
+    edges.forEach((e,i)=>{const other=e.axis==='x'?'y':'x';const value=(Math.abs(residual[other])>1e-6?1000:0)+e.fitted;if(value>best){best=value;jog=i}});
+  }
+  const shapes=[],vertices=[{...start}];let pos={...start};
+  for(let i=0;i<edges.length;i++){
+    const e=edges[i],other=e.axis==='x'?'y':'x',next={...pos,[e.axis]:pos[e.axis]+e.sign*e.fitted},shape=[{...pos}];
+    if(i===jog){
+      const dest={x:next.x+residual.x,y:next.y+residual.y};
+      if(Math.abs(residual[other])>1e-6){
+        const midpoint={...pos,[e.axis]:pos[e.axis]+e.sign*e.fitted*.5};
+        shape.push(midpoint,{...midpoint,[other]:dest[other]});
+      }else{
+        const gap=46,half=e.sign*e.fitted*.5;
+        shape.push({...pos,[e.axis]:pos[e.axis]+half},{...pos,[e.axis]:pos[e.axis]+half,[other]:pos[other]+gap},
+          {...dest,[e.axis]:dest[e.axis]-half,[other]:dest[other]+gap},{...dest,[e.axis]:dest[e.axis]-half});
+      }
+      shape.push(dest);pos=dest;
+    }else{shape.push(next);pos=next}
+    const clean=shape.filter((p,i)=>!i||!near(p,shape[i-1]));if(clean.length<2)clean.push({...pos});
+    shapes.push(clean);vertices.push({...pos});
+  }
+  if(shapes.length){vertices[vertices.length-1]={...end};shapes.at(-1)[shapes.at(-1).length-1]={...end}}
+  return {shapes,vertices,jog:jog!==-1};
+}
+function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map()){
   const path=indexedPath(chunk);if(!path.points.length)return chunk;
   const pins=[];
   for(const st of chunk.stations){
@@ -194,7 +241,7 @@ function alignChunk(chunk,anchors,placed){
     const a=pins[k-1],b=pins[k],lo=a.at,hi=b.at;
     if(lo===hi)continue;
     const source=path.points.slice(lo,hi+1),metric=pathMetrics(source);
-    const reuse=roadMatchedReuse(path,lo,hi,sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi)));
+    const reuse=roadMatchedReuse(path,lo,hi,terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi)));
     if(reuse){
       const target=pathMetrics(reuse.points);
       // Match actual road boundaries before interpolating station/step points.
@@ -247,6 +294,16 @@ function alignChunk(chunk,anchors,placed){
           roads.push(reuse.edgeRoads[Math.max(0,k-1)]||seg.segment.road);d+=len;
         }
         pieces.set(seg,points);pieceRoads.set(seg,roads);shared.add(seg);
+      }
+    }else if(orthogonal){
+      const fit=fitOrthogonalSpan(source,a.point,b.point);
+      for(let i=lo;i<=hi;i++)mapped[i]=fit.vertices[i-lo];
+      for(const seg of path.segments)if(seg.start>=lo&&seg.end<=hi){
+        const points=[mapped[seg.start]],roads=[];
+        for(let i=seg.start;i<seg.end;i++)for(const p of fit.shapes[i-lo].slice(1)){
+          points.push(p);roads.push(path.edgeRoads[i]);
+        }
+        pieces.set(seg,points);pieceRoads.set(seg,roads);
       }
     }else{
       const p=source[0],q=source.at(-1),dx=q.x-p.x,dy=q.y-p.y,ax=b.point.x-a.point.x,ay=b.point.y-a.point.y,den=dx*dx+dy*dy;
@@ -343,7 +400,7 @@ function pointSegmentDistance(p,a,b){
 // another corridor ID. Any coincident unverified segment is bent away while
 // keeping station/turn endpoints attached. Ordinary point crossings are not
 // shared corridors. Geometry here is schematic, not surveyed street geometry.
-function separateCorridors(chunk,placed){
+function separateCorridors(chunk,placed,planned=[]){
   const prior=[],occupied=[];
   for(const l of placed){
     occupied.push(...l.chunk.stations.map(s=>s.point));
@@ -352,20 +409,73 @@ function separateCorridors(chunk,placed){
   const seen=[...prior],markers=occupied.concat(chunk.stations.map(s=>s.point));
   let serial=0;
   const newId=()=>placed.length+':'+serial++;
-  function free(a,b){
+  function free(a,b,road){
     if(near(a,b))return true;
     return !seen.some(e=>corridorsClash(a,b,e.a,e.b))&&
-      !markers.some(p=>!near(p,a)&&!near(p,b)&&pointSegmentDistance(p,a,b)<20);
+      !markers.some(p=>!near(p,a)&&!near(p,b)&&pointSegmentDistance(p,a,b)<20)&&
+      !planned.some(s=>s.road!==road&&!near(s.point,a)&&!near(s.point,b)&&pointSegmentDistance(s.point,a,b)<20);
   }
   // Choose a parallel offset with tapered joins. A segment may cross a
   // different path at an isolated point, but must not run down its centerline.
-  function detour(a,b){
-    if(free(a,b))return [a,b];
+  // In the grid layout, score compact candidates instead of falling back
+  // to a giant triangle when a vertex happens to be close to a station.
+  // Coincident unverified centerlines remain a hard exclusion; a point
+  // crossing is allowed because it does not create a shared road or stop.
+  function compactDetour(a,b,road){
+    if(free(a,b,road))return [a,b];
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+    if(len<1e-7)return [a,b];
+    const ux=dx/len,uy=dy/len,obstacles=markers.concat(planned.filter(s=>s.road!==road).map(s=>s.point)),clean=points=>points.filter((p,i)=>!i||!near(p,points[i-1]));
+    let best=null;
+    function offer(input){
+      const points=clean(input);let cost=0;
+      for(let i=1;i<points.length;i++){
+        const p=points[i-1],q=points[i],length=Math.hypot(q.x-p.x,q.y-p.y);cost+=length;
+        if(Math.abs(q.x-p.x)>1e-6&&Math.abs(q.y-p.y)>1e-6)cost+=Math.max(0,length-70)*8;
+        if(seen.some(e=>{const c=edgeCoverage(p,q,e.a,e.b);return c&&c.overlap>1e-5}))return;
+        for(const e of seen)if(corridorsClash(p,q,e.a,e.b))cost+=130;
+        for(const m of obstacles){
+          if(near(p,m)||near(q,m))continue;
+          const endDistance=Math.min(Math.hypot(p.x-m.x,p.y-m.y),Math.hypot(q.x-m.x,q.y-m.y));
+          const d=pointSegmentDistance(m,p,q);
+          // A pre-existing corner near a marker cannot be moved by detouring
+          // its edge. Penalize approaches towards the marker, not endpoint
+          // proximity that every candidate necessarily has.
+          if(d<20&&d<endDistance-1e-5)cost+=(20-d)*28;
+        }
+      }
+      cost+=(points.length-2)*16;
+      if(!best||cost<best.cost)best={cost,points};
+    }
+    offer([a,b]);
+    for(const offset of [26,40,54,70,92,116,146,180])for(const sign of [1,-1]){
+      const n=offset*sign,vx=-uy*n,vy=ux*n,taper=Math.min(len*.4,offset);
+      // Perpendicular jog, 45-degree taper, and asymmetric inset provide
+      // alternatives when another route already occupies the initial turn.
+      offer([a,{x:a.x+vx,y:a.y+vy},{x:b.x+vx,y:b.y+vy},b]);
+      offer([a,{x:a.x+ux*taper+vx,y:a.y+uy*taper+vy},{x:b.x-ux*taper+vx,y:b.y-uy*taper+vy},b]);
+      for(const t of len<220?[.25,.5,.75]:[]){
+        const mid={x:a.x+dx*t+vx,y:a.y+dy*t+vy};
+        offer([a,mid,b]);
+      }
+      if(best&&best.cost<=len+offset*2+32)break;
+    }
+    if(best)return best.points;
+    // With a finite number of occupied edges, a compact non-collinear
+    // crossing can always be found without fabricating a shared corridor.
+    for(let k=1;;k++){
+      const angle=k*2.399963229728653,rad=20+Math.floor(k/24)*12,mid={x:(a.x+b.x)/2+Math.cos(angle)*rad,y:(a.y+b.y)/2+Math.sin(angle)*rad};
+      offer([a,mid,b]);if(best)return best.points;
+    }
+  }
+  function detour(a,b,road){
+    if(planned.length)return compactDetour(a,b,road);
+    if(free(a,b,road))return [a,b];
     const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
     const taper=Math.min(28,len*.27);
     for(let offset=46;offset<=460;offset+=23)for(const sign of [1,-1]){
       const n=offset*sign,points=[a,{x:a.x+ux*taper-uy*n,y:a.y+uy*taper+ux*n},{x:b.x-ux*taper-uy*n,y:b.y-uy*taper+ux*n},b];
-      if(points.slice(1).every((p,i)=>free(points[i],p)))return points;
+      if(points.slice(1).every((p,i)=>free(points[i],p,road)))return points;
     }
     // If the local corridor is very congested, choose another two-bend
     // orientation. A finite set of existing line segments cannot block all
@@ -385,7 +495,7 @@ function separateCorridors(chunk,placed){
       const source=s.sharedPath&&prior.find(e=>{
         const c=edgeCoverage(a,b,e.a,e.b);return e.id!=null&&e.road===road&&c&&c.overlap>=c.len-1e-5;
       });
-      const shape=source?[a,b]:detour(a,b);
+      const shape=source?[a,b]:detour(a,b,road);
       for(let j=1;j<shape.length;j++){
         const id=source?source.id:newId(),p=shape[j-1],q=shape[j];
         points.push(q);corridorIds.push(id);edgeRoads.push(road);seen.push({a:p,b:q,id,road});
@@ -452,7 +562,9 @@ function buildOverlay(route){
     const pins=new Map(anchors),counts=new Map();
     for(const s of moved.stations){const k=stationKey(s);counts.set(k,(counts.get(k)||0)+1)}
     for(const s of moved.stations){const k=stationKey(s);if(counts.get(k)>1&&!pins.has(k))pins.set(k,s.point)}
-    moved=alignChunk(moved,pins,placed);
+    const sibling=layers.find(l=>l.direction!==direction&&l.chunk.stations.some(s=>matches.some(m=>stationKey(m)===stationKey(s))));
+    const terminalSpans=terminalApproaches(moved,sibling?.chunk,anchors,pins,[]);
+    moved=alignChunk(moved,pins,placed,false,terminalSpans);
     remember(finishChunk(moved,anchors,placed),direction,!!matches.length);
     return !!matches.length;
   }
@@ -478,7 +590,7 @@ function offsetPolyline(points,offset){
 // A line-network schematic is built from the recorded route polylines,
 // never from a road-to-station relationship graph. A shared stop identity is
 // a positional constraint; a road name alone does not establish stop order.
-function placeNetworkChunk(item,anchors,headings,placed){
+function placeNetworkChunk(item,anchors,headings,placed,layers){
   const chunk=item.chunk,matches=chunk.stations.filter(s=>anchors.has(stationKey(s)));
   let moved=chunk;
   if(matches.length){
@@ -506,7 +618,9 @@ function placeNetworkChunk(item,anchors,headings,placed){
   const pins=new Map(anchors),counts=new Map();
   for(const st of moved.stations){const k=stationKey(st);counts.set(k,(counts.get(k)||0)+1)}
   for(const st of moved.stations){const k=stationKey(st);if(counts.get(k)>1&&!pins.has(k))pins.set(k,st.point)}
-  return finishChunk(alignChunk(moved,pins,placed),anchors,placed);
+  const sibling=layers.find(l=>l.routeId===item.routeId&&l.direction!==item.direction&&l.chunk.stations.some(s=>matches.some(m=>stationKey(m)===stationKey(s))));
+  const terminalSpans=terminalApproaches(moved,sibling?.chunk,anchors,pins,[]);
+  return finishChunk(alignChunk(moved,pins,placed,false,terminalSpans),anchors,placed);
 }
 // Split verified common corridor portions at every endpoint. Each atomic
 // corridor retains every route and its actual traversal direction, including
@@ -583,6 +697,195 @@ function roadLabels(edges,stations=[]){
   }
   return labels;
 }
+// For a multiply-connected network, solve all shared stops together before
+// drawing any routes. The old incremental layout made the first route's
+// illustrative distances immutable, forcing later routes to twist around
+// incompatible anchor positions. Grid constraints keep straight road runs
+// straight and prefer the directions from the recorded turns.
+// A route may use different terminal platforms in the two directions.
+// With an identical recorded reverse road sequence from the last common
+// stop, reuse the approach. The distinct terminal marker stays on its own
+// position on the terminal road; it never becomes the other stop's identity.
+function terminalApproaches(raw,sibling,anchors,pins,planned){
+  const result=new Map();if(!sibling||raw.stations.length<2||sibling.stations.length<2)return result;
+  const path=indexedPath(raw),other=indexedPath(sibling);
+  for(const side of ['first','last']){
+    const first=side==='first',st=first?raw.stations[0]:raw.stations.at(-1),adj=first?raw.stations[1]:raw.stations.at(-2),key=stationKey(st),anchor=stationKey(adj);
+    if(anchors.has(key)||!anchors.has(anchor))continue;
+    const terminal=first?sibling.stations.at(-1):sibling.stations[0],adjacent=sibling.stations.find(s=>stationKey(s)===anchor);
+    if(!adjacent||stationKey(terminal)===key||terminal.road!==st.road)continue;
+    const i=path.stations.get(first?st.index:adj.index),j=path.stations.get(first?adj.index:st.index);
+    const u=other.stations.get(terminal.index),v=other.stations.get(adjacent.index);
+    if(i===j||u===v||spanSignature(path,i,j)!==spanSignature(other,first?u:v,first?v:u))continue;
+    // Orient the known path away from the old platform, independently of
+    // the direction in which the sibling travels.
+    let points=u<v?other.points.slice(u,v+1):other.points.slice(v,u+1).reverse();
+    let roads=u<v?other.edgeRoads.slice(u,v):other.edgeRoads.slice(v,u).reverse();
+    if(!roads.length||roads[0]!==st.road||new Set(roads).size<2)continue;
+    const metric=pathMetrics(points),run=roadRuns(roads)[0],limit=metric.lengths[run.end],obstacles=[...anchors].filter(([k])=>k!==key).map(([,p])=>p);
+    obstacles.push(...planned.filter(s=>s.key!==key).map(s=>s.point));
+    const free=p=>obstacles.every(q=>Math.hypot(p.x-q.x,p.y-q.y)>=STATION_CLEARANCE-1e-6);
+    let chosen=null;
+    // Prefer the same terminal road's existing line, with a separated stop.
+    for(const d of [54,72,90,108,126,144,180,216])if(d<limit-18&&free(metric.at(d))){
+      const p=metric.at(d),next=metric.lengths.findIndex((v,i)=>i>0&&v>d+1e-6);
+      if(next<1)continue;
+      points=[p,...points.slice(next)];roads=roads.slice(next-1);chosen=p;break;
+    }
+    if(!chosen){
+      // Platforms may be beyond one another along the same road. Extend
+      // only that road, preserving every verified approach and corner.
+      const a=points[0],b=points[1],length=Math.hypot(b.x-a.x,b.y-a.y)||1,dx=(a.x-b.x)/length,dy=(a.y-b.y)/length;
+      for(const d of [54,72,90,108,126,144,180,216,270]){
+        const p={x:a.x+dx*d,y:a.y+dy*d};if(!free(p))continue;
+        points=[p,...points];roads=[st.road,...roads];chosen=p;break;
+      }
+    }
+    if(!chosen)continue;
+    // Pin the new platform independently. Match only this sibling's proven
+    // span, not arbitrary sections carrying a similar road name.
+    const reuse=first?{points,edgeRoads:roads}:{points:points.slice().reverse(),edgeRoads:roads.slice().reverse()};
+    if(!roadMatchedReuse(path,i,j,reuse))continue;
+    pins.set(key,chosen);const slot=planned.find(s=>s.key===key);if(slot)slot.point=chosen;
+    result.set(JSON.stringify(first?[key,anchor]:[anchor,key]),reuse);
+  }
+  return result;
+}
+function gridNetwork(group,initialLayers,initialAnchors){
+  const ids=[...initialAnchors.keys()],index=new Map(ids.map((k,i)=>[k,i])),n=ids.length;
+  const rawByOrder=new Map(group.map(l=>[l.order,l.chunk])),oriented=[],relations=[],usage=new Map();
+  for(const l of initialLayers){
+    const raw=rawByOrder.get(l.order),actual=new Map(l.chunk.stations.map(s=>[s.index,s.point]));
+    let best={score:-Infinity,chunk:raw};
+    for(let turns=0;turns<4;turns++){
+      const candidate=rotateRouteChunk(raw,turns),st=candidate.stations;let score=0;
+      for(let i=1;i<st.length;i++){
+        const a=st[i-1],b=st[i],p=actual.get(a.index),q=actual.get(b.index),dx=b.point.x-a.point.x,dy=b.point.y-a.point.y,ex=q.x-p.x,ey=q.y-p.y;
+        const len=Math.hypot(dx,dy)*Math.hypot(ex,ey);
+        if(len)score+=(dx*ex+dy*ey)/len*(a.road===b.road?3:1);
+      }
+      if(score>best.score)best={score,chunk:candidate};
+    }
+    const chunk=best.chunk,path=indexedPath(chunk);
+    oriented.push({...l,chunk});
+    for(const st of chunk.stations){const k=stationKey(st);usage.set(k,(usage.get(k)||0)+1)}
+    for(let i=1;i<chunk.stations.length;i++){
+      const a=chunk.stations[i-1],b=chunk.stations[i],u=index.get(stationKey(a)),v=index.get(stationKey(b));
+      if(u===v)continue;
+      const lo=path.stations.get(a.index),hi=path.stations.get(b.index),points=path.points.slice(lo,hi+1),xs=new Set(),ys=new Set();
+      for(let k=1;k<points.length;k++){
+        const dx=points[k].x-points[k-1].x,dy=points[k].y-points[k-1].y;
+        if(Math.abs(dx)>1e-6)xs.add(Math.sign(dx));if(Math.abs(dy)>1e-6)ys.add(Math.sign(dy));
+      }
+      const straight=xs.size+ys.size===1;
+      relations.push({u,v,dx:b.point.x-a.point.x,dy:b.point.y-a.point.y,xs,ys,straight,weight:straight?8:points.length<=4?3:1,priority:straight?(a.road===b.road?4:3):points.length<=4?2:1});
+    }
+  }
+  // Weld perpendicular coordinates for a confirmed straight connection,
+  // except when it would collapse two differently named/located stops.
+  const parents={x:ids.map((_,i)=>i),y:ids.map((_,i)=>i)};
+  function root(axis,i){const p=parents[axis];while(p[i]!==i){p[i]=p[p[i]];i=p[i]}return i}
+  function weld(axis,u,v){
+    const a=root(axis,u),b=root(axis,v),other=axis==='x'?'y':'x';if(a===b)return;
+    const used=new Set();
+    for(let i=0;i<n;i++)if(root(axis,i)===a)used.add(root(other,i));
+    for(let i=0;i<n;i++)if(root(axis,i)===b&&used.has(root(other,i)))return;
+    parents[axis][b]=a;
+  }
+  const order=[...relations].sort((a,b)=>b.priority-a.priority);
+  for(const r of order)if(r.straight){if(!r.xs.size)weld('x',r.u,r.v);if(!r.ys.size)weld('y',r.u,r.v)}
+  function solve(axis){
+    const dim=axis==='x'?'dx':'dy',signs=axis==='x'?'xs':'ys',nodes=new Map(),constraints=[];
+    for(let i=0;i<n;i++){
+      const k=root(axis,i),seed=initialAnchors.get(ids[i])[axis];
+      if(!nodes.has(k))nodes.set(k,{seed:0,count:0,edges:[],out:new Map(),degree:0,value:0});
+      const node=nodes.get(k);node.seed+=seed;node.count++;
+    }
+    for(const node of nodes.values()){node.seed/=node.count;node.value=node.seed}
+    for(const r of relations){
+      const a=root(axis,r.u),b=root(axis,r.v);if(a===b)continue;
+      nodes.get(a).edges.push({to:b,delta:-r[dim],w:r.weight});
+      nodes.get(b).edges.push({to:a,delta:r[dim],w:r.weight});
+    }
+    // Least-squares preferred distances, with a weak tie to the existing
+    // orientation. Positions are determined by all recorded routes.
+    for(let k=0;k<350;k++)for(const node of nodes.values()){
+      let sum=node.seed*.08,weight=.08;
+      for(const e of node.edges){sum+=(nodes.get(e.to).value+e.delta)*e.w;weight+=e.w}
+      node.value=sum/weight;
+    }
+    // Direction constraints are admitted in order of evidence. A directed
+    // cycle is inconsistent; don't silently reverse an entire street for it.
+    function reaches(from,to){
+      const stack=[from],seen=new Set();
+      while(stack.length){const k=stack.pop();if(k===to)return true;if(seen.has(k))continue;seen.add(k);stack.push(...nodes.get(k).out.keys())}
+      return false;
+    }
+    for(const r of order){
+      if(r[signs].size!==1)continue;
+      let a=root(axis,r.u),b=root(axis,r.v);if(a===b)continue;
+      if([...r[signs]][0]<0)[a,b]=[b,a];
+      const gap=r.straight?90:Math.min(90,Math.max(40,Math.abs(r[dim])*.35));
+      const prev=nodes.get(a).out.get(b);
+      if(prev!=null){nodes.get(a).out.set(b,Math.max(prev,gap));continue}
+      if(reaches(b,a))continue;
+      nodes.get(a).out.set(b,gap);nodes.get(b).degree++;
+    }
+    for(const [a,node] of nodes)for(const [b,gap] of node.out)constraints.push({a,b,gap});
+    for(let k=0;k<180;k++)for(const {a,b,gap} of constraints){
+      const p=nodes.get(a),q=nodes.get(b),d=gap-(q.value-p.value);
+      if(d>0){p.value-=d*.5;q.value+=d*.5}
+    }
+    const queue=[...nodes].filter(([,node])=>!node.degree).map(([k])=>k);
+    for(let i=0;i<queue.length;i++){
+      const p=nodes.get(queue[i]);for(const [b,gap] of p.out){const q=nodes.get(b);q.value=Math.max(q.value,p.value+gap);if(!--q.degree)queue.push(b)}
+    }
+    // Reserve a station-sized gap between independent grid lines. Every
+    // different station remains distinct without a late diagonal displacement.
+    const sorted=[...nodes.values()].sort((a,b)=>a.value-b.value);
+    const center=sorted.reduce((n,p)=>n+p.value,0)/Math.max(1,sorted.length);
+    for(let i=1;i<sorted.length;i++)sorted[i].value=Math.max(sorted[i].value,sorted[i-1].value+54);
+    const shift=sorted.reduce((n,p)=>n+p.value,0)/Math.max(1,sorted.length)-center;
+    for(const p of sorted)p.value=Math.round(p.value-shift);
+    return i=>nodes.get(root(axis,i)).value;
+  }
+  const x=solve('x'),y=solve('y'),plan=new Map(ids.map((k,i)=>[k,{x:x(i),y:y(i)}]));
+  const planned=ids.map(k=>({key:k,road:JSON.parse(k)[1],point:plan.get(k)})),anchors=new Map(),placed=[],layers=[],stations=new Map();
+  const routeUsage=new Map();
+  for(const l of oriented)for(const st of l.chunk.stations){const k=stationKey(st);if(!routeUsage.has(k))routeUsage.set(k,new Set());routeUsage.get(k).add(l.routeId)}
+  const priority=l=>[l.chunk.stations[0],l.chunk.stations.at(-1)].filter(s=>s&&routeUsage.get(stationKey(s))?.size>1).length;
+  for(let i=0;i<oriented.length;i++){
+    const a=oriented[i],j=oriented.findIndex((b,k)=>k>i&&b.routeId===a.routeId&&b.direction!==a.direction&&priority(b)>priority(a));
+    if(j>=0)[oriented[i],oriented[j]]=[oriented[j],oriented[i]];
+  }
+  for(const item of oriented){
+    const raw=item.chunk,pins=new Map(planned.map(s=>[s.key,s.point])),path=indexedPath(raw);
+    // A new intermediate stop can still ride on a proven shared corridor:
+    // use the already drawn physical span instead of inventing a parallel.
+    const common=raw.stations.filter(s=>anchors.has(stationKey(s)));
+    for(let i=1;i<common.length;i++){
+      const a=common[i-1],b=common[i],lo=path.stations.get(a.index),hi=path.stations.get(b.index);
+      if(!roadMatchedReuse(path,lo,hi,sharedSpan(placed,stationKey(a),stationKey(b),spanSignature(path,lo,hi))))continue;
+      for(const st of raw.stations)if(st.index>a.index&&st.index<b.index&&!anchors.has(stationKey(st))&&usage.get(stationKey(st))===1)pins.delete(stationKey(st));
+    }
+    for(const [key,point] of anchors)pins.set(key,point);
+    const sibling=layers.find(l=>l.routeId===item.routeId&&l.direction!==item.direction);
+    let chunk=sibling?reverseGeometry(sibling.chunk,raw):null;
+    if(chunk&&chunk.stations.some(s=>pins.has(stationKey(s))&&!near(pins.get(stationKey(s)),s.point)))chunk=null;
+    if(!chunk){
+      const terminalSpans=terminalApproaches(raw,sibling?.chunk,anchors,pins,planned);
+      const aligned=alignChunk(raw,pins,placed,true,terminalSpans);
+      chunk=separateCorridors(separateStations(aligned,pins,placed),placed,planned);
+    }
+    const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk)});
+    for(const st of chunk.stations){
+      const key=stationKey(st);anchors.set(key,st.point);
+      if(!stations.has(key))stations.set(key,{id:key,name:st.name,road:st.road,point:st.point,refs:[]});
+      stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:st.index});
+    }
+  }
+  return {layers,stations:[...stations.values()]};
+}
 function buildNetworkSchematic(routes){
   const chunks=[],roads=new Set(),routeList=routes.map((r,index)=>({id:r.id,number:r.number,company:C.companyKey(r),index}));
   let gaps=0;
@@ -624,7 +927,7 @@ function buildNetworkSchematic(routes){
       // An exact reverse is usable only if every already-established anchor
       // agrees. Otherwise align the independently recorded path instead.
       if(chunk&&chunk.stations.some(s=>anchors.has(stationKey(s))&&!near(anchors.get(stationKey(s)),s.point)))chunk=null;
-      if(!chunk)chunk=placeNetworkChunk(item,anchors,headings,placed);
+      if(!chunk)chunk=placeNetworkChunk(item,anchors,headings,placed,layers);
       const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk)});
       for(const s of chunk.stations){
         const key=stationKey(s);
@@ -633,8 +936,12 @@ function buildNetworkSchematic(routes){
         stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:s.index});
       }
     }
-    const edges=networkCorridors(layers),markers=[...stations.values()],labels=roadLabels(edges,markers);
-    components.push({layers,stations:markers,edges,labels,routeIds:[...new Set(layers.map(l=>l.routeId))]});
+    const sharedCount=[...stations.values()].filter(s=>new Set(s.refs.map(r=>r.routeId)).size>1).length;
+    // A single shared station is not enough to constrain a global grid.
+    // Multi-anchor components need a simultaneous solve instead of a greedy fit.
+    const grid=sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors):null;
+    const finalLayers=grid?grid.layers:layers,markers=grid?grid.stations:[...stations.values()],edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
+    components.push({layers:finalLayers,stations:markers,edges,labels,routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:!!grid});
   }
   return {routes:routeList,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps};
 }
