@@ -138,11 +138,11 @@
         },
         {
           "station": "外马新兴路口",
-          "road": "",
+          "road": "外马路",
           "movement": "直行"
         },
         {
-          "station": "",
+          "station": "外马邮电局",
           "road": "",
           "movement": ""
         },
