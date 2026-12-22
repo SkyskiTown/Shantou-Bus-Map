@@ -307,9 +307,48 @@ test('overlay retains diverging routes, common station anchor and unconnected fr
   assert.equal(D.buildOverlay({outbound:{stops:[]},inbound:{stops:[stop('单向站','甲路')]}}).layers.length,1);
   assert.equal(D.buildOverlay({outbound:{stops:[]},inbound:{stops:[]}}).layers.length,0);
 });
-test('overlay does not anchor same name on different roads or ambiguous repeated stations',()=>{
+test('overlay merges repeated visits to the same road and station but not different roads',()=>{
   const m=D.buildOverlay({outbound:{stops:[stop('同名站','甲路'),stop('同名站','甲路','直行')]},inbound:{stops:[stop('同名站','甲路'),stop('同名站','乙路','右转')]}});
-  assert.equal(m.anchored,0);assert.equal(m.unanchored,1);
+  assert.equal(m.anchored,1);assert.equal(m.unanchored,0);
+  const a=m.layers[0].chunk,b=m.layers[1].chunk;
+  assert.deepEqual(a.stations[0].point,a.stations[1].point);
+  assert.deepEqual(a.stations[0].point,b.stations[0].point);
+  assert.notDeepEqual(a.stations[0].point,b.stations[1].point);
+  assert.ok(a.segments[0].points.some(p=>p.x!==a.stations[0].point.x||p.y!==a.stations[0].point.y));
+});
+test('all common stations coincide when the return omits or adds stops on the same road',()=>{
+  const r={outbound:{stops:[stop('甲','同一路'),stop('乙','同一路','直行'),stop('丙','同一路','直行'),stop('丁','同一路','直行')]},
+    inbound:{stops:[stop('丁','同一路'),stop('丙','同一路','直行'),stop('甲','同一路','直行')]}};
+  const m=D.buildOverlay(r),a=m.layers[0].chunk,b=m.layers[1].chunk;
+  assert.equal(m.exactReverse,false);
+  for(const s of b.stations)assert.deepEqual(s.point,a.stations.find(x=>x.name===s.name).point);
+  assert.ok(b.segments.every(s=>s.sharedPath));
+  assert.ok(b.segments.flatMap(s=>s.points).every(p=>p.y===a.stations[0].point.y));
+  assert.deepEqual(b.segments.at(-1).points,[...a.segments[1].points].reverse().concat([a.segments[0].points[0]]) );
+});
+test('distinct extra stops on the same shared path stay distinct without shifting shared stations',()=>{
+  const r={outbound:{stops:[stop('甲','同一路'),stop('仅去程','同一路','直行'),stop('乙','同一路','直行')]},inbound:{stops:[stop('乙','同一路'),stop('仅回程','同一路','直行'),stop('甲','同一路','直行')]}};
+  const m=D.buildOverlay(r),a=m.layers[0].chunk,b=m.layers[1].chunk;
+  assert.deepEqual(a.stations[0].point,b.stations[2].point);assert.deepEqual(a.stations[2].point,b.stations[0].point);
+  assert.notDeepEqual(a.stations[1].point,b.stations[1].point);assert.equal(a.stations[1].point.y,b.stations[1].point.y);
+  assert.ok(b.segments.every(x=>x.sharedPath));
+});
+test('a partial reverse shares a multi-road path, and a detour reconnects to all shared stations',()=>{
+  const a=[stop('甲','甲路'),stop('中间站','甲路','直行'),{...stop('乙','丙路','右转'),via:[{road:'乙路',movement:'左转'}]},stop('丙','丙路','直行'),stop('丁','丁路','右转')];
+  const b=[stop('丁','丁路'),stop('绕行站','绕行路','左转'),stop('丙','丙路','右转'),stop('乙','丙路','直行'),{...stop('甲','甲路','右转'),via:[{road:'乙路',movement:'左转'}]}];
+  const r={outbound:{stops:a},inbound:{stops:b}},before=JSON.stringify(r),m=D.buildOverlay(r),out=m.layers[0].chunk,back=m.layers[1].chunk;
+  for(const s of back.stations.filter(s=>s.name!=='绕行站'))assert.deepEqual(s.point,out.stations.find(x=>x.name===s.name).point);
+  assert.ok(back.segments.filter(s=>s.stationIndex>=4).every(s=>s.sharedPath));
+  assert.ok(back.segments.filter(s=>s.stationIndex<4).every(s=>!s.sharedPath));
+  assert.equal(JSON.stringify(r),before);
+  for(const s of back.stations){const seg=back.segments.filter(x=>x.stationIndex===s.index).at(-1);if(seg)assert.deepEqual(seg.points.at(-1),s.point)}
+});
+test('unknown movement keeps a gap while the identical station still shares a position',()=>{
+  const m=D.buildOverlay({outbound:{stops:[stop('甲','甲路'),stop('乙','甲路','直行')]},inbound:{stops:[stop('乙','甲路'),stop('甲','甲路','')]}});
+  assert.equal(m.layers.length,3);
+  assert.equal(m.layers[1].chunk.segments.length,0);
+  assert.equal(m.layers[2].chunk.segments.length,0);
+  assert.deepEqual(m.layers[2].chunk.stations[0].point,m.layers[0].chunk.stations[0].point);
 });
 test('return lane offset preserves shared right-angle corners and the reverse arrow',()=>{
   const points=[{x:0,y:0},{x:100,y:0},{x:100,y:100}];

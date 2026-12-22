@@ -361,29 +361,33 @@ function overlaySvg(model,color,routeId){
     const {x,y}=st.point,shared=new Set(st.refs.map(r=>r.direction)).size>1;
     const indexes=st.refs.map(r=>(r.direction==='outbound'?'去':'回')+r.index).join(' / ');
     place(st.point,indexes+' '+st.name,14,[[0,-34],[0,34],[0,-58],[0,58],[92,0],[-92,0]],'#20363c');
-    return '<g class="overlay-station diagram-station" data-shared="'+shared+'"><title>'+esc(indexes+' · '+st.name+' · '+st.road)+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+(st.refs[0].direction==='outbound'?'去':'回')+'</text>')+'</g>';
+    return '<g class="overlay-station diagram-station" data-shared="'+shared+'" data-station-name="'+esc(st.name)+'" data-station-road="'+esc(st.road)+'"><title>'+esc(indexes+' · '+st.name+' · '+st.road)+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+(st.refs[0].direction==='outbound'?'去':'回')+'</text>')+'</g>';
   }).join('');
+  const arrowLayers=[];
   const paths=layers.map(l=>{
-    const returning=l.direction==='inbound',offset=returning?10:0;
+    const arrows=[];
+    const returning=l.direction==='inbound';
     const pieces=l.chunk.segments.map(s=>{
-      const points=D.offsetPolyline(s.points,offset),end=points[points.length-1];
+      const points=s.points,end=points[points.length-1];
       let a=points[0],b=points[1],longest=0;
       for(let j=1;j<points.length;j++){const len=Math.hypot(points[j].x-points[j-1].x,points[j].y-points[j-1].y);if(len>longest){a=points[j-1];b=points[j];longest=len}}
-      const t=.55,dx=b.x-a.x,dy=b.y-a.y,cx=a.x+dx*t,cy=a.y+dy*t,ux=dx/(longest||1),uy=dy/(longest||1);
+      const t=.68,dx=b.x-a.x,dy=b.y-a.y,cx=a.x+dx*t,cy=a.y+dy*t,ux=dx/(longest||1),uy=dy/(longest||1);
       // A short solid patch under the arrow ensures the arrow stays inside
       // the colored dashed return lane rather than falling into a dash gap.
       const patch=returning?'<line x1="'+(cx-ux*9)+'" y1="'+(cy-uy*9)+'" x2="'+(cx+ux*9)+'" y2="'+(cy+uy*9)+'" stroke="'+color+'" stroke-width="8"/>':'';
-      if(!model.exactReverse||!returning){
+      if(!returning||!model.exactReverse&&!s.sharedPath){
         const vertical=s.heading%2===1;
         place(s.label,s.road,12,vertical?[[65,0],[-65,0],[0,-29],[0,29]]:[[0,-22],[0,24],[0,-45],[0,48]],color);
       }
-      return '<g class="diagram-segment" data-direction="'+l.direction+'" data-movement="'+esc(s.movement)+'"><title>'+esc(name(l.direction)+' · '+s.from+' → '+s.movement+'进入'+s.road)+'</title><polyline class="route-line" points="'+pointString(points)+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"'+(returning?' stroke-dasharray="20 9"':'')+'/>'+patch+inlineArrow(a,b,t,1,13,6,routeId)+(s.intermediate?'<circle cx="'+end.x+'" cy="'+end.y+'" r="4.5" fill="'+color+'" stroke="white" stroke-width="1.5"/>':'')+'</g>';
+      arrows.push(inlineArrow(a,b,t,1,13,6,routeId));
+      return '<g class="diagram-segment" data-direction="'+l.direction+'" data-movement="'+esc(s.movement)+'"><title>'+esc(name(l.direction)+' · '+s.from+' → '+s.movement+'进入'+s.road)+'</title><polyline class="route-line" points="'+pointString(points)+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"'+(returning?' stroke-dasharray="20 9"':'')+'/>'+patch+(s.intermediate?'<circle cx="'+end.x+'" cy="'+end.y+'" r="4.5" fill="'+color+'" stroke="white" stroke-width="1.5"/>':'')+'</g>';
     }).join('');
     // A single station or an isolated piece must still be visible and labeled.
     if(l.chunk.stations.length&&(!model.exactReverse||!returning))place(l.chunk.stations[0].point,l.chunk.originRoad,12,[[0,52],[0,-56],[72,0],[-72,0]],'#58747a');
-    return '<g class="overlay-direction" data-direction="'+l.direction+'">'+pieces+'</g>';
+    arrowLayers.push('<g class="overlay-direction overlay-arrows" data-direction="'+l.direction+'">'+arrows.join('')+'</g>');
+    return '<g class="overlay-direction overlay-lines" data-direction="'+l.direction+'">'+pieces+'</g>';
   }).join('');
-  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+stations+labels.join(''))+'</div>';
+  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+labels.join(''))+'</div>';
 }
 function diagramRecordList(model,direction){
   return '<ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong><button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road)+'</p>'+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
@@ -392,7 +396,7 @@ function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound;
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · 去程 '+a.stations+' 站 / 回程 '+b.stations+' 站 · '+(a.stepCount+b.stepCount)+' 个行驶步骤'+(a.gaps+b.gaps?' · '+(a.gaps+b.gaps)+' 处断开':'');
   $('diagram-legend').innerHTML=diagramKey('去程（实线）','arrow',color)+diagramKey('回程（虚线）','dashed',color)+diagramKey('公交站点（去/回序号）','dot',color);
-  $('diagram-note').textContent=(model.exactReverse?'原路返回：共用相对路径，回程线稍作偏移以显示双向箭头。':'按同路同名的共有站点尝试对齐两方向，未能对齐的路径保持独立；无共同站点的片段在同一画布分开放置。')+' 图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'');
+  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'同路同名站点共用一个位置；共有站间的相同行驶路径重叠显示，不同路径分别连接共有站点。无共同站点的片段分开放置。')+' 图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'');
   if(!model.layers.length)diagramEmpty('去程、回程均暂无完整站点资料。请先填写站点名称与所在道路。');
   else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft');
   $('diagram-details').hidden=!a.records.length&&!b.records.length;

@@ -100,48 +100,196 @@ function reverseGeometry(a,b){
   }
   return {...b,segments,stations:b.stations.map((s,i)=>({...s,point:{...a.stations[n-i-1].point}}))};
 }
-function buildOverlay(route){
-  const outbound=buildRoute(route.outbound),inbound=buildRoute(route.inbound),layers=[];
-  let bottom=-300,exactReverse=false,anchored=0,unanchored=0;
-  function addSeparate(chunk,direction){
-    const b=chunkBounds(chunk),moved=moveChunk(chunk,-b.minX,bottom+300-b.minY);
-    bottom+=300+b.maxY-b.minY;
-    layers.push({direction,chunk:moved,aligned:false});
-    return moved;
+// Each path has ordered vertices, with stations located at the end of their
+// recorded leg. This also handles a fragment which begins during a multi-step leg.
+function indexedPath(chunk){
+  const points=[],segments=[],stations=new Map(),lengths=[];
+  const add=p=>{points.push({...p});lengths.push(points.length===1?0:lengths.at(-1)+Math.hypot(p.x-points.at(-2).x,p.y-points.at(-2).y));return points.length-1};
+  let cursor=0;
+  const consume=()=>{const s=chunk.segments[cursor++];if(!points.length)add(s.points[0]);
+    const start=points.length-1;
+    for(const p of s.points.slice(1))add(p);
+    segments.push({segment:s,start,end:points.length-1});
+  };
+  for(const st of chunk.stations){
+    while(cursor<chunk.segments.length&&chunk.segments[cursor].stationIndex<=st.index)consume();
+    if(!points.length)add(st.point);
+    stations.set(st.index,points.length-1);
   }
-  outbound.chunks.forEach(c=>addSeparate(c,'outbound'));
-  // No ambiguous repeated station identity may anchor a layout.
-  const anchors=new Map(),counts=new Map();
-  for(const l of layers)for(const s of l.chunk.stations){
-    const k=stationKey(s);counts.set(k,(counts.get(k)||0)+1);anchors.set(k,s.point);
+  while(cursor<chunk.segments.length)consume();
+  return {points,segments,stations,lengths};
+}
+const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1e-7;
+const sameRoadStraight=s=>s.from===s.road&&s.delta===0;
+function spanSignature(path,a,b){
+  const forward=a<b,lo=Math.min(a,b),hi=Math.max(a,b);
+  let segs=path.segments.filter(s=>s.start>=lo&&s.end<=hi).map(s=>s.segment);
+  if(!forward)segs=segs.reverse().map(s=>({...s,from:s.road,road:s.from,delta:Math.abs(s.delta)===2?2:-s.delta}));
+  // Extra stops on the same road do not change the physical road sequence.
+  return JSON.stringify(segs.filter(s=>!sameRoadStraight(s)).map(s=>[s.from,s.road,mod(s.delta,4)]));
+}
+function pathMetrics(points){
+  const lengths=[0];for(let i=1;i<points.length;i++)lengths.push(lengths.at(-1)+Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y));
+  const total=lengths.at(-1);
+  function at(d){
+    if(d<=0)return {...points[0]};if(d>=total)return {...points.at(-1)};
+    let lo=0,hi=lengths.length-1;while(hi-lo>1){const mid=(hi+lo)>>1;if(lengths[mid]<d)lo=mid;else hi=mid}
+    const a=points[lo],b=points[hi],t=(d-lengths[lo])/(lengths[hi]-lengths[lo]||1);
+    return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
   }
-  const returnCounts=new Map();
-  for(const c of inbound.chunks)for(const s of c.stations){
-    const k=stationKey(s);returnCounts.set(k,(returnCounts.get(k)||0)+1);
+  function slice(a,b){
+    const out=[at(a)];for(let i=1;i<points.length-1;i++)if(lengths[i]>a+1e-7&&lengths[i]<b-1e-7)out.push({...points[i]});
+    const end=at(b);if(!near(out.at(-1),end)||out.length===1)out.push(end);return out;
   }
-  for(const [k,n] of counts)if(n!==1||returnCounts.get(k)!==1)anchors.delete(k);
-  for(const c of inbound.chunks){
-    const reverse=outbound.chunks.length===1&&inbound.chunks.length===1?reverseGeometry(layers[0].chunk,c):null;
-    if(reverse){layers.push({direction:'inbound',chunk:reverse,aligned:true});exactReverse=true;anchored++;continue}
-    const matches=c.stations.filter(s=>anchors.has(stationKey(s)));
-    if(!matches.length){addSeparate(c,'inbound');unanchored++;continue}
-    // Select one shared station as anchor and a quarter-turn layout. Distances
-    // are illustrative: never stretch or force a second station into place.
-    let best=null;
-    for(let turn=0;turn<4;turn++){
-      const rotated=rotateRouteChunk(c,turn);
-      const pairs=rotated.stations.filter(s=>anchors.has(stationKey(s))).map(s=>{
-        const a=anchors.get(stationKey(s));return {x:a.x-s.point.x,y:a.y-s.point.y};
-      });
-      for(const p of pairs){
-        let equal=0,error=0;
-        for(const q of pairs){const d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<.01)equal++;error+=d}
-        if(!best||equal>best.equal||equal===best.equal&&error<best.error)best={turn,x:p.x,y:p.y,equal,error};
+  return {lengths,total,at,slice};
+}
+function segmentShape(s,points,sharedPath=false){
+  let a=points[0],b=points.at(-1),longest=-1;
+  for(let i=1;i<points.length;i++){const len=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);if(len>longest){longest=len;a=points[i-1];b=points[i]}}
+  return {...s,points,label:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},heading:mod(Math.round(Math.atan2(b.y-a.y,b.x-a.x)/(Math.PI/2)),4),sharedPath};
+}
+// Reuse one already-drawn road sequence, even if one direction skips stations.
+// Different road sequences between the same stations remain distinct.
+function sharedSpan(placed,first,last,signature){
+  for(const l of placed){
+    const path=l.path,starts=l.chunk.stations.filter(s=>stationKey(s)===first),ends=l.chunk.stations.filter(s=>stationKey(s)===last);
+    for(const a of starts)for(const b of ends){
+      const i=path.stations.get(a.index),j=path.stations.get(b.index);
+      if(i===j||spanSignature(path,i,j)!==signature)continue;
+      const points=i<j?path.points.slice(i,j+1):path.points.slice(j,i+1).reverse();
+      if(pathMetrics(points).total>0)return points;
+    }
+  }
+  return null;
+}
+function translated(p,from,to){return {x:p.x+to.x-from.x,y:p.y+to.y-from.y}}
+function alignChunk(chunk,anchors,placed){
+  const path=indexedPath(chunk);if(!path.points.length)return chunk;
+  const pins=[];
+  for(const st of chunk.stations){
+    const p=anchors.get(stationKey(st));if(p)pins.push({at:path.stations.get(st.index),point:p,key:stationKey(st)});
+  }
+  if(!pins.length)return chunk;
+  const mapped=path.points.map(p=>({...p})),pieces=new Map(),shared=new Set();
+  const first=pins[0],last=pins.at(-1);
+  for(let i=0;i<=first.at;i++)mapped[i]=translated(path.points[i],path.points[first.at],first.point);
+  for(let i=last.at;i<path.points.length;i++)mapped[i]=translated(path.points[i],path.points[last.at],last.point);
+  for(let k=1;k<pins.length;k++){
+    const a=pins[k-1],b=pins[k],lo=a.at,hi=b.at;
+    if(lo===hi)continue;
+    const source=path.points.slice(lo,hi+1),metric=pathMetrics(source);
+    const reuse=sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi));
+    if(reuse){
+      const target=pathMetrics(reuse);
+      const base=i=>metric.total?metric.lengths[i-lo]/metric.total*target.total:0;
+      // Different stop names may fall at the same illustrative midpoint when
+      // directions have different extra stops. Keep them distinguishable by
+      // sliding only unshared stops along the common path, in travel order.
+      const inner=chunk.stations.map(s=>({s,i:path.stations.get(s.index)})).filter(({i})=>i>lo&&i<hi);
+      const occupied=placed.flatMap(l=>l.chunk.stations).map(s=>({key:stationKey(s),point:s.point}));
+      const controls=[{i:lo,d:0}];
+      for(let n=0;n<inner.length;n++){
+        const {s,i}=inner[n],d=base(i),min=controls.at(-1).d,max=n+1<inner.length?base(inner[n+1].i):target.total;
+        const free=x=>{const p=target.at(x);return occupied.every(o=>o.key===stationKey(s)||Math.hypot(o.point.x-p.x,o.point.y-p.y)>=30)};
+        let selected=d;
+        if(!free(d))for(const shift of [36,-36,55,-55,72,-72,18,-18]){
+          const c=d+shift;if(c>min+16&&c<max-16&&free(c)){selected=c;break}
+        }
+        controls.push({i,d:selected});occupied.push({key:stationKey(s),point:target.at(selected)});
+      }
+      controls.push({i:hi,d:target.total});
+      let control=1;
+      const distances=new Map();
+      for(let i=lo;i<=hi;i++){
+        while(control<controls.length-1&&i>controls[control].i)control++;
+        const a=controls[control-1],b=controls[control],den=base(b.i)-base(a.i);
+        const t=den?(base(i)-base(a.i))/den:0;
+        distances.set(i,a.d+(b.d-a.d)*t);
+      }
+      const distance=i=>distances.get(i);
+      for(let i=lo;i<=hi;i++)mapped[i]=target.at(distance(i));
+      for(const seg of path.segments)if(seg.start>=lo&&seg.end<=hi){
+        const points=target.slice(distance(seg.start),distance(seg.end));pieces.set(seg,points);shared.add(seg);
+      }
+    }else{
+      const p=source[0],q=source.at(-1),dx=q.x-p.x,dy=q.y-p.y,ax=b.point.x-a.point.x,ay=b.point.y-a.point.y,den=dx*dx+dy*dy;
+      // A similarity transform preserves recorded turn angles in a diverging
+      // span. A closed loop is kept visible instead of collapsing to a point.
+      const rigid=den>1e-7&&Math.hypot(ax,ay)>1e-7;
+      const u=rigid?(ax*dx+ay*dy)/den:1,v=rigid?(ay*dx-ax*dy)/den:0;
+      for(let i=lo;i<=hi;i++){
+        const old=path.points[i],x=old.x-p.x,y=old.y-p.y,t=metric.total?metric.lengths[i-lo]/metric.total:(i-lo)/(hi-lo);
+        mapped[i]={x:a.point.x+u*x-v*y+(rigid?0:(ax-dx)*t),y:a.point.y+v*x+u*y+(rigid?0:(ay-dy)*t)};
+      }
+      // When an outbound/return loop visits the same stop again, a purely
+      // straight recorded span cannot be collapsed; draw a small loop.
+      if(near(a.point,b.point)&&mapped.slice(lo,hi+1).every(p=>near(p,a.point))){
+        for(let i=lo+1;i<hi;i++){const t=(i-lo)/(hi-lo);mapped[i]={x:a.point.x+90*Math.sin(Math.PI*t),y:a.point.y+50*Math.sin(2*Math.PI*t)}}
+        if(hi===lo+1){const seg=path.segments.find(s=>s.start===lo&&s.end===hi);if(seg)pieces.set(seg,[a.point,{x:a.point.x+64,y:a.point.y-44},{x:a.point.x+64,y:a.point.y+44},b.point])}
       }
     }
-    const chunk=moveChunk(rotateRouteChunk(c,best.turn),best.x,best.y);
+    // Copy the actual anchor values, not floating point approximations.
+    mapped[lo]={...a.point};mapped[hi]={...b.point};
+  }
+  for(const pin of pins)mapped[pin.at]={...pin.point};
+  return {...chunk,stations:chunk.stations.map(st=>({...st,point:{...mapped[path.stations.get(st.index)]}})),segments:path.segments.map(s=>{
+    const points=pieces.has(s)?pieces.get(s).map(p=>({...p})):mapped.slice(s.start,s.end+1).map(p=>({...p}));
+    points[0]={...mapped[s.start]};points[points.length-1]={...mapped[s.end]};
+    return segmentShape(s.segment,points,shared.has(s));
+  })};
+}
+function stationHeading(chunk,st){
+  const arriving=chunk.segments.filter(s=>s.stationIndex===st.index).at(-1);
+  if(arriving)return arriving.heading;
+  const next=chunk.segments.find(s=>s.stationIndex>st.index);
+  return next?mod(next.heading-next.delta,4):null;
+}
+function buildOverlay(route){
+  const outbound=buildRoute(route.outbound),inbound=buildRoute(route.inbound),layers=[],placed=[],anchors=new Map(),headings=new Map();
+  let bottom=-300,exactReverse=false,anchored=0,unanchored=0;
+  function remember(chunk,direction,aligned){
+    layers.push({direction,chunk,aligned});placed.push({chunk,path:indexedPath(chunk)});
+    for(const s of chunk.stations){const key=stationKey(s);if(!anchors.has(key)){anchors.set(key,s.point);headings.set(key,stationHeading(chunk,s))}}
     bottom=Math.max(bottom,chunkBounds(chunk).maxY);
-    layers.push({direction:'inbound',chunk,aligned:true});anchored++;
+  }
+  function place(chunk,direction){
+    const matches=chunk.stations.filter(s=>anchors.has(stationKey(s)));
+    let moved;
+    if(!matches.length){
+      const b=chunkBounds(chunk);moved=moveChunk(chunk,-b.minX,bottom+300-b.minY);
+      bottom+=300+b.maxY-b.minY;
+    }else{
+      let best=null;
+      for(let turn=0;turn<4;turn++){
+        const rotated=rotateRouteChunk(chunk,turn);
+        const pairs=rotated.stations.filter(s=>anchors.has(stationKey(s))).map(s=>{
+          const key=stationKey(s),a=anchors.get(key),from=headings.get(key),to=stationHeading(rotated,s);
+          const penalty=from===null||to===null?0:mod(from+(direction==='inbound'?2:0)-to,4);
+          return {x:a.x-s.point.x,y:a.y-s.point.y,penalty:Math.min(penalty,4-penalty)};
+        });
+        const penalty=pairs.reduce((n,p)=>n+p.penalty,0);
+        for(const p of pairs){
+          let equal=0,error=0;
+          for(const q of pairs){const d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<.01)equal++;error+=d}
+          if(!best||equal>best.equal||equal===best.equal&&(error<best.error||error===best.error&&penalty<best.penalty))best={turn,x:p.x,y:p.y,equal,error,penalty};
+        }
+      }
+      moved=moveChunk(rotateRouteChunk(chunk,best.turn),best.x,best.y);
+    }
+    // Same road + same station is a single identity, including later visits.
+    // Different roads with the same station name remain independent.
+    const pins=new Map(anchors),counts=new Map();
+    for(const s of moved.stations){const k=stationKey(s);counts.set(k,(counts.get(k)||0)+1)}
+    for(const s of moved.stations){const k=stationKey(s);if(counts.get(k)>1&&!pins.has(k))pins.set(k,s.point)}
+    moved=alignChunk(moved,pins,placed);
+    remember(moved,direction,!!matches.length);
+    return !!matches.length;
+  }
+  outbound.chunks.forEach(c=>place(c,'outbound'));
+  for(const c of inbound.chunks){
+    const reverse=outbound.chunks.length===1&&inbound.chunks.length===1?reverseGeometry(layers[0].chunk,c):null;
+    if(reverse){remember(reverse,'inbound',true);exactReverse=true;anchored++;continue}
+    if(place(c,'inbound'))anchored++;else unanchored++;
   }
   return {outbound,inbound,layers,exactReverse,anchored,unanchored};
 }

@@ -479,6 +479,10 @@ with sync_playwright() as p:
     assert overlay.locator('.overlay-direction[data-direction=outbound] .direction-arrow').count()==4
     assert overlay.locator('.overlay-direction[data-direction=inbound] .direction-arrow').count()==4
     assert overlay.locator('.overlay-station[data-shared=true]').count()==3
+    # Reverse paths actually use the same geometry, not two offset lanes.
+    path_out=overlay.locator('.overlay-lines[data-direction=outbound] .route-line').evaluate_all("(els)=>els.map(e=>e.getAttribute('points').split(' '))")
+    path_back=overlay.locator('.overlay-lines[data-direction=inbound] .route-line').evaluate_all("(els)=>els.map(e=>e.getAttribute('points').split(' '))")
+    assert path_back==[list(reversed(points)) for points in reversed(path_out)]
     assert set(overlay.locator(".route-line").evaluate_all("(els)=>els.map(e=>e.getAttribute('stroke'))"))=={color_out}
     assert overlay.locator('.overlay-direction[data-direction=inbound] .route-line').first.get_attribute("stroke-dasharray")=="20 9"
     assert "原路返回" in copying.locator("#diagram-note").inner_text()
@@ -522,6 +526,36 @@ with sync_playwright() as p:
     copying.select_option("#diagram-direction","outbound")
     assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_second
     assert copying.locator("#diagram-canvas .direction-arrow").count()==1
+    # Partial reverse: not every outbound stop is served on the return.
+    # The same road/station identities must still use exactly one SVG marker
+    # and the line must traverse those actual marker coordinates.
+    partial=browser.new_context(viewport={"width":1366,"height":950}).new_page()
+    def ps(name,road,move=""):
+        return {"station":name,"road":road,"movement":move}
+    partial_route={"id":"partial-overlap","number":"部分重合测试","start":"甲","end":"丁",
+        "outbound":{"heading":"","stops":[ps("甲","甲路"),ps("仅去程","甲路","直行"),ps("乙","甲路","直行"),ps("丁","甲路","直行")]},
+        "inbound":{"heading":"","stops":[ps("丁","甲路"),ps("乙","甲路","直行"),ps("仅回程","甲路","直行"),ps("甲","甲路","直行")]}}
+    partial_data={"format":"shantou-bus-route-records","version":1,"routes":[partial_route],"draft":partial_route,"draftRevision":2}
+    partial.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(partial_data,ensure_ascii=False))+")")
+    partial.goto("http://127.0.0.1:8765/")
+    partial.click("#tab-diagram")
+    partial.click("#diagram-line")
+    o=partial.locator("#diagram-canvas [data-overlay=true]")
+    assert o.locator(".overlay-station").count()==5
+    assert o.locator(".overlay-station[data-shared=true]").count()==3
+    for name in ["甲","乙","丁"]:
+        assert o.locator('.overlay-station[data-station-name="'+name+'"]').count()==1
+    for direction in ["outbound","inbound"]:
+        points=o.locator('.overlay-lines[data-direction='+direction+'] .route-line').evaluate_all("(els)=>els.flatMap(e=>Array.from(e.points,p=>[p.x,p.y]))")
+        markers=o.locator(".overlay-station[data-shared=true] > circle:first-of-type").evaluate_all("(els)=>els.map(e=>[e.cx.baseVal.value,e.cy.baseVal.value])")
+        assert all(p in points for p in markers)
+        assert len(set(p[1] for p in points))==1
+    separate=o.locator('.overlay-station[data-shared=false] > circle:first-of-type').evaluate_all("(els)=>els.map(e=>[e.cx.baseVal.value,e.cy.baseVal.value])")
+    assert separate[0]!=separate[1]
+    partial.click("#diagram-rotate-right")
+    assert o.locator(".overlay-station[data-shared=true]").count()==3
+    partial.click("#diagram-rotate-reset")
+    partial.screenshot(path="/tmp/shantou-route-partial-overlap-test.png",full_page=True)
     # Insert directly between stations in either direction, with no shifting
     # or rewriting of the existing intermediate driving steps.
     inserting=browser.new_context(viewport={"width":390,"height":844}).new_page()
