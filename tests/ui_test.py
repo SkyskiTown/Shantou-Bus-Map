@@ -589,6 +589,34 @@ with sync_playwright() as p:
     isolated.click("#diagram-fit")
     isolated.screenshot(path="/tmp/shantou-route-whole-network-test.png",full_page=True)
 
+    # Path and station collision regression: a common start alone does not
+    # establish shared road geometry. Same-name stops on different roads and
+    # different-name stops on the same road must have separated SVG markers.
+    collision=browser.new_context(viewport={"width":1366,"height":950}).new_page()
+    ca=net_route("碰撞甲",[ps("共同起点","甲路"),ps("同名终点","甲路","直行")])
+    cb=net_route("碰撞乙",[ps("共同起点","甲路"),ps("同名终点","乙路","直行")])
+    cc=net_route("碰撞丙",[ps("共同起点","甲路"),ps("另一终点","甲路","直行")])
+    cd=net_route("绕行线",[ps("共同甲","甲路"),ps("同名中站","甲路","直行"),ps("共同乙","甲路","直行")])
+    cd["inbound"]["stops"]=[ps("共同乙","甲路"),ps("同名中站","乙路","直行"),ps("共同甲","甲路","直行")]
+    collision_data={"format":"shantou-bus-route-records","version":1,"routes":[ca,cb,cc,cd],"draft":cd,"draftRevision":2}
+    collision.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(collision_data,ensure_ascii=False))+")")
+    collision.goto("http://127.0.0.1:8765/")
+    collision.click("#tab-diagram")
+    collision.click("#diagram-line")
+    def assert_marker_spacing(selector):
+        pts=collision.locator(selector).evaluate_all("(els)=>els.map(e=>[e.cx.baseVal.value,e.cy.baseVal.value])")
+        assert all(math.hypot(a[0]-b[0],a[1]-b[1])>=45.999 for i,a in enumerate(pts) for b in pts[:i]),pts
+    assert collision.locator(".overlay-station").count()==4
+    assert collision.locator('.overlay-station[data-station-name="同名中站"]').count()==2
+    assert_marker_spacing(".overlay-station > circle:first-of-type")
+    collision.screenshot(path="/tmp/shantou-route-distinct-overlay-test.png",full_page=True)
+    collision.click("#diagram-network")
+    assert collision.locator(".network-station").count()==8
+    assert collision.locator('.network-station[data-station-name="共同起点"][data-route-count="3"]').count()==1
+    assert collision.locator('.network-corridor[data-lane-count="2"],.network-corridor[data-lane-count="3"]').count()==0
+    assert_marker_spacing(".network-station > circle:first-of-type")
+    collision.screenshot(path="/tmp/shantou-route-distinct-network-test.png",full_page=True)
+
     # Insert directly between stations in either direction, with no shifting
     # or rewriting of the existing intermediate driving steps.
     inserting=browser.new_context(viewport={"width":390,"height":844}).new_page()

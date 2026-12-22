@@ -568,3 +568,58 @@ test('GitHub data sync checks parent before committing, stores binary blobs sepa
   assert.deepEqual([...new Uint8Array(await restored.audio.clips[0].blob.arrayBuffer())],[1,2,3]);
   assert.equal((await S.pushSnapshot(api,{head:newHead,tree:newTree,files:newFiles,has:true},newHead,routeData,audio)).changed,false);
 });
+
+function assertDistinctMarkers(chunks){
+  const found=new Map();
+  for(const chunk of chunks)for(const s of chunk.stations){
+    const key=JSON.stringify([s.name,s.road]);
+    if(found.has(key))assert.deepEqual(s.point,found.get(key));
+    else found.set(key,s.point);
+    const leg=chunk.segments.filter(x=>x.stationIndex===s.index).at(-1);
+    if(leg)assert.deepEqual(leg.points.at(-1),s.point);
+  }
+  const points=[...found.values()];
+  for(let i=0;i<points.length;i++)for(let j=0;j<i;j++)
+    assert.ok(Math.hypot(points[i].x-points[j].x,points[i].y-points[j].y)>=45.999,'distinct stations must not overlap');
+}
+test('network separates coincident stations with different names or roads, even from one shared origin',()=>{
+  const create=(id,name,road)=>route(id,id,{heading:'',stops:[stop('共同起点','甲路'),stop(name,road,'直行')]});
+  const routes=[create('a','终点','甲路'),create('b','终点','乙路'),create('c','另一站','甲路')];
+  const snapshot=JSON.stringify(routes),network=D.buildNetworkSchematic(routes),group=network.components[0];
+  assert.equal(group.stations.length,4);
+  assert.equal(group.stations.find(s=>s.name==='共同起点').refs.length,3);
+  assertDistinctMarkers(group.layers.map(l=>l.chunk));
+  assert.ok(group.edges.every(e=>e.lanes.length===1),'unverified centerlines cannot become shared corridors');
+  assert.equal(JSON.stringify(routes),snapshot);
+});
+test('overlay and network distinguish different traversed roads between the same two shared stops',()=>{
+  const a=[stop('共同甲','甲路'),stop('仅去程','甲路','直行'),stop('共同乙','甲路','直行')];
+  const b=[stop('共同乙','甲路'),stop('仅回程','支路','直行'),stop('共同甲','甲路','直行')];
+  const r=route('a','1',{heading:'',stops:a},{heading:'',stops:b}),overlay=D.buildOverlay(r);
+  assert.equal(overlay.exactReverse,false);
+  assertDistinctMarkers(overlay.layers.map(l=>l.chunk));
+  assert.ok(overlay.layers[1].chunk.segments.every(s=>!s.sharedPath));
+  const group=D.buildNetworkSchematic([r]).components[0];
+  assertDistinctMarkers(group.layers.map(l=>l.chunk));
+  assert.ok(group.edges.every(e=>e.lanes.every(l=>l.directions.length===1)),'different roads cannot share a two-way centerline');
+});
+test('a same-name stop on a different road never becomes the same marker in either diagram',()=>{
+  const r=route('a','1',{heading:'',stops:[stop('共同甲','甲路'),stop('同名','甲路','直行'),stop('共同乙','甲路','直行')]},
+    {heading:'',stops:[stop('共同乙','甲路'),stop('同名','乙路','直行'),stop('共同甲','甲路','直行')]});
+  assertDistinctMarkers(D.buildOverlay(r).layers.map(l=>l.chunk));
+  const c=D.buildNetworkSchematic([r]).components[0];
+  assert.equal(c.stations.filter(s=>s.name==='同名').length,2);
+  assertDistinctMarkers(c.layers.map(l=>l.chunk));
+  for(let rotation=0;rotation<4;rotation++){
+    const group=D.layoutNetworkSchematic([c],rotation).groups[0];
+    const [a,b]=group.stations.filter(s=>s.name==='同名');
+    assert.ok(Math.hypot(a.point.x-b.point.x,a.point.y-b.point.y)>=45.999);
+  }
+});
+test('repeat stops within a single direction share only their own identity without changing rows',()=>{
+  const direction={heading:'',stops:[stop('共同甲','甲路'),stop('乙','乙路','右转'),stop('共同甲','甲路','左转'),stop('共同甲','另一条路','直行')]};
+  const before=JSON.stringify(direction),m=D.buildSingleRoute(direction);
+  assertDistinctMarkers(m.chunks);
+  assert.equal(m.records.length,4);
+  assert.equal(JSON.stringify(direction),before);
+});

@@ -322,9 +322,16 @@ function lineChunkSvg(chunk,i,color,routeId){
       inlineArrow(s.points[s.points.length-2],end,.55,1,13,6,routeId)+
       (s.intermediate?'<circle cx="'+end.x+'" cy="'+end.y+'" r="4.5" fill="'+color+'" stroke="white" stroke-width="1.5"/>':'')+'</g>';
   }).join('');
-  const points=chunk.stations.map(s=>'<g class="diagram-station"><title>'+esc('第 '+s.index+' 站 '+s.name+' · '+s.road)+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/><text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+s.index+'</text></g>').join('');
-  for(const s of chunk.stations)occupied.push({x:s.point.x-15,y:s.point.y-15,w:30,h:30});
-  for(const s of chunk.stations)place(s.point,s.name,14,[[0,-27],[0,27],[0,-49],[0,49]],'#20363c');
+  const stationGroups=new Map();
+  for(const s of chunk.stations){
+    const key=JSON.stringify([s.name,s.road,s.point.x,s.point.y]);
+    if(!stationGroups.has(key))stationGroups.set(key,{...s,indexes:[]});
+    stationGroups.get(key).indexes.push(s.index);
+  }
+  const stations=[...stationGroups.values()];
+  const points=stations.map(s=>'<g class="diagram-station" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+' · '+s.road)+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/><text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>').join('');
+  for(const s of stations)occupied.push({x:s.point.x-15,y:s.point.y-15,w:30,h:30});
+  for(const s of stations)place(s.point,s.name,14,[[0,-27],[0,27],[0,-49],[0,49]],'#20363c');
   place({x:0,y:0},chunk.originRoad,12,[[0,48],[0,-49],[0,27]],'#58747a');
   for(const s of chunk.segments){
     const vertical=s.heading%2===1,choices=vertical?[[70,0],[-70,0],[0,-26],[0,26]]:[[0,-19],[0,19],[0,-42],[0,42]];
@@ -396,7 +403,7 @@ function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound;
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · 去程 '+a.stations+' 站 / 回程 '+b.stations+' 站 · '+(a.stepCount+b.stepCount)+' 个行驶步骤'+(a.gaps+b.gaps?' · '+(a.gaps+b.gaps)+' 处断开':'');
   $('diagram-legend').innerHTML=diagramKey('去程（实线）','arrow',color)+diagramKey('回程（虚线）','dashed',color)+diagramKey('公交站点（去/回序号）','dot',color);
-  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'同路同名站点共用一个位置；共有站间的相同行驶路径重叠显示，不同路径分别连接共有站点。无共同站点的片段分开放置。')+' 图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'');
+  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。只有录入路径一致的共有路段重叠显示，其他路径分开绘制。无共同站点的片段分开放置。')+' 图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'');
   if(!model.layers.length)diagramEmpty('去程、回程均暂无完整站点资料。请先填写站点名称与所在道路。');
   else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft');
   $('diagram-details').hidden=!a.records.length&&!b.records.length;
@@ -567,10 +574,10 @@ function renderLineDiagram(){
   const value=$('diagram-route').value,r=value==='draft'?draft:project.routes.find(x=>'saved:'+x.id===value)||draft;
   const key=$('diagram-direction').value,colors=sharedRouteColors(),color=colors.byId.get(r.id)||colors.draftColor;
   if(key==='both'){renderOverlay(r,color);return}
-  const model=D.buildRoute(r[key]);
+  const model=D.buildSingleRoute(r[key]);
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · '+(key==='outbound'?'去程':'回程')+' · '+model.stations+' 个已填写站点 · '+model.stepCount+' 个行驶步骤'+(model.gaps?' · '+model.gaps+' 处断开':'')+(model.incomplete?' · '+model.incomplete+' 个未填完整的站点':'');
   $('diagram-legend').innerHTML=diagramKey((r.number||'当前线路')+' · 行驶方向','arrow',color)+diagramKey('公交站点','dot',color)+diagramKey('途中道路连接点','dot',color);
-  $('diagram-note').textContent='图中起始方向为示意方向，距离不按比例。未明确的转向会断开显示，不推断实际路口；线段相交也不代表实际道路相交。';
+  $('diagram-note').textContent='不同站点自动错开；图中起始方向为示意方向，距离不按比例。未明确的转向会断开显示，不推断实际路口；线段相交也不代表实际道路相交。';
   if(!model.chunks.length)diagramEmpty('该方向暂无完整的站点资料。先填写站点名称与所在道路，再选择相邻站点间的行驶方式。');
   else $('diagram-stage').innerHTML=model.chunks.map((c,i)=>lineChunkSvg(c,i,color,r.id||'draft')).join('');
   $('diagram-details').hidden=!model.records.length;
@@ -585,7 +592,7 @@ function renderNetworkDiagram(rebuild=true){
   const model=networkModel,colors=sharedRouteColors().byId;
   $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
-  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。相同道路上的同名站共享标记；共线路段按线路颜色并排显示，同一条线路双向共用同色线。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
+  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
   $('diagram-details').hidden=true;
   if(!model.components.length){diagramEmpty('尚无已保存的站点资料。保存线路后，全网线路示意图会自动生成；未保存的草稿可在单条线路图预览。');return}
   const selected=$('network-component').value;

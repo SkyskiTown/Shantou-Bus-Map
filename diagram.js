@@ -94,8 +94,8 @@ function reverseGeometry(a,b){
       const f=forward[j],r=backward[j];
       if(f.from!==r.road||f.road!==r.from||mod(f.delta+r.delta,4)!==0)return null;
       const points=[...f.points].reverse(),last=points[points.length-1],prev=points[points.length-2];
-      const heading=dirs.findIndex(([dx,dy])=>dx===Math.sign(last.x-prev.x)&&dy===Math.sign(last.y-prev.y));
-      segments.push({...r,points,label:{x:(last.x+prev.x)/2,y:(last.y+prev.y)/2},heading});
+      const heading=mod(Math.round(Math.atan2(last.y-prev.y,last.x-prev.x)/(Math.PI/2)),4);
+      segments.push({...r,points,label:{x:(last.x+prev.x)/2,y:(last.y+prev.y)/2},heading,sharedPath:true,corridorIds:f.corridorIds?.slice().reverse()});
     }
   }
   return {...b,segments,stations:b.stations.map((s,i)=>({...s,point:{...a.stations[n-i-1].point}}))};
@@ -190,9 +190,9 @@ function alignChunk(chunk,anchors,placed){
       const controls=[{i:lo,d:0}];
       for(let n=0;n<inner.length;n++){
         const {s,i}=inner[n],d=base(i),min=controls.at(-1).d,max=n+1<inner.length?base(inner[n+1].i):target.total;
-        const free=x=>{const p=target.at(x);return occupied.every(o=>o.key===stationKey(s)||Math.hypot(o.point.x-p.x,o.point.y-p.y)>=30)};
+        const free=x=>{const p=target.at(x);return occupied.every(o=>o.key===stationKey(s)||Math.hypot(o.point.x-p.x,o.point.y-p.y)>=STATION_CLEARANCE)};
         let selected=d;
-        if(!free(d))for(const shift of [36,-36,55,-55,72,-72,18,-18]){
+        if(!free(d))for(const shift of [46,-46,64,-64,82,-82,100,-100,23,-23]){
           const c=d+shift;if(c>min+16&&c<max-16&&free(c)){selected=c;break}
         }
         controls.push({i,d:selected});occupied.push({key:stationKey(s),point:target.at(selected)});
@@ -236,6 +236,140 @@ function alignChunk(chunk,anchors,placed){
     const points=pieces.has(s)?pieces.get(s).map(p=>({...p})):mapped.slice(s.start,s.end+1).map(p=>({...p}));
     points[0]={...mapped[s.start]};points[points.length-1]={...mapped[s.end]};
     return segmentShape(s.segment,points,shared.has(s));
+  })};
+}
+// A drawing coordinate is never evidence of a common station or road. Keep
+// different station identities a full marker diameter apart, even if alignment
+// (or an extra stop on a common road) initially puts them at the same point.
+const STATION_CLEARANCE=46;
+function separateStations(chunk,anchors,placed){
+  const positions=new Map(anchors),path=indexedPath(chunk),controls=[];
+  const earlier=placed.flatMap(l=>l.chunk.segments.flatMap(s=>s.points.slice(1).map((p,i)=>[s.points[i],p])));
+  for(const st of chunk.stations){
+    const key=stationKey(st),at=path.stations.get(st.index);
+    if(!positions.has(key)){
+      const p=st.point,shared=path.segments.some(s=>s.segment.sharedPath&&(s.start===at||s.end===at));
+      const free=q=>[...positions.values()].every(v=>Math.hypot(v.x-q.x,v.y-q.y)>=STATION_CLEARANCE-1e-6)&&
+        (shared||earlier.every(([a,b])=>pointSegmentDistance(q,a,b)>=24));
+      let chosen=p;
+      if(!free(p)){
+        // Search concentric rings, preferring nearby positions rather than
+        // shifting a previously established common station.
+        search:for(let r=STATION_CLEARANCE;;r+=STATION_CLEARANCE)for(let k=0;k<16;k++){
+          const angle=k*Math.PI/8,q={x:p.x+r*Math.cos(angle),y:p.y+r*Math.sin(angle)};
+          if(free(q)){chosen=q;break search}
+        }
+      }
+      positions.set(key,chosen);
+    }
+    const q=positions.get(key),p=path.points[at];
+    controls.push({at,dx:q.x-p.x,dy:q.y-p.y});
+  }
+  if(!controls.some(c=>Math.hypot(c.dx,c.dy)>1e-7))return chunk;
+  const mapped=path.points.map((p,i)=>{
+    let n=controls.findIndex(c=>c.at>=i);
+    const a=n<=0?(n<0?controls.at(-1):controls[0]):controls[n-1],b=n<0?a:controls[n];
+    const d=path.lengths[b.at]-path.lengths[a.at],t=a===b?0:d?(path.lengths[i]-path.lengths[a.at])/d:(i-a.at)/(b.at-a.at||1);
+    return {x:p.x+a.dx+(b.dx-a.dx)*t,y:p.y+a.dy+(b.dy-a.dy)*t};
+  });
+  for(const st of chunk.stations)mapped[path.stations.get(st.index)]={...positions.get(stationKey(st))};
+  return {...chunk,stations:chunk.stations.map(st=>({...st,point:{...positions.get(stationKey(st))}})),
+    segments:path.segments.map(({segment,start,end})=>{
+      const points=mapped.slice(start,end+1),unchanged=points.every((p,i)=>near(p,segment.points[i]));
+      return unchanged?segment:segmentShape(segment,points,false);
+    })};
+}
+function edgeCoverage(a,b,c,d){
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+  if(len<1e-7)return null;
+  const ux=dx/len,uy=dy/len,normal=p=>-uy*(p.x-a.x)+ux*(p.y-a.y);
+  if(Math.abs(normal(c))>1e-5||Math.abs(normal(d))>1e-5)return null;
+  const project=p=>ux*(p.x-a.x)+uy*(p.y-a.y),lo=Math.min(project(c),project(d)),hi=Math.max(project(c),project(d));
+  return {len,lo,hi,overlap:Math.min(len,hi)-Math.max(0,lo)};
+}
+function corridorsClash(a,b,c,d){
+  const exact=edgeCoverage(a,b,c,d);
+  if(exact&&exact.overlap>1e-5)return true;
+  const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),other=Math.hypot(d.x-c.x,d.y-c.y);
+  if(len<1e-7||other<1e-7)return false;
+  const ux=dx/len,uy=dy/len;
+  if(Math.abs(ux*(d.y-c.y)-uy*(d.x-c.x))/other>.025)return false;
+  const normal=p=>-uy*(p.x-a.x)+ux*(p.y-a.y),project=p=>ux*(p.x-a.x)+uy*(p.y-a.y);
+  if(Math.max(Math.abs(normal(c)),Math.abs(normal(d)))>=12)return false;
+  return Math.min(len,Math.max(project(c),project(d)))-Math.max(0,Math.min(project(c),project(d)))>16;
+}
+function pointSegmentDistance(p,a,b){
+  const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy);
+}
+// Only spans explicitly verified by sharedSpan (or exact reversal) may reuse
+// another corridor ID. Any coincident unverified segment is bent away while
+// keeping station/turn endpoints attached. Ordinary point crossings are not
+// shared corridors. Geometry here is schematic, not surveyed street geometry.
+function separateCorridors(chunk,placed){
+  const prior=[],occupied=[];
+  for(const l of placed){
+    occupied.push(...l.chunk.stations.map(s=>s.point));
+    for(const s of l.chunk.segments)for(let i=1;i<s.points.length;i++)prior.push({a:s.points[i-1],b:s.points[i],id:s.corridorIds?.[i-1]});
+  }
+  const seen=[...prior],markers=occupied.concat(chunk.stations.map(s=>s.point));
+  let serial=0;
+  const newId=()=>placed.length+':'+serial++;
+  function free(a,b){
+    if(near(a,b))return true;
+    return !seen.some(e=>corridorsClash(a,b,e.a,e.b))&&
+      !markers.some(p=>!near(p,a)&&!near(p,b)&&pointSegmentDistance(p,a,b)<20);
+  }
+  // Choose a parallel offset with tapered joins. A segment may cross a
+  // different path at an isolated point, but must not run down its centerline.
+  function detour(a,b){
+    if(free(a,b))return [a,b];
+    const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len;
+    const taper=Math.min(28,len*.27);
+    for(let offset=46;offset<=460;offset+=23)for(const sign of [1,-1]){
+      const n=offset*sign,points=[a,{x:a.x+ux*taper-uy*n,y:a.y+uy*taper+ux*n},{x:b.x-ux*taper-uy*n,y:b.y-uy*taper+ux*n},b];
+      if(points.slice(1).every((p,i)=>free(points[i],p)))return points;
+    }
+    // If the local corridor is very congested, choose another two-bend
+    // orientation. A finite set of existing line segments cannot block all
+    // possible offsets; test for exact centerline conflicts before accepting.
+    for(let k=1;;k++){
+      const t=.25+(k%11)*.05,n=(k%2?1:-1)*(460+k*23),mid={x:a.x+dx*t-uy*n,y:a.y+dy*t+ux*n};
+      const points=[a,mid,b];
+      const clear=(p,q)=>!seen.some(e=>corridorsClash(p,q,e.a,e.b));
+      if(clear(a,mid)&&clear(mid,b))return points;
+    }
+  }
+  return {...chunk,segments:chunk.segments.map(s=>{
+    const points=[s.points[0]],corridorIds=[];
+    for(let i=1;i<s.points.length;i++){
+      const a=s.points[i-1],b=s.points[i];
+      if(near(a,b))continue;
+      const source=s.sharedPath&&prior.find(e=>{
+        const c=edgeCoverage(a,b,e.a,e.b);return e.id!=null&&c&&c.overlap>=c.len-1e-5;
+      });
+      const shape=source?[a,b]:detour(a,b);
+      for(let j=1;j<shape.length;j++){
+        const id=source?source.id:newId(),p=shape[j-1],q=shape[j];
+        points.push(q);corridorIds.push(id);seen.push({a:p,b:q,id});
+      }
+    }
+    // Degenerate source edges are retained only if no drawable edge exists.
+    if(points.length===1){points.push(s.points.at(-1));corridorIds.push(newId())}
+    const result=segmentShape(s,points,s.sharedPath&&corridorIds.every(id=>prior.some(e=>e.id===id)));
+    return {...result,corridorIds};
+  })};
+}
+function finishChunk(chunk,anchors,placed){
+  return separateCorridors(separateStations(chunk,anchors,placed),placed);
+}
+function buildSingleRoute(direction){
+  const model=buildRoute(direction);
+  return {...model,chunks:model.chunks.map(chunk=>{
+    const pins=new Map(),counts=new Map();
+    for(const st of chunk.stations){const key=stationKey(st);counts.set(key,(counts.get(key)||0)+1)}
+    for(const st of chunk.stations){const key=stationKey(st);if(counts.get(key)>1&&!pins.has(key))pins.set(key,st.point)}
+    return finishChunk(alignChunk(chunk,pins,[]),new Map(),[]);
   })};
 }
 function stationHeading(chunk,st){
@@ -282,7 +416,7 @@ function buildOverlay(route){
     for(const s of moved.stations){const k=stationKey(s);counts.set(k,(counts.get(k)||0)+1)}
     for(const s of moved.stations){const k=stationKey(s);if(counts.get(k)>1&&!pins.has(k))pins.set(k,s.point)}
     moved=alignChunk(moved,pins,placed);
-    remember(moved,direction,!!matches.length);
+    remember(finishChunk(moved,anchors,placed),direction,!!matches.length);
     return !!matches.length;
   }
   outbound.chunks.forEach(c=>place(c,'outbound'));
@@ -335,9 +469,9 @@ function placeNetworkChunk(item,anchors,headings,placed){
   const pins=new Map(anchors),counts=new Map();
   for(const st of moved.stations){const k=stationKey(st);counts.set(k,(counts.get(k)||0)+1)}
   for(const st of moved.stations){const k=stationKey(st);if(counts.get(k)>1&&!pins.has(k))pins.set(k,st.point)}
-  return alignChunk(moved,pins,placed);
+  return finishChunk(alignChunk(moved,pins,placed),anchors,placed);
 }
-// Split geometrically coincident line portions at every endpoint. Each atomic
+// Split verified common corridor portions at every endpoint. Each atomic
 // corridor retains every route and its actual traversal direction, including
 // a route which skips stops. Parallel colored lanes are a rendering decision,
 // not a fabricated extra road; physical node coordinates remain shared.
@@ -348,7 +482,7 @@ function networkCorridors(layers){
     const a=s.points[i-1],b=s.points[i],len=Math.hypot(b.x-a.x,b.y-a.y);if(len<1e-7)continue;
     let ux=(b.x-a.x)/len,uy=(b.y-a.y)/len;
     if(ux< -1e-8||Math.abs(ux)<1e-8&&uy<0){ux=-ux;uy=-uy}
-    const u={x:ux,y:uy},d=-uy*a.x+ux*a.y,key=JSON.stringify([round(ux),round(uy),round(d)]);
+    const u={x:ux,y:uy},d=-uy*a.x+ux*a.y,key=JSON.stringify([s.corridorIds?.[i-1]??("unverified:"+serial),round(ux),round(uy),round(d)]);
     if(!groups.has(key))groups.set(key,{u,d,events:new Map()});
     const g=groups.get(key),ta=project(a,g.u),tb=project(b,g.u),forward=ta<tb,lo=round(Math.min(ta,tb)),hi=round(Math.max(ta,tb));
     if(hi-lo<1e-7)continue;
@@ -509,5 +643,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {buildRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });
