@@ -623,3 +623,53 @@ test('repeat stops within a single direction share only their own identity witho
   assert.equal(m.records.length,4);
   assert.equal(JSON.stringify(direction),before);
 });
+
+function checkRoadLabels(edges,labels){
+  const distance=(p,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)};
+  for(const l of labels.filter(l=>!l.isolated)){
+    assert.ok(l.candidates.length);
+    for(const c of l.candidates)assert.ok(edges.some(e=>e.road===l.road&&distance(c.point,e.a,e.b)<1e-6),'road label anchor must be on its own road: '+l.road);
+  }
+}
+test('individual edges retain the previous road before each turn and straight road-name change',()=>{
+  const stops=[stop('甲站','甲路'),{...stop('丁站','丁路','直行'),via:[{road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'}]}];
+  const raw=D.buildRoute({stops}).chunks[0];
+  assert.deepEqual(raw.segments.map(s=>s.edgeRoads),[['甲路','乙路'],['乙路','丙路'],['丙路','丁路']]);
+  const r=route('a','1',{heading:'',stops},{heading:'',stops:C.reverseStopList(stops).stops}),m=D.buildOverlay(r);
+  assert.equal(m.exactReverse,true);
+  assert.deepEqual(m.layers[1].chunk.segments.map(s=>s.edgeRoads),m.layers[0].chunk.segments.map(s=>s.edgeRoads.slice().reverse()).reverse());
+  const c=D.buildNetworkSchematic([r]).components[0];
+  assert.equal(c.edges.length,6);
+  assert.ok(c.edges.every(e=>e.lanes[0].directions.length===2&&e.lanes[0].refs.every(ref=>ref.road===e.road)));
+  assert.deepEqual(new Set(c.labels.map(l=>l.road)),new Set(['甲路','乙路','丙路','丁路']));
+  checkRoadLabels(c.edges,c.labels);
+  for(let turns=0;turns<4;turns++){
+    const g=D.layoutNetworkSchematic([c],turns).groups[0];checkRoadLabels(g.edges,g.labels);
+  }
+});
+test('shared spans with extra stations match road boundaries rather than total path length',()=>{
+  const out=[stop('甲','甲路'),stop('去程加站','甲路','直行'),stop('乙','乙路','左转')];
+  const back=[stop('乙','乙路'),stop('回程加站','乙路','直行'),stop('甲','甲路','右转')];
+  const r=route('a','1',{heading:'',stops:out},{heading:'',stops:back});
+  const m=D.buildOverlay(r),a=m.layers[0].chunk,b=m.layers[1].chunk;
+  assert.ok(b.segments.every(s=>s.sharedPath));
+  assert.equal(b.segments[0].edgeRoads.at(-1),'乙路');
+  assert.equal(b.segments.at(-1).edgeRoads.at(-1),'甲路');
+  const prior=new Map(a.segments.flatMap(s=>s.corridorIds.map((id,i)=>[id,s.edgeRoads[i]])));
+  for(const s of b.segments)for(let i=0;i<s.corridorIds.length;i++)assert.equal(s.edgeRoads[i],prior.get(s.corridorIds[i]));
+  const edges=D.networkCorridors(m.layers.map(l=>({...l,routeId:'a'})));
+  assert.ok(edges.every(e=>e.lanes[0].directions.length===2));
+  checkRoadLabels(edges,D.roadLabels(edges,a.stations.concat(b.stations)));
+});
+test('collision detours preserve road identity and disconnected same-name roads retain their own labels',()=>{
+  const a=route('a','1',{heading:'',stops:[stop('共同甲','甲路'),stop('共同乙','甲路','直行')]});
+  const b=route('b','2',{heading:'',stops:[stop('共同甲','甲路'),stop('共同乙','甲路','直行')].map((s,i)=>i?{...s,via:[{road:'支路',movement:'直行'}]}:s)});
+  const c=D.buildNetworkSchematic([a,b]).components[0];
+  assert.ok(c.layers.flatMap(l=>l.chunk.segments).every(s=>s.edgeRoads.length===s.points.length-1));
+  assert.ok(c.edges.some(e=>e.road==='支路'));
+  assert.ok(c.labels.some(l=>l.road==='支路'&&!l.isolated));
+  assert.ok(c.edges.every(e=>e.lanes.every(l=>l.refs.every(ref=>ref.road===e.road))));
+  checkRoadLabels(c.edges,c.labels);
+  const segments=[{road:'同名路',a:{x:0,y:0},b:{x:100,y:0}},{road:'同名路',a:{x:0,y:60},b:{x:100,y:60}}];
+  assert.equal(D.roadLabels(segments).length,2);
+});

@@ -298,12 +298,74 @@ function diagramSvg(w,h,view,title,body){
 function lineText(x,y,value,size=13,color='#28474c'){
   return '<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="'+size+'" font-weight="600" fill="'+color+'" stroke="#f7fafb" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><title>'+esc(value)+'</title>'+esc(shortText(value))+'</text>';
 }
+// Attach road text to a verified edge, not to a whole movement or a
+// guessed heading. A short hairline links the upright label to its own road
+// when nearby parallel/branching roads would otherwise be ambiguous.
+function roadLabelSvg(roadLabels,edges,occupied,bounds,kind=''){
+  const out=[];
+  const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+  function crosses(e,box,pad=4){
+    const loX=box.x-pad,loY=box.y-pad,hiX=box.x+box.w+pad,hiY=box.y+box.h+pad;
+    let lo=0,hi=1;
+    for(const [a,d,min,max] of [[e.a.x,e.b.x-e.a.x,loX,hiX],[e.a.y,e.b.y-e.a.y,loY,hiY]]){
+      if(Math.abs(d)<1e-8){if(a<min||a>max)return false;continue}
+      const x=(min-a)/d,y=(max-a)/d;lo=Math.max(lo,Math.min(x,y));hi=Math.min(hi,Math.max(x,y));if(lo>hi)return false;
+    }
+    return true;
+  }
+  function leaderCrosses(leader,e){
+    const dx=leader.b.x-leader.a.x,dy=leader.b.y-leader.a.y,ex=e.b.x-e.a.x,ey=e.b.y-e.a.y;
+    const det=dx*ey-dy*ex;if(Math.abs(det)<1e-8)return false;
+    const x=e.a.x-leader.a.x,y=e.a.y-leader.a.y,t=(x*ey-y*ex)/det,u=(x*dy-y*dx)/det;
+    return t>.04&&t<.99&&u>=0&&u<=1;
+  }
+  const sorted=[...roadLabels].sort((a,b)=>Number(b.required)-Number(a.required));
+  for(const l of sorted){
+    const size=12,w=Math.min(Array.from(l.road).length,16)*size+12,h=size+8;
+    let best=null;
+    // Check normal offsets on both sides of several points of the SAME road.
+    // Keep every distinct road section visible; optional long-road repeats may
+    // be omitted if they would cover other names.
+    search:for(const gap of [12,24,38,56,76,100,130])for(const c of l.candidates){
+      const p=c.point,dx=c.a?c.b.x-c.a.x:1,dy=c.a?c.b.y-c.a.y:0,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len;
+      const normals=[[-uy,ux],[uy,-ux]];
+      if(gap>=38||l.isolated)normals.push([ux,uy],[-ux,-uy],[(ux-uy)/Math.SQRT2,(uy+ux)/Math.SQRT2],[(-ux+uy)/Math.SQRT2,(-uy-ux)/Math.SQRT2]);
+      for(const [nx,ny] of normals){
+        const pad=gap+(l.isolated?13:0),d=pad+Math.abs(nx)*w/2+Math.abs(ny)*h/2;
+        const x=p.x+nx*d,y=p.y+ny*d,box={x:x-w/2,y:y-h/2,w,h};
+        const outside=box.x<bounds.x+2||box.y<bounds.y+2||box.x+w>bounds.x+bounds.w-2||box.y+h>bounds.y+bounds.h-2;
+        if(outside)continue;
+        const labels=occupied.filter(b=>intersects(box,b)).length;
+        if(labels&&best&&best.labels< labels)continue;
+        const lines=edges.filter(e=>crosses(e,box,Math.min(24,Math.max(0,(e.lanes?.length||1)-1)*4.5)+4)).length;
+        // Leader ends at the text's nearest side, not underneath the text.
+        const exit=Math.min(Math.abs(nx)>1e-8?w/2/Math.abs(nx):Infinity,Math.abs(ny)>1e-8?h/2/Math.abs(ny):Infinity);
+        const end={x:x-nx*(exit+1),y:y-ny*(exit+1)};
+        const leader={a:p,b:end};
+        const bridges=edges.filter(e=>e.road!==l.road&&leaderCrosses(leader,e)).length;
+        const leaderHits=occupied.filter(b=>crosses(leader,b,0)).length;
+        const score=labels*1000+lines*100+(bridges+leaderHits)*20+gap;
+        if(!best||score<best.score)best={p,x,y,box,end,labels,lines,score};
+        if(!labels&&!lines&&!bridges&&!leaderHits)break search;
+      }
+    }
+    if(!best||!l.required&&(best.labels||best.lines))continue;
+    occupied.push(best.box);
+    const start=best.p;
+    out.push('<g class="road-label '+kind+'" data-road="'+esc(l.road)+'" data-anchor-x="'+start.x+'" data-anchor-y="'+start.y+'" data-anchor-kind="'+(l.isolated?'station':'road')+'"><title>'+esc(l.road)+'</title><line class="road-label-leader" x1="'+start.x+'" y1="'+start.y+'" x2="'+best.end.x+'" y2="'+best.end.y+'" stroke="#748b90" stroke-width="1.2" stroke-linecap="round" opacity=".9"/>'+lineText(best.x,best.y,l.road,size,'#48666c')+'</g>');
+  }
+  return out.join('');
+}
+function displayRoads(layers,stations){
+  const edges=D.networkCorridors(layers.map(l=>({...l,routeId:l.routeId||'active'})));
+  return {edges,labels:D.roadLabels(edges,stations)};
+}
 function lineChunkSvg(chunk,i,color,routeId){
   chunk=D.rotateRouteChunk(chunk,diagramRotation.line);
   const all=chunk.segments.flatMap(s=>s.points).concat(chunk.stations.map(s=>s.point),[{x:0,y:0}]);
   const bounds=all.reduce((b,p)=>[Math.min(b[0],p.x),Math.min(b[1],p.y),Math.max(b[2],p.x),Math.max(b[3],p.y)],[0,0,0,0]);
-  const minX=bounds[0]-185,minY=bounds[1]-83;
-  const w=Math.max(280,bounds[2]-minX+185),h=Math.max(170,bounds[3]-minY+83);
+  const minX=bounds[0]-225,minY=bounds[1]-130;
+  const w=Math.max(420,bounds[2]-minX+225),h=Math.max(260,bounds[3]-minY+130);
   const occupied=[],labels=[];
   function place(p,value,size,choices,color){
     const textWidth=Math.min(Array.from(value).length,16)*size+12,hh=size+8;
@@ -332,20 +394,17 @@ function lineChunkSvg(chunk,i,color,routeId){
   const points=stations.map(s=>'<g class="diagram-station" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+' · '+s.road)+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/><text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>').join('');
   for(const s of stations)occupied.push({x:s.point.x-15,y:s.point.y-15,w:30,h:30});
   for(const s of stations)place(s.point,s.name,14,[[0,-27],[0,27],[0,-49],[0,49]],'#20363c');
-  place({x:0,y:0},chunk.originRoad,12,[[0,48],[0,-49],[0,27]],'#58747a');
-  for(const s of chunk.segments){
-    const vertical=s.heading%2===1,choices=vertical?[[70,0],[-70,0],[0,-26],[0,26]]:[[0,-19],[0,19],[0,-42],[0,42]];
-    place(s.label,s.movement+' · '+s.road,12,choices,color);
-  }
+  const roads=displayRoads([{chunk,direction:'outbound'}],stations);
+  const roadText=roadLabelSvg(roads.labels,roads.edges,occupied,{x:minX,y:minY,w,h},'line-road-label');
   const origin=chunk.stations.some(s=>s.point.x===0&&s.point.y===0)?'':'<circle cx="0" cy="0" r="5" fill="white" stroke="#829b9e" stroke-width="2"/>';
-  return '<div class="diagram-block">'+(chunk.note?'<h4>'+esc(chunk.note)+'</h4>':'')+diagramSvg(w,h,[minX,minY,w,h].join(' '),'线路片段 '+(i+1),paths+origin+points+labels.join(''))+'</div>';
+  return '<div class="diagram-block">'+(chunk.note?'<h4>'+esc(chunk.note)+'</h4>':'')+diagramSvg(w,h,[minX,minY,w,h].join(' '),'线路片段 '+(i+1),paths+origin+points+labels.join('')+roadText)+'</div>';
 }
 function overlaySvg(model,color,routeId){
   const layers=model.layers.map(l=>({...l,chunk:D.rotateRouteChunk(l.chunk,diagramRotation.line)}));
   const name=k=>k==='outbound'?'去程':'回程';
   const all=layers.flatMap(l=>l.chunk.segments.flatMap(s=>s.points).concat(l.chunk.stations.map(s=>s.point)));
   const bounds=all.reduce((b,p)=>[Math.min(b[0],p.x),Math.min(b[1],p.y),Math.max(b[2],p.x),Math.max(b[3],p.y)],[0,0,0,0]);
-  const minX=bounds[0]-225,minY=bounds[1]-100,w=Math.max(450,bounds[2]-minX+225),h=Math.max(200,bounds[3]-minY+100);
+  const minX=bounds[0]-225,minY=bounds[1]-130,w=Math.max(450,bounds[2]-minX+225),h=Math.max(260,bounds[3]-minY+130);
   const groups=new Map(),occupied=[],labels=[];
   function place(p,value,size,choices,color){
     const textWidth=Math.min(Array.from(value).length,16)*size+12,hh=size+8;
@@ -382,19 +441,14 @@ function overlaySvg(model,color,routeId){
       // A short solid patch under the arrow ensures the arrow stays inside
       // the colored dashed return lane rather than falling into a dash gap.
       const patch=returning?'<line x1="'+(cx-ux*9)+'" y1="'+(cy-uy*9)+'" x2="'+(cx+ux*9)+'" y2="'+(cy+uy*9)+'" stroke="'+color+'" stroke-width="8"/>':'';
-      if(!returning||!model.exactReverse&&!s.sharedPath){
-        const vertical=s.heading%2===1;
-        place(s.label,s.road,12,vertical?[[65,0],[-65,0],[0,-29],[0,29]]:[[0,-22],[0,24],[0,-45],[0,48]],color);
-      }
       arrows.push(inlineArrow(a,b,t,1,13,6,routeId));
       return '<g class="diagram-segment" data-direction="'+l.direction+'" data-movement="'+esc(s.movement)+'"><title>'+esc(name(l.direction)+' · '+s.from+' → '+s.movement+'进入'+s.road)+'</title><polyline class="route-line" points="'+pointString(points)+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"'+(returning?' stroke-dasharray="20 9"':'')+'/>'+patch+(s.intermediate?'<circle cx="'+end.x+'" cy="'+end.y+'" r="4.5" fill="'+color+'" stroke="white" stroke-width="1.5"/>':'')+'</g>';
     }).join('');
-    // A single station or an isolated piece must still be visible and labeled.
-    if(l.chunk.stations.length&&(!model.exactReverse||!returning))place(l.chunk.stations[0].point,l.chunk.originRoad,12,[[0,52],[0,-56],[72,0],[-72,0]],'#58747a');
     arrowLayers.push('<g class="overlay-direction overlay-arrows" data-direction="'+l.direction+'">'+arrows.join('')+'</g>');
     return '<g class="overlay-direction overlay-lines" data-direction="'+l.direction+'">'+pieces+'</g>';
   }).join('');
-  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+labels.join(''))+'</div>';
+  const roads=displayRoads(layers,[...groups.values()]),roadText=roadLabelSvg(roads.labels,roads.edges,occupied,{x:minX,y:minY,w,h},'overlay-road-label');
+  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+labels.join('')+roadText)+'</div>';
 }
 function diagramRecordList(model,direction){
   return '<ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong><button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road)+'</p>'+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
@@ -403,7 +457,7 @@ function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound;
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · 去程 '+a.stations+' 站 / 回程 '+b.stations+' 站 · '+(a.stepCount+b.stepCount)+' 个行驶步骤'+(a.gaps+b.gaps?' · '+(a.gaps+b.gaps)+' 处断开':'');
   $('diagram-legend').innerHTML=diagramKey('去程（实线）','arrow',color)+diagramKey('回程（虚线）','dashed',color)+diagramKey('公交站点（去/回序号）','dot',color);
-  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。只有录入路径一致的共有路段重叠显示，其他路径分开绘制。无共同站点的片段分开放置。')+' 图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'');
+  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。只有录入路径一致的共有路段重叠显示，其他路径分开绘制。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'');
   if(!model.layers.length)diagramEmpty('去程、回程均暂无完整站点资料。请先填写站点名称与所在道路。');
   else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft');
   $('diagram-details').hidden=!a.records.length&&!b.records.length;
@@ -435,7 +489,7 @@ function networkSvg(components,colors,routeList){
       const ux=dx/len,uy=dy/len,lanes=[...e.lanes].sort((a,b)=>byId.get(a.routeId).index-byId.get(b.routeId).index);
       const spacing=lanes.length<=1?9:Math.min(9,48/(lanes.length-1)),stroke=Math.max(.8,Math.min(7.5,spacing*.79));
       const taper=Math.min(14,len*.22);
-      return '<g class="network-corridor" data-lane-count="'+lanes.length+'">'+lanes.map((l,j)=>{
+      return '<g class="network-corridor" data-lane-count="'+lanes.length+'" data-road="'+esc(e.road)+'">'+lanes.map((l,j)=>{
         const offset=(j-(lanes.length-1)/2)*spacing,ox=-uy*offset,oy=ux*offset;
         // Fan out between shared endpoints, then converge at the same station
         // or corner. The centerline is unchanged and no route color hides
@@ -448,7 +502,7 @@ function networkSvg(components,colors,routeList){
           const t=directions.length===1?.5:d===1?.66:.34,al=Math.min(13,available/(directions.length===1?2:3.2)),aw=Math.min(6,stroke*.82);
           return inlineArrow(arrowA,arrowB,t,d,al,aw,l.routeId);
         }).join('');
-        const description=[...new Set(l.refs.map(r=>(r.direction==='outbound'?'去程':'回程')+' · '+(r.from===r.road?r.road:r.from+' → '+r.road)))].join('；');
+        const description=[...new Set(l.refs.map(r=>(r.direction==='outbound'?'去程':'回程')+' · '+r.road))].join('；');
         laneArrows.push('<g class="network-route-arrows" data-route-id="'+esc(l.routeId)+'">'+arrow+'</g>');
         return '<g class="network-route-lane" data-route-id="'+esc(l.routeId)+'" data-directions="'+directions.join(',')+'"><title>'+esc(routeName(l.routeId)+' · '+description)+'</title><polyline class="route-line" points="'+pointString(points)+'" fill="none" stroke="'+color+'" stroke-width="'+stroke+'" stroke-linecap="round" stroke-linejoin="round"/></g>';
       }).join('')+'</g>';
@@ -459,13 +513,8 @@ function networkSvg(components,colors,routeList){
       const refs=s.refs.map(ref=>routeName(ref.routeId)+' '+(ref.direction==='outbound'?'去':'回')+ref.index).join('；');
       return '<g class="network-station diagram-station" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+' · '+s.road+' · '+refs)+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
     }).join('');
-    // Road names are written beside real line segments, not as boxed nodes.
-    const shownRoads=new Set();
-    for(const l of c.labels){
-      const vertical=l.heading%2===1;
-      if(place(l.point,l.road,11,vertical?[[52,0],[-52,0],[0,36],[0,-36],[75,35],[-75,-35]]:[[0,-18],[0,20],[0,-38],[0,40],[75,0],[-75,0],[75,35],[-75,-35]],'#58747a',!shownRoads.has(l.road),'network-road-label'))shownRoads.add(l.road);
-    }
-    return '<g class="network-fragment" data-fragment="'+index+'">'+edges+laneArrows.join('')+stations+labels.join('')+'</g>';
+    const roadText=roadLabelSvg(c.labels,c.edges,occupied,{x:c.bounds.x,y:c.bounds.y,w:c.bounds.width,h:c.bounds.height},'network-road-label');
+    return '<g class="network-fragment" data-fragment="'+index+'">'+edges+laneArrows.join('')+stations+labels.join('')+roadText+'</g>';
   }).join('');
   return '<div class="diagram-block" data-network-schematic="true">'+diagramSvg(map.width,map.height,'0 0 '+map.width+' '+map.height,'全网线路示意图',content)+'</div>';
 }
@@ -577,7 +626,7 @@ function renderLineDiagram(){
   const model=D.buildSingleRoute(r[key]);
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · '+(key==='outbound'?'去程':'回程')+' · '+model.stations+' 个已填写站点 · '+model.stepCount+' 个行驶步骤'+(model.gaps?' · '+model.gaps+' 处断开':'')+(model.incomplete?' · '+model.incomplete+' 个未填完整的站点':'');
   $('diagram-legend').innerHTML=diagramKey((r.number||'当前线路')+' · 行驶方向','arrow',color)+diagramKey('公交站点','dot',color)+diagramKey('途中道路连接点','dot',color);
-  $('diagram-note').textContent='不同站点自动错开；图中起始方向为示意方向，距离不按比例。未明确的转向会断开显示，不推断实际路口；线段相交也不代表实际道路相交。';
+  $('diagram-note').textContent='不同站点自动错开；路名的细引线指向对应道路。图中起始方向为示意方向，距离不按比例。未明确的转向会断开显示，不推断实际路口；线段相交也不代表实际道路相交。';
   if(!model.chunks.length)diagramEmpty('该方向暂无完整的站点资料。先填写站点名称与所在道路，再选择相邻站点间的行驶方式。');
   else $('diagram-stage').innerHTML=model.chunks.map((c,i)=>lineChunkSvg(c,i,color,r.id||'draft')).join('');
   $('diagram-details').hidden=!model.records.length;
@@ -592,7 +641,7 @@ function renderNetworkDiagram(rebuild=true){
   const model=networkModel,colors=sharedRouteColors().byId;
   $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
-  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
+  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。路名的细引线指向对应道路。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
   $('diagram-details').hidden=true;
   if(!model.components.length){diagramEmpty('尚无已保存的站点资料。保存线路后，全网线路示意图会自动生成；未保存的草稿可在单条线路图预览。');return}
   const selected=$('network-component').value;

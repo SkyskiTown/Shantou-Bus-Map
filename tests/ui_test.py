@@ -358,16 +358,33 @@ with sync_playwright() as p:
     assert multi.locator("#diagram-canvas [data-network-schematic=true] svg").count()==1
     assert multi.locator("#diagram-canvas .network-node, #diagram-canvas .network-edge").count()==0
     assert multi.locator("#diagram-canvas .network-station").count()==2
-    assert multi.locator("#diagram-canvas .network-corridor").count()==5
-    assert multi.locator("#diagram-canvas .direction-arrow").count()==5
+    assert multi.locator("#diagram-canvas .network-corridor").count()==6
+    assert multi.locator("#diagram-canvas .direction-arrow").count()==6
     assert "4 条道路" in multi.locator("#diagram-summary").inner_text()
     assert multi.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==line_color
+    # Every road name is attached to its own physical road edge, including
+    # the road before a turn and a straight transition to a differently named road.
+    def check_road_labels(page):
+        roads=page.locator("#diagram-canvas .network-road-label").evaluate_all("(els)=>els.map(e=>e.getAttribute('data-road'))")
+        assert set(roads)=={"甲路","乙路","丙路","丁路"},roads
+        assert page.locator("#diagram-canvas .network-road-label .road-label-leader").count()==len(roads)
+        anchors=page.locator("#diagram-canvas .network-road-label").evaluate_all("""els=>els.map(e=> {
+          const road=e.dataset.road,p=[+e.dataset.anchorX,+e.dataset.anchorY];
+          const lines=Array.from(document.querySelectorAll('.network-corridor')).filter(g=>g.dataset.road===road).flatMap(g=>Array.from(g.querySelectorAll('polyline')));
+          const d=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p[0]-a.x)*dx+(p[1]-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a.x-t*dx,p[1]-a.y-t*dy)};
+          return lines.some(line=>{const pts=Array.from(line.points);return pts.slice(1).some((b,i)=>d(pts[i],b)<.003)});
+        })""")
+        assert all(anchors),anchors
+        boxes=page.locator("#diagram-canvas .network-road-label text").evaluate_all("(els)=>els.map(e=>{const r=e.getBBox();return [r.x,r.y,r.width,r.height]})")
+        assert all(not(a[0]<b[0]+b[2] and a[0]+a[2]>b[0] and a[1]<b[1]+b[3] and a[1]+a[3]>b[1]) for i,a in enumerate(boxes) for b in boxes[:i]),boxes
+    check_road_labels(multi)
     before_path=multi.locator("#diagram-canvas .route-line").first.get_attribute("points")
     multi.click("#diagram-rotate-right")
     assert multi.locator("#diagram-angle").inner_text()=="90°"
     assert multi.locator("#diagram-canvas .route-line").first.get_attribute("points")!=before_path
     assert multi.locator("#diagram-canvas .network-station").count()==2
-    assert multi.locator("#diagram-canvas .network-corridor").count()==5
+    assert multi.locator("#diagram-canvas .network-corridor").count()==6
+    check_road_labels(multi)
     multi.click("#diagram-fit")
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     multi.click("#diagram-rotate-reset")
@@ -609,6 +626,8 @@ with sync_playwright() as p:
     assert collision.locator(".overlay-station").count()==4
     assert collision.locator('.overlay-station[data-station-name="同名中站"]').count()==2
     assert_marker_spacing(".overlay-station > circle:first-of-type")
+    assert set(collision.locator(".overlay-road-label").evaluate_all("(els)=>els.map(e=>e.dataset.road)"))=={"甲路","乙路"}
+    assert collision.locator(".overlay-road-label .road-label-leader").count()==collision.locator(".overlay-road-label").count()
     collision.screenshot(path="/tmp/shantou-route-distinct-overlay-test.png",full_page=True)
     collision.click("#diagram-network")
     assert collision.locator(".network-station").count()==8
