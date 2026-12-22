@@ -751,7 +751,79 @@ function terminalApproaches(raw,sibling,anchors,pins,planned){
   }
   return result;
 }
-function gridNetwork(group,initialLayers,initialAnchors){
+// Manually checked broad, qualitative relations from the publicly displayed
+// Baidu Maps 1–4 route maps, 2026-12-22. These are schematic compass/order
+// constraints, NOT copied geographical coordinates, route polylines or
+// a replacement station database. Match both the user's station and road.
+const referenceKey=(name,road)=>JSON.stringify([txt(name),txt(road)]);
+const mapLandmarks=[
+  ['嵩山汕樟路口','嵩山北路','下蓬中学','嵩山北路','y',1,5],
+  ['下蓬中学','嵩山北路','嵩山浦江路口','嵩山北路','y',1,5],
+  ['粤康颐养中心','东厦北路','汕大附二医院','东厦北路','y',1,4],
+  ['金禧中学东','金新北路','金禧花园东','金新北路','y',1,4],
+  ['市福利院','东厦北路','桃园西','东厦北路','y',1,4],
+  ['海棠园','金环南路','华润大厦','金环南路','y',1,5],
+  ['菊园','长平路','华侨大厦','长平路','x',-1,5],
+  ['东征军纪念馆','外马路','外马第三小学','外马路','x',-1,4],
+  ['洋滨','汕樟路','至平西堤路口','至平路','x',-1,3],
+  ['洋滨','汕樟路','至平西堤路口','至平路','y',1,3],
+  ['万吉工业区','海河路','洋滨','汕樟路','y',1,3],
+  ['洋滨','汕樟路','长江嵩山路口','长江路','y',1,4],
+  ['长江嵩山路口','长江路','龙湖村北','长江路','x',-1,5],
+  ['龙湖村西','华山南路','华山金砂路口','华山南路','y',1,5],
+  ['林百欣国际会展中心','长平东路','华侨大厦','长平路','x',-1,4],
+  ['洋滨','汕樟路','人民广场东','博爱路','y',1,3],
+  ['洋滨','汕樟路','人民广场东','博爱路','x',-1,3],
+  ['春梅里','中山路','人民广场东','博爱路','y',1,3],
+  ['潮汕澄海路口','潮汕路','潮汕金凤路口','潮汕路','y',1,4],
+  ['下岐南','金凤东路','东墩顺和善社','金凤东路','x',1,4],
+  ['长江大北山路口','长江路','龙湖村北','长江路','x',1,4],
+  ['长江通讯城','长江路','龙湖村北','长江路','x',1,4],
+  ['珠池衡山路口','珠池路','华丽家园','珠池路','x',1,5],
+  ['华丽家园','珠池路','珠池黄山路口','珠池路','x',1,5],
+  ['奋发航空大厦','金砂东路','金海湾大酒店','金砂东路','x',-1,4],
+  ['奋发航空大厦','金砂东路','金砂公园','金砂中路','x',-1,4],
+  ['春梅里','中山路','花园里','中山路','x',-1,4],
+  ['春梅里','中山路','金凤坛东','中山路','x',-1,4],
+  ['丽日庄东','庐山南路','庐山花园','庐山南路','y',-1,4],
+  ['长江黄山路口','长江路','佰悦春天花园','长江路','x',1,4],
+  ['华新住宅区','揭阳路','汕头站','汕头站','x',1,2],
+  ['华新住宅区','揭阳路','汕头站','汕头站','y',1,2],
+  ['汕头开埠文化馆','外马路','汕头站','汕头站','x',1,2],
+  ['汕头开埠文化馆','外马路','汕头站','汕头站','y',-1,2],
+  ['华丽家园','珠池路','奋发航空大厦','金砂东路','y',1,3],
+  ['华丽家园','珠池路','奋发航空大厦','金砂东路','x',-1,3],
+  ['华丽家园','珠池路','佰悦春天花园','长江路','y',-1,3],
+  ['华丽家园','珠池路','汕头站','汕头站','y',1,3],
+  ['东墩顺和善社','金凤东路','芙蓉园','金湖路','y',1,3],
+  ['珠池黄山路口','珠池路','经纬源家园','珠江路','y',-1,3],
+  ['经纬源家园','珠江路','客运中心站前','泰山南路','x',1,3],
+  ['客运中心站前','泰山南路','汕头站','汕头站','x',1,3]
+].map(([n,r,m,t,axis,sign,weight])=>({a:referenceKey(n,r),b:referenceKey(m,t),axis,sign,weight}));
+function mapReferenceFor(group,eligible){
+  const keys=new Set(group.filter(l=>eligible.has(l.routeId)).flatMap(l=>l.chunk.stations.map(stationKey)));
+  return mapLandmarks.filter(l=>keys.has(l.a)&&keys.has(l.b));
+}
+function referenceScore(points,links,turn=0){
+  let score=0,weight=0;
+  for(const l of links){
+    const p=points.get(l.a),q=points.get(l.b);if(!p||!q)continue;
+    const a=rotatePoint(p,turn),b=rotatePoint(q,turn),len=Math.hypot(b.x-a.x,b.y-a.y);if(!len)continue;
+    score+=l.weight*l.sign*(b[l.axis]-a[l.axis])/len;weight+=l.weight;
+  }
+  return {score,weight};
+}
+function gridNetwork(group,initialLayers,initialAnchors,reference=[]){
+  // Orient the seed and each recorded route independently to the same
+  // checked compass relations. Unchecked routes still use shared geometry.
+  let rotation=0;
+  if(reference.length){
+    for(let k=1;k<4;k++)if(referenceScore(initialAnchors,reference,k).score>referenceScore(initialAnchors,reference,rotation).score)rotation=k;
+    if(rotation){
+      initialAnchors=new Map([...initialAnchors].map(([k,p])=>[k,rotatePoint(p,rotation)]));
+      initialLayers=initialLayers.map(l=>({...l,chunk:rotateRouteChunk(l.chunk,rotation)}));
+    }
+  }
   const ids=[...initialAnchors.keys()],index=new Map(ids.map((k,i)=>[k,i])),n=ids.length;
   const rawByOrder=new Map(group.map(l=>[l.order,l.chunk])),oriented=[],relations=[],usage=new Map();
   for(const l of initialLayers){
@@ -764,6 +836,9 @@ function gridNetwork(group,initialLayers,initialAnchors){
         const len=Math.hypot(dx,dy)*Math.hypot(ex,ey);
         if(len)score+=(dx*ex+dy*ey)/len*(a.road===b.road?3:1);
       }
+      const ref=referenceScore(new Map(st.map(s=>[stationKey(s),s.point])),reference);
+      // Directly checked road direction outranks the old arbitrary local fit.
+      if(ref.weight)score+=ref.score*Math.max(10,st.length*4)/ref.weight;
       if(score>best.score)best={score,chunk:candidate};
     }
     const chunk=best.chunk,path=indexedPath(chunk);
@@ -821,7 +896,10 @@ function gridNetwork(group,initialLayers,initialAnchors){
       while(stack.length){const k=stack.pop();if(k===to)return true;if(seen.has(k))continue;seen.add(k);stack.push(...nodes.get(k).out.keys())}
       return false;
     }
-    for(const r of order){
+    const checked=reference.filter(l=>l.axis===axis).sort((a,b)=>b.weight-a.weight).map(l=>({
+      u:index.get(l.a),v:index.get(l.b),[signs]:new Set([l.sign]),[dim]:l.sign*108,straight:false,reference:true
+    }));
+    for(const r of [...checked,...order]){
       if(r[signs].size!==1)continue;
       let a=root(axis,r.u),b=root(axis,r.v);if(a===b)continue;
       if([...r[signs]][0]<0)[a,b]=[b,a];
@@ -886,7 +964,10 @@ function gridNetwork(group,initialLayers,initialAnchors){
   }
   return {layers,stations:[...stations.values()]};
 }
-function buildNetworkSchematic(routes){
+function buildNetworkSchematic(routes,{mapReference=true}={}){
+  // The checked map is contemporary; never automatically apply it to
+  // older route periods or create stations that were not entered.
+  const eligible=new Set(mapReference?routes.filter(r=>/^2026(?:年(?:版)?)?$/.test(txt(r.period))).map(r=>r.id):[]);
   const chunks=[],roads=new Set(),routeList=routes.map((r,index)=>({id:r.id,number:r.number,company:C.companyKey(r),index}));
   let gaps=0;
   for(const route of routes)for(const direction of ['outbound','inbound']){
@@ -939,9 +1020,10 @@ function buildNetworkSchematic(routes){
     const sharedCount=[...stations.values()].filter(s=>new Set(s.refs.map(r=>r.routeId)).size>1).length;
     // A single shared station is not enough to constrain a global grid.
     // Multi-anchor components need a simultaneous solve instead of a greedy fit.
-    const grid=sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors):null;
+    const reference=mapReferenceFor(group,eligible);
+    const grid=reference.length||sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors,reference):null;
     const finalLayers=grid?grid.layers:layers,markers=grid?grid.stations:[...stations.values()],edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
-    components.push({layers:finalLayers,stations:markers,edges,labels,routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:!!grid});
+    components.push({layers:finalLayers,stations:markers,edges,labels,routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:!!grid,referenceCount:reference.length});
   }
   return {routes:routeList,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps};
 }

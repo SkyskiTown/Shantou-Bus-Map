@@ -635,13 +635,17 @@ function renderLineDiagram(){
 function renderNetworkDiagram(rebuild=true){
   const selection=$('network-route').value,rs=selection==='all'?C.selectVersions(C.filterCompanies(project.routes,companySelection('network-company')),periodSelection('network-period')):project.routes.filter(r=>'saved:'+r.id===selection);
   if(rebuild||!networkModel){
-    networkModel=D.buildNetworkSchematic(rs);
+    networkModel=D.buildNetworkSchematic(rs,{mapReference:$('network-reference').value==='map'});
     $('network-component').innerHTML=option('all','全网范围')+networkModel.components.map((c,i)=>option(String(i),'片段 '+(i+1)+' · '+c.stations.length+' 站 · '+c.routeIds.length+' 线')).join('');
   }
   const model=networkModel,colors=sharedRouteColors().byId;
   $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
-  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。具有多个共同站点的线路统一布局，优先保持直行与转弯，尽量减少斜线和折返。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。路名的细引线指向对应道路。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
+  const referenceCount=model.components.reduce((n,c)=>n+(c.referenceCount||0),0);
+  $('diagram-note').textContent=(referenceCount?'百度地图方位参考：已人工核对 2026 年 1–4 路主干道路与站点的大致相对方位（'+referenceCount+' 项约束）；以录入的停站及行驶记录为准。尚未核对的道路和站点仍通过共同站点和行驶步骤定位。':$('network-reference').value==='map'?'所选线路暂无适用的已核对方位关系，暂按录入步骤绘制。':'仅按录入的停站及行驶步骤绘制。')+' 仅同路同名站点共用标记，共线路段并排，不同站点独立；缺少转向的片段断开。示意图并非百度地图底图，距离、道路交叉位置不按真实比例。';
+  if(referenceCount){
+    const link=document.createElement('a');link.href='https://api.map.baidu.com/line?region='+encodeURIComponent('汕头市')+'&name='+encodeURIComponent(selection==='all'?'4路':rs[0]?.number||'4路')+'&output=html&src=webapp.skyskitown.shantoubusmap';link.target='_blank';link.rel='noopener noreferrer';link.textContent=selection==='all'?'在百度地图查看4路参考':'在百度地图核对现行线路'; $('diagram-note').append(' ',link);
+  }
   $('diagram-details').hidden=true;
   if(!model.components.length){diagramEmpty('尚无已保存的站点资料。保存线路后，全网线路示意图会自动生成；未保存的草稿可在单条线路图预览。');return}
   const selected=$('network-component').value;
@@ -745,7 +749,7 @@ function init(){
   $('tab-diagram').onclick=()=>setView('diagram');$('tab-announcement').onclick=()=>setView('announcement');
   $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound')};$('open-diagram').onclick=()=>{diagramMode='network';setView('diagram')};
   $('diagram-line').onclick=()=>setDiagramMode('line');$('diagram-network').onclick=()=>setDiagramMode('network');
-  for(const id of ['diagram-route','diagram-direction','network-route'])$(id).onchange=()=>renderDiagram();
+  for(const id of ['diagram-route','diagram-direction','network-route','network-reference'])$(id).onchange=()=>renderDiagram();
   $('network-component').onchange=()=>renderDiagram({rebuild:false});
   $('diagram-details').onclick=e=>{const b=e.target.closest('[data-announce-index]');if(!b)return;const route=$('diagram-route').value;setView('announcement');Announce.select(route,b.dataset.announceDirection,Number(b.dataset.announceIndex));Announce.play()};
   $('diagram-plus').onclick=()=>setDiagramZoom(diagramZoom*1.25);$('diagram-minus').onclick=()=>setDiagramZoom(diagramZoom/1.25);

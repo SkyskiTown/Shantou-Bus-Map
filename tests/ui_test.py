@@ -328,6 +328,11 @@ with sync_playwright() as p:
     assert "回程暂无完整站点" in multi.locator("#diagram-note").inner_text()
     multi.select_option("#diagram-direction","outbound")
     multi.click("#diagram-network")
+    assert multi.locator("#network-reference").input_value()=="map"
+    multi.select_option("#network-reference","record")
+    assert "仅按录入" in multi.locator("#diagram-note").inner_text()
+    multi.select_option("#network-reference","map")
+    assert "暂无适用" in multi.locator("#diagram-note").inner_text()
     assert "尚无已保存" in multi.locator("#diagram-canvas").inner_text()
     multi.click("#diagram-line")
     multi.screenshot(path="/tmp/shantou-route-diagram-test.png",full_page=True)
