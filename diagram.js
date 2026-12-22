@@ -69,6 +69,93 @@ function buildRoute(direction){
   return {chunks:chunks.map(({used,...c})=>c),records,stations:records.length,stepCount,gaps,incomplete};
 }
 
+// Overlay independently recorded directions without inventing real coordinates.
+const stationKey=s=>JSON.stringify([s.name,s.road]);
+function chunkBounds(chunk){
+  const points=chunk.segments.flatMap(s=>s.points).concat(chunk.stations.map(s=>s.point));
+  return points.reduce((b,p)=>({minX:Math.min(b.minX,p.x),minY:Math.min(b.minY,p.y),maxX:Math.max(b.maxX,p.x),maxY:Math.max(b.maxY,p.y)}),{minX:0,minY:0,maxX:0,maxY:0});
+}
+function moveChunk(chunk,x,y){
+  const move=p=>({x:p.x+x,y:p.y+y});
+  return {...chunk,segments:chunk.segments.map(s=>({...s,points:s.points.map(move),label:move(s.label)})),stations:chunk.stations.map(s=>({...s,point:move(s.point)}))};
+}
+// Only reuse exact geometry if *each* recorded leg reverses all road steps.
+function reverseGeometry(a,b){
+  const n=a.stations.length;
+  if(n!==b.stations.length||n<2)return null;
+  const segments=[];
+  for(let i=0;i<n;i++){
+    if(stationKey(a.stations[n-i-1])!==stationKey(b.stations[i]))return null;
+    if(!i)continue;
+    const forward=a.segments.filter(s=>s.stationIndex===a.stations[n-i].index).reverse();
+    const backward=b.segments.filter(s=>s.stationIndex===b.stations[i].index);
+    if(!forward.length||forward.length!==backward.length)return null;
+    for(let j=0;j<forward.length;j++){
+      const f=forward[j],r=backward[j];
+      if(f.from!==r.road||f.road!==r.from||mod(f.delta+r.delta,4)!==0)return null;
+      const points=[...f.points].reverse(),last=points[points.length-1],prev=points[points.length-2];
+      const heading=dirs.findIndex(([dx,dy])=>dx===Math.sign(last.x-prev.x)&&dy===Math.sign(last.y-prev.y));
+      segments.push({...r,points,label:{x:(last.x+prev.x)/2,y:(last.y+prev.y)/2},heading});
+    }
+  }
+  return {...b,segments,stations:b.stations.map((s,i)=>({...s,point:{...a.stations[n-i-1].point}}))};
+}
+function buildOverlay(route){
+  const outbound=buildRoute(route.outbound),inbound=buildRoute(route.inbound),layers=[];
+  let bottom=-300,exactReverse=false,anchored=0,unanchored=0;
+  function addSeparate(chunk,direction){
+    const b=chunkBounds(chunk),moved=moveChunk(chunk,-b.minX,bottom+300-b.minY);
+    bottom+=300+b.maxY-b.minY;
+    layers.push({direction,chunk:moved,aligned:false});
+    return moved;
+  }
+  outbound.chunks.forEach(c=>addSeparate(c,'outbound'));
+  // No ambiguous repeated station identity may anchor a layout.
+  const anchors=new Map(),counts=new Map();
+  for(const l of layers)for(const s of l.chunk.stations){
+    const k=stationKey(s);counts.set(k,(counts.get(k)||0)+1);anchors.set(k,s.point);
+  }
+  const returnCounts=new Map();
+  for(const c of inbound.chunks)for(const s of c.stations){
+    const k=stationKey(s);returnCounts.set(k,(returnCounts.get(k)||0)+1);
+  }
+  for(const [k,n] of counts)if(n!==1||returnCounts.get(k)!==1)anchors.delete(k);
+  for(const c of inbound.chunks){
+    const reverse=outbound.chunks.length===1&&inbound.chunks.length===1?reverseGeometry(layers[0].chunk,c):null;
+    if(reverse){layers.push({direction:'inbound',chunk:reverse,aligned:true});exactReverse=true;anchored++;continue}
+    const matches=c.stations.filter(s=>anchors.has(stationKey(s)));
+    if(!matches.length){addSeparate(c,'inbound');unanchored++;continue}
+    // Select one shared station as anchor and a quarter-turn layout. Distances
+    // are illustrative: never stretch or force a second station into place.
+    let best=null;
+    for(let turn=0;turn<4;turn++){
+      const rotated=rotateRouteChunk(c,turn);
+      const pairs=rotated.stations.filter(s=>anchors.has(stationKey(s))).map(s=>{
+        const a=anchors.get(stationKey(s));return {x:a.x-s.point.x,y:a.y-s.point.y};
+      });
+      for(const p of pairs){
+        let equal=0,error=0;
+        for(const q of pairs){const d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<.01)equal++;error+=d}
+        if(!best||equal>best.equal||equal===best.equal&&error<best.error)best={turn,x:p.x,y:p.y,equal,error};
+      }
+    }
+    const chunk=moveChunk(rotateRouteChunk(c,best.turn),best.x,best.y);
+    bottom=Math.max(bottom,chunkBounds(chunk).maxY);
+    layers.push({direction:'inbound',chunk,aligned:true});anchored++;
+  }
+  return {outbound,inbound,layers,exactReverse,anchored,unanchored};
+}
+// Offset a drawn lane to the right of travel, preserving right-angle joins.
+function offsetPolyline(points,offset){
+  if(!offset||points.length<2)return points;
+  const normal=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1;return {x:-dy/len,y:dx/len}};
+  return points.map((p,i)=>{
+    const a=i?normal(points[i-1],p):normal(p,points[i+1]);
+    const b=i+1<points.length?normal(p,points[i+1]):a;
+    const factor=1+a.x*b.x+a.y*b.y;
+    return {x:p.x+offset*(factor>.01?(a.x+b.x)/factor:a.x),y:p.y+offset*(factor>.01?(a.y+b.y)/factor:a.y)};
+  });
+}
 // A whole-network graph uses *recorded text identity*, not a guessed coordinate.
 // Same-name road nodes are shared; same-name stations on different roads are not.
 function buildNetwork(routes){
@@ -215,5 +302,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {buildRoute,buildNetwork,rotatePoint,rotateRouteChunk,rotateNetworkLayout,routeColors,arrowPoints,edgeDirections,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {buildRoute,buildOverlay,offsetPolyline,buildNetwork,rotatePoint,rotateRouteChunk,rotateNetworkLayout,routeColors,arrowPoints,edgeDirections,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });

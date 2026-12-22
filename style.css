@@ -51,3 +51,5 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 .direction-card.is-collapsed .section-head{margin-bottom:0}
 .direction-list-body[hidden]{display:none!important}
 @media(max-width:760px){.direction-heading{gap:8px}.fold-list{min-height:36px;padding:7px 10px}}
+
+.overlay-detail h4{margin:18px 0 6px;color:#28474c;font-size:14px}.overlay-detail+.overlay-detail{border-top:1px solid var(--line);margin-top:12px;padding-top:3px}

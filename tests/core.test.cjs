@@ -284,3 +284,35 @@ test('insert station in the middle, at the first stop and after the last without
   assert.throws(()=>C.insertStop(original,-1),/位置/);
   assert.throws(()=>C.insertStop(C.resizeStops([],C.MAX_STOPS),2),/最多/);
 });
+
+test('overlay reuses exact reverse geometry, including intermediate turns and U-turns, without mutating records',()=>{
+  const stops=[stop('甲站','甲路'),{...stop('乙站','丙路','右转'),via:[{road:'乙路',movement:'左转'}]},stop('丙站','丙路','掉头'),C.emptyRow()];
+  const r={outbound:{stops},inbound:{stops:C.reverseStopList(stops).stops}};
+  const before=JSON.stringify(r),m=D.buildOverlay(r);
+  assert.equal(m.exactReverse,true);assert.equal(m.layers.length,2);
+  const a=m.layers[0].chunk,b=m.layers[1].chunk;
+  assert.deepEqual(b.stations.map(s=>s.point),a.stations.map(s=>s.point).reverse());
+  assert.deepEqual(b.segments.map(s=>s.points),a.segments.map(s=>[...s.points].reverse()).reverse());
+  assert.equal(m.outbound.stations,3);assert.equal(m.inbound.stations,3);
+  assert.equal(JSON.stringify(r),before);
+});
+test('overlay retains diverging routes, common station anchor and unconnected fragments',()=>{
+  const r={outbound:{stops:[stop('甲站','甲路'),stop('乙站','乙路','左转')]},inbound:{stops:[stop('乙站','乙路'),stop('绕行站','丙路','右转'),stop('其他站','丁路','右转'),stop('断开站','戊路','不明确')]}};
+  const m=D.buildOverlay(r);assert.equal(m.exactReverse,false);assert.equal(m.anchored,1);assert.equal(m.unanchored,1);
+  const a=m.layers[0].chunk,b=m.layers[1].chunk;
+  assert.deepEqual(a.stations[1].point,b.stations[0].point);
+  assert.deepEqual(b.segments.map(s=>s.movement),['右转','右转']);
+  assert.equal(m.layers[2].chunk.segments.length,0);
+  assert.notDeepEqual(m.layers[2].chunk.stations[0].point,b.stations[0].point);
+  assert.equal(D.buildOverlay({outbound:{stops:[]},inbound:{stops:[stop('单向站','甲路')]}}).layers.length,1);
+  assert.equal(D.buildOverlay({outbound:{stops:[]},inbound:{stops:[]}}).layers.length,0);
+});
+test('overlay does not anchor same name on different roads or ambiguous repeated stations',()=>{
+  const m=D.buildOverlay({outbound:{stops:[stop('同名站','甲路'),stop('同名站','甲路','直行')]},inbound:{stops:[stop('同名站','甲路'),stop('同名站','乙路','右转')]}});
+  assert.equal(m.anchored,0);assert.equal(m.unanchored,1);
+});
+test('return lane offset preserves shared right-angle corners and the reverse arrow',()=>{
+  const points=[{x:0,y:0},{x:100,y:0},{x:100,y:100}];
+  assert.deepEqual(D.offsetPolyline(points,10),[{x:0,y:10},{x:90,y:10},{x:90,y:100}]);
+  assert.deepEqual(D.offsetPolyline([...points].reverse(),10),[{x:110,y:100},{x:110,y:-10},{x:0,y:-10}]);
+});

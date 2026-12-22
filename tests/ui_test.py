@@ -310,6 +310,9 @@ with sync_playwright() as p:
     assert multi.evaluate("window.innerWidth")==1366
     multi.select_option("#diagram-direction","inbound")
     assert multi.locator("#diagram-canvas svg").count()==0
+    multi.select_option("#diagram-direction","both")
+    assert multi.locator("#diagram-canvas svg").count()==1
+    assert "回程暂无完整站点" in multi.locator("#diagram-note").inner_text()
     multi.select_option("#diagram-direction","outbound")
     multi.click("#diagram-network")
     assert "尚无已保存" in multi.locator("#diagram-canvas").inner_text()
@@ -450,6 +453,27 @@ with sync_playwright() as p:
     color_out=copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
     copying.select_option("#diagram-direction","inbound")
     assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_out
+    # Overlay directions in a single SVG: each has four arrows, all are the same
+    # route color, shared stations use one marker, and rotation preserves both.
+    copying.select_option("#diagram-direction","both")
+    overlay=copying.locator("#diagram-canvas [data-overlay=true]")
+    assert overlay.locator("svg").count()==1
+    assert overlay.locator('.overlay-direction[data-direction=outbound] .direction-arrow').count()==4
+    assert overlay.locator('.overlay-direction[data-direction=inbound] .direction-arrow').count()==4
+    assert overlay.locator('.overlay-station[data-shared=true]').count()==3
+    assert set(overlay.locator(".route-line").evaluate_all("(els)=>els.map(e=>e.getAttribute('stroke'))"))=={color_out}
+    assert overlay.locator('.overlay-direction[data-direction=inbound] .route-line').first.get_attribute("stroke-dasharray")=="20 9"
+    assert "原路返回" in copying.locator("#diagram-note").inner_text()
+    assert "去程" in copying.locator("#diagram-details").inner_text() and "回程" in copying.locator("#diagram-details").inner_text()
+    before=overlay.locator(".direction-arrow").first.get_attribute("points")
+    copying.click("#diagram-rotate-right")
+    assert overlay.locator(".direction-arrow").count()==8
+    assert overlay.locator(".direction-arrow").first.get_attribute("points")!=before
+    copying.click("#diagram-rotate-reset")
+    copying.click("#diagram-fit")
+    copying.screenshot(path="/tmp/shantou-route-overlay-mobile-test.png",full_page=True)
+    assert copying.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    assert copying.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")==copied
     copying.click("#diagram-network")
     assert copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .direction-arrow").count()==6
     for lane in copying.locator("#diagram-canvas .network-edge[data-edge-type=road] .network-route-lane").all():
@@ -583,4 +607,4 @@ with sync_playwright() as p:
     saved_folded=inserting.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")
     assert len(saved_folded["outbound"]["stops"])==3 and len(saved_folded["inbound"]["stops"])==4
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay and mobile layout")
