@@ -1,0 +1,41 @@
+{
+  "format": "shantou-bus-route-records",
+  "version": 1,
+  "routes": [],
+  "draft": {
+    "id": "",
+    "number": "",
+    "start": "",
+    "end": "",
+    "outbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "",
+          "road": "",
+          "movement": ""
+        }
+      ]
+    },
+    "inbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "",
+          "road": "",
+          "movement": ""
+        }
+      ]
+    }
+  }
+}
