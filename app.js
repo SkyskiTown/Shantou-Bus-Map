@@ -98,6 +98,35 @@ function renderRows(key,{syncCount=true}={}){
   countFeedback(key);
   document.querySelectorAll('.add-row[data-direction="'+key+'"]').forEach(btn=>btn.disabled=rs.length>=C.MAX_STOPS);
 }
+function renderHistoryLinks(){
+  const saved=activeRoute(),group=C.versionGroup(draft);
+  const groups=new Map();
+  for(const r of project.routes){const k=C.versionGroup(r);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r)}
+  const own=group&&groups.get(group)||[];
+  // A saved member of an established series cannot accidentally detach from it.
+  // An independent saved version, or any unsaved draft, may be linked explicitly.
+  const established=!!saved&&own.length>1&&C.versionGroup(saved)===group;
+  const select=$('history-family');
+  select.innerHTML=option('independent','独立线路（不关联）')+[...groups].filter(([k,rs])=>!(saved&&rs.length===1&&rs[0].id===saved.id&&!draft.familyId)).map(([k,rs])=>{
+    const first=rs[0],last=rs[rs.length-1];
+    return option('family:'+k,routeText(first)+(first.id!==last.id?' · 共 '+rs.length+' 个时期':''));
+  }).join('');
+  const value=group&&groups.has(group)&&(draft.familyId||established)?'family:'+group:'independent';
+  if([...select.options].some(o=>o.value===value))select.value=value;
+  select.disabled=established;
+  $('history-link-note').textContent=established?'该时期已关联到同一线路系列。修改编号、端点或公司不会解除关联。':'可将独立录入的时期关联到已有系列，不依赖编号、起终点或公司是否相同；保存后生效。';
+  renderHistoryVersions();
+}
+function renderHistoryVersions(){
+  const group=C.versionGroup(draft),rows=group?project.routes.filter(r=>C.versionGroup(r)===group):[];
+  const shouldShow=rows.length>0;
+  $('history-versions').hidden=!shouldShow;
+  if(!shouldShow){$('history-version-list').innerHTML='';return}
+  const selected=draft.id;
+  const versionContents=(r,note='')=>'<span class="history-version-period">'+esc(C.periodLabel(r))+note+'</span><span class="history-version-route">'+esc((r.number||'未填写编号')+' · '+(r.start||'起始站')+' → '+(r.end||'终点站'))+'</span><span class="history-version-company">'+esc(C.companyLabel(r))+'</span>';
+  $('history-version-list').innerHTML=rows.map(r=>'<button type="button" class="history-version'+(r.id===selected?' selected':'')+'" data-version-id="'+esc(r.id)+'" '+(r.id===selected?'aria-current="true" disabled':'')+'>'+versionContents(r.id===selected?draft:r,r.id===selected?' · 当前编辑':'')+'</button>').join('')+
+    (draft.familyId&&!rows.some(r=>r.id===selected)?'<div class="history-version selected draft">'+versionContents(draft,' · 待保存的新关联')+'</div>':'');
+}
 function renderForm(){
   const saved=activeRoute();
   $('form-title').textContent=saved?'编辑 '+saved.number+' 线路'+(draft.period?' · '+C.periodLabel(draft):''):draft.familyId?'新增 '+draft.number+' 线路时期':'新增公交线路';
@@ -108,7 +137,7 @@ function renderForm(){
   $('delete-route').hidden=!saved;
   for(const k of ['number','start','end'])$(k).value=draft[k];
   for(const k of ['outbound','inbound'])renderRows(k);
-  updateRouteLabels();renderList();
+  updateRouteLabels();renderList();renderHistoryLinks();
 }
 function setView(v){if(view==='announcement'&&v!=='announcement')Announce.stop();view=v;for(const key of ['entry','analysis','diagram','announcement']){$(key).hidden=v!==key;}for(const key of ['entry','analysis','diagram','announcement']){const tab=$('tab-'+key);tab.classList.toggle('active',v===key);if(v===key)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}if(v==='analysis')renderAnalysis();if(v==='diagram')renderDiagram({selectors:true});if(v==='announcement')Announce.refresh();window.scrollTo({top:0,behavior:'instant'})}
 function allowSwitch(){return !dirty()||confirm('当前存在未保存为线路的草稿。继续会放弃这份草稿（已保存线路不受影响）。是否继续？')}
@@ -124,7 +153,7 @@ function copyHistoricalVersion(){
   draft=C.copyVersion(source);
   // An intentionally empty period is a draft marker, not a stored record.
   delete draft.period;
-  persist();renderForm();message('已复制原时期的运营公司、去程、回程站点及行驶步骤，请填写新的时期名称，可修改公司。','success');
+  persist();renderForm();message('已复制原时期全部资料。请填写新的时期名称；线路编号、起终点、公司和站点均可修改，仍关联原线路系列。','success');
   $('period-label').focus();
 }
 function refreshPeriodSelect(id){
@@ -136,7 +165,7 @@ function refreshPeriodSelect(id){
 function periodSelection(id){
   const v=$(id).value;return v.startsWith('period:')?v.slice(7):null;
 }
-function updateField(key,value){draft[key]=value;updateRouteLabels();message('');persist()}
+function updateField(key,value){draft[key]=value;updateRouteLabels();renderHistoryVersions();message('');persist()}
 function applyStopCount(key,{commit=true}={}){
   const input=$(key+'-stop-count'),rs=draft[key].stops;
   const raw=input.value.normalize('NFKC').trim(),count=/^\d+$/.test(raw)?Number(raw):NaN;
@@ -212,13 +241,9 @@ function saveRoute(next=false){
     cleaned=C.validateRoute(toSave);
     if(cleaned.familyId&&!C.periodKey(cleaned))throw Error('复制的历史版本需要填写新的时期名称。');
     if(project.routes.some(r=>r.id!==cleaned.id&&C.periodKey(r)===C.periodKey(cleaned)&&(C.versionGroup(r)===C.versionGroup(cleaned)||C.sameRouteIdentity(r,cleaned))))throw Error('相同线路及时期已存在，请更换时期名称或编辑原版本。');
-    // Period entries made independently can be linked when the route
-    // identity is unambiguous; otherwise the explicit copy action is safest.
-    if(!cleaned.familyId&&!activeRoute()&&C.periodKey(cleaned)){
-      const related=project.routes.filter(r=>C.sameRouteIdentity(r,cleaned));
-      const groups=[...new Set(related.map(C.versionGroup))];
-      if(groups.length===1)cleaned.familyId=groups[0];
-    }
+    // A new version is associated only by an explicitly selected/copy lineage.
+    // Matching mutable metadata is never proof that two services share a history.
+
   }catch(e){message(e.message);$('message').scrollIntoView({block:'nearest'});return false}
   const idx=project.routes.findIndex(r=>r.id===cleaned.id);
   if(idx>=0)project.routes[idx]=cleaned;else project.routes.push(cleaned);
@@ -583,8 +608,10 @@ function init(){
   renderForm();restoreDirectionFolds();
   if(restoredLegacyCount)showToast('旧草稿的空白站点行已调整，已填写资料完整保留');
   for(const k of ['number','start','end'])$(k).addEventListener('input',e=>updateField(k,e.target.value));
-  $('company').addEventListener('input',e=>{if(e.target.value)draft.company=e.target.value;else delete draft.company;message('');persist()});
-  $('period-label').addEventListener('input',e=>{if(e.target.value)draft.period=e.target.value;else delete draft.period;message('');persist()});
+  $('company').addEventListener('input',e=>{if(e.target.value)draft.company=e.target.value;else delete draft.company;renderHistoryVersions();message('');persist()});
+  $('period-label').addEventListener('input',e=>{if(e.target.value)draft.period=e.target.value;else delete draft.period;renderHistoryVersions();message('');persist()});
+  $('history-family').onchange=e=>{const v=e.target.value;if(v.startsWith('family:'))draft.familyId=v.slice(7);else delete draft.familyId;renderHistoryLinks();message('');persist()};
+  $('history-version-list').onclick=e=>{const b=e.target.closest('[data-version-id]');if(b)openRoute(b.dataset.versionId)};
   $('copy-version').onclick=copyHistoricalVersion;
   $('analysis-period').onchange=$('analysis-company').onchange=renderAnalysis;
   $('sidebar-company').onchange=renderList;

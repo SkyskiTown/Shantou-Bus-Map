@@ -356,3 +356,17 @@ test('company classification preserves legacy data, independent same-number rout
   assert.deepEqual(C.validateProject(proj(a,b,moved)).routes,[a,b,moved]);
   assert.equal(D.buildNetwork([a,b]).routes[0].company,'甲公司');
 });
+
+test('renumbered or rerouted history remains in its explicit lineage despite completely changed metadata',()=>{
+  const original={...route('original','1',{heading:'',stops:[stop('旧首站','旧路'),stop('旧终点','旧路','直行')]}),company:'甲公司',period:'原线路'};
+  const next=C.copyVersion(original);
+  Object.assign(next,{id:'renumbered',number:'101',start:'新始发',end:'新终点',company:'乙公司',period:'改道版'});
+  next.outbound.stops=[stop('新始发','新路'),stop('新终点','新路','直行')];
+  const saved=C.validateRoute(next);
+  assert.equal(C.sameRouteIdentity(original,saved),false);
+  assert.equal(C.versionGroup(original),C.versionGroup(saved));
+  assert.deepEqual(C.selectVersions([original,saved]),[saved]);
+  assert.deepEqual(C.selectVersions([original,saved],'原线路'),[original]);
+  assert.equal(original.number,'1');assert.equal(original.outbound.stops[0].station,'旧首站');
+  assert.deepEqual(C.validateProject(proj(original,saved)).routes,[original,saved]);
+});

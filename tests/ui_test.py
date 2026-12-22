@@ -642,7 +642,12 @@ with sync_playwright() as p:
     assert history.locator("#company").input_value()=="甲公司"
     history.fill("#company","乙公司")
     history.fill("#period-label","改道后")
+    history.fill("#number","19")
+    history.fill("#start","新始发")
+    history.fill("#end","新终点")
+    assert "19 · 新始发 → 新终点" in history.locator("#history-version-list").inner_text()
     historical_rows.nth(0).locator('[data-field=station]').fill("新站")
+    historical_rows.nth(1).locator('[data-field=station]').fill("新终点")
     history.click("#save-route")
     versions=history.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
     assert len(versions)==2 and history.locator("#route-count").inner_text()=="1"
@@ -650,6 +655,11 @@ with sync_playwright() as p:
     assert versions[1]["outbound"]["stops"][0]["station"]=="新站"
     assert versions[1]["familyId"]==versions[0]["id"]
     assert [r["company"] for r in versions]==["甲公司","乙公司"]
+    assert [(r["number"],r["start"],r["end"]) for r in versions]==[("9","始发","终点"),("19","新始发","新终点")]
+    assert history.locator("#history-family").is_disabled()
+    assert history.locator("#history-version-list .history-version").count()==2
+    assert "9 · 始发 → 终点" in history.locator("#history-version-list").inner_text()
+    assert "19 · 新始发 → 新终点" in history.locator("#history-version-list").inner_text()
     assert history.locator("#route-list .company-heading").all_text_contents()==["甲公司","乙公司"]
     history.select_option("#sidebar-company","company:甲公司")
     assert history.locator("#route-list .route-item").count()==1
@@ -693,7 +703,7 @@ with sync_playwright() as p:
         expect(history.locator("#announce-message")).to_have_text("音频片段已保存在本机："+label,timeout=10000)
         expect(history.locator("#audio-upload")).to_be_enabled()
     add_audio("station","新站")
-    add_audio("station","终点")
+    add_audio("station","新终点")
     add_audio("station","旧站")
     add_audio("prompt","通用提示")
     assert "缺音频" not in history.locator("#announce-preview").inner_text()
@@ -708,7 +718,7 @@ with sync_playwright() as p:
     history.select_option("#announce-auto","1")
     history.fill("#announce-interval","0")
     history.click("#announce-play")
-    expect(history.locator("#announce-station-name")).to_have_text("终点",timeout=10000)
+    expect(history.locator("#announce-station-name")).to_have_text("新终点",timeout=10000)
     expect(history.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
     history.click("#announce-prev")
     assert history.locator("#announce-station-name").inner_text()=="新站"
@@ -746,5 +756,33 @@ with sync_playwright() as p:
     history.select_option("#analysis-company","company:丙公司")
     assert "其他路" in history.locator("#analysis-roads").inner_text()
     assert "甲路" not in history.locator("#analysis-roads").inner_text()
+    # Independently entered versions can explicitly link to an older lineage,
+    # even when every mutable identity field is different.
+    history.click("#tab-entry")
+    history.click("#new-route")
+    history.fill("#number","99")
+    history.fill("#start","第三始发")
+    history.fill("#end","第三终点")
+    history.fill("#company","丁公司")
+    history.fill("#period-label","再次改道")
+    history.select_option("#history-family","family:"+versions[0]["id"])
+    history.locator("#outbound-rows .station-row").nth(0).locator('[data-field=station]').fill("第三站")
+    history.locator("#outbound-rows .station-row").nth(0).locator('[data-field=road]').fill("第三路")
+    assert history.locator("#history-version-list .history-version").count()==3
+    history.click("#save-route")
+    linked=history.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    assert len(linked)==4 and linked[3]["familyId"]==versions[0]["id"]
+    assert linked[:3]==all_versions
+    assert history.locator("#route-count").inner_text()=="2"
+    history.locator("#history-version-list [data-version-id]").first.click()
+    assert history.locator("#number").input_value()=="9"
+    assert history.locator("#start").input_value()=="始发"
+    assert history.locator("#end").input_value()=="终点"
+    history.locator("#history-version-list [data-version-id]").nth(1).click()
+    assert history.locator("#number").input_value()=="19"
+    assert history.locator("#end").input_value()=="新终点"
+    history.reload()
+    assert history.locator("#history-version-list .history-version").count()==3
+    assert history.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     browser.close()
-print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods, company classification, reusable audio and mobile layout")
+print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, reusable audio and mobile layout")
