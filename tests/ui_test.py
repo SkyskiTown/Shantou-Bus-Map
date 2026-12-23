@@ -608,6 +608,30 @@ with sync_playwright() as p:
     assert missing.locator(".network-station .single-stop-ring").count()==0
 
 
+    # Mobile terminal overlap regression: two different approaches to the
+    # same station, but the return must render only its recorded two left turns.
+    terminal_route={"id":"terminal-approach","number":"1","start":"外马路西","end":"西堤",
+        "outbound":{"heading":"","stops":[ps("外马路西","外马路"),{**ps("西堤","至平路","左转"),"via":[{"road":"海滨路","movement":"右转"},{"road":"至平路","movement":"右转"},{"road":"至平路","movement":"左转"}]}]},
+        "inbound":{"heading":"","stops":[ps("西堤","至平路"),{**ps("外马路西","外马路","左转"),"via":[{"road":"海滨路","movement":"左转"}]}]}}
+    terminal_data={"format":"shantou-bus-route-records","version":1,"routes":[terminal_route],"draft":terminal_route,"draftRevision":2}
+    terminal=browser.new_context(viewport={"width":390,"height":844},is_mobile=True,has_touch=True).new_page()
+    terminal.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(terminal_data,ensure_ascii=False))+")")
+    terminal.goto("http://127.0.0.1:8765/")
+    terminal.click("#tab-diagram")
+    def rendered_dirs(direction):
+        return terminal.locator('.overlay-lines[data-direction="'+direction+'"] .route-line').evaluate_all("""els=>{
+            const dirs=[]; for(const el of els){const p=Array.from(el.points);
+            for(let i=1;i<p.length;i++){const dx=p[i].x-p[i-1].x,dy=p[i].y-p[i-1].y;
+            if(Math.abs(dx)<.001&&Math.abs(dy)<.001)continue;
+            if(Math.abs(dx)>.001&&Math.abs(dy)>.001)throw Error('unexpected diagonal');
+            const d=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];
+            if(!dirs.length||dirs.at(-1).toString()!==d.toString())dirs.push(d);}}return dirs
+        }""")
+    go,back=rendered_dirs("outbound"),rendered_dirs("inbound")
+    assert len(back)==3 and back[0]==go[-1]
+    assert all(a[0]*b[1]-a[1]*b[0]==-1 for a,b in zip(back,back[1:]))
+    terminal.screenshot(path="/tmp/shantou-route-terminal-approach-test.png",full_page=True)
+
     # All unrelated fragments remain in one SVG and the range selector can isolate one.
     isolated=browser.new_context(viewport={"width":1366,"height":950}).new_page()
     def net_route(rid,stops):

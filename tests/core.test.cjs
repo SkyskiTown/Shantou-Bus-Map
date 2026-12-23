@@ -739,7 +739,7 @@ test('one-way service derives from complete direction lists, not road geometry',
   assert.equal(D.stopServices(r).outbound[2],'unknown');
 });
 
-test('a reverse terminal span shares named streets when only one direction records same-road bends',()=>{
+test('a terminal approach shares only overlapping street sections and preserves exactly the recorded two left turns',()=>{
   const D=require('../diagram.js');
   const out=[stop('外马路西','外马路'),{...stop('西堤','至平路','左转'),via:[
     {road:'海滨路',movement:'右转'},{road:'至平路',movement:'右转'},{road:'至平路',movement:'左转'}]}];
@@ -747,13 +747,28 @@ test('a reverse terminal span shares named streets when only one direction recor
   const r=route('shantou1','1',{heading:'',stops:out},{heading:'',stops:back}),before=JSON.stringify(r);
   const model=D.buildOverlay(r),a=model.layers.find(l=>l.direction==='outbound').chunk,b=model.layers.find(l=>l.direction==='inbound').chunk;
   assert.equal(model.exactReverse,false);
-  assert.ok(b.segments.every(s=>s.sharedPath));
-  const sharedIds=new Map(a.segments.flatMap(s=>s.corridorIds.map((id,i)=>[id,s.edgeRoads[i]])));
-  for(const seg of b.segments)for(let i=0;i<seg.corridorIds.length;i++)assert.equal(sharedIds.get(seg.corridorIds[i]),seg.edgeRoads[i]);
-  const edges=D.networkCorridors(model.layers.map(l=>({...l,routeId:r.id})));
-  assert.ok(edges.filter(e=>['海滨路','外马路','至平路'].includes(e.road)).every(e=>e.lanes[0].directions.length===2));
-  const net=D.buildNetworkSchematic([r]);
-  assert.ok(net.components[0].edges.every(e=>e.lanes[0].directions.length===2));
+  function directions(chunk){
+    const dirs=[];
+    for(const s of chunk.segments)for(let i=1;i<s.points.length;i++){
+      const p=s.points[i-1],q=s.points[i],dx=q.x-p.x,dy=q.y-p.y;
+      assert.ok(Math.abs(dx)<1e-6||Math.abs(dy)<1e-6,'no invented diagonal');
+      const dir=Math.abs(dx)>=Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];
+      if(!dirs.length||dirs.at(-1).some((v,i)=>v!==dir[i]))dirs.push(dir);
+    }
+    return dirs;
+  }
+  function check(layers,edges){
+    const outgoing=layers.find(l=>l.direction==='outbound').chunk,returning=layers.find(l=>l.direction==='inbound').chunk;
+    const d=directions(returning),o=directions(outgoing);
+    assert.equal(d.length,3,'two left turns, no extra bends or U-turn');
+    for(let i=1;i<d.length;i++)assert.equal(d[i-1][0]*d[i][1]-d[i-1][1]*d[i][0],-1,'left turn');
+    assert.deepEqual(o.at(-1),d[0],'continue from terminal without reversing travel direction');
+    for(const road of ['海滨路','外马路'])assert.ok(edges.some(e=>e.road===road&&e.lanes[0].directions.length===2),road+' must share its overlap');
+    assert.ok(edges.some(e=>e.road==='海滨路'&&e.lanes[0].directions.length===1),'the extension is separate');
+    assert.ok(edges.filter(e=>e.road==='至平路').every(e=>e.lanes[0].directions.length===1),'the different terminal approaches must not be copied');
+  }
+  check(model.layers,D.networkCorridors(model.layers.map(l=>({...l,routeId:r.id}))));
+  const net=D.buildNetworkSchematic([r]);check(net.components[0].layers,net.components[0].edges);
   assert.equal(JSON.stringify(r),before);
   // A genuinely different road, cross-road turn, or contradictory recorded
   // same-road bend must not be treated as the same corridor.

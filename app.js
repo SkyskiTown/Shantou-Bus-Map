@@ -469,7 +469,7 @@ function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound,services=D.stopServices(r);
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · 去程 '+a.stations+' 站 / 回程 '+b.stations+' 站 · '+(a.stepCount+b.stepCount)+' 个行驶步骤'+(a.gaps+b.gaps?' · '+(a.gaps+b.gaps)+' 处断开':'');
   $('diagram-legend').innerHTML=diagramKey('去程（实线）','arrow',color)+diagramKey('回程（虚线）','dashed',color)+diagramKey('公交站点（去/回序号）','dot',color)+serviceLegend();
-  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。同一线路双向道路顺序及跨路转向一致时共用路径；若一侧省略了同路弯折，则沿已有道路绘制。不同道路及冲突转向分开绘制。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'')+(a.incomplete+b.incomplete?' '+(a.incomplete+b.incomplete)+' 个站点尚缺道路或站名，已列于下方，不推测位置。':'');
+  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。双向行驶步骤分别绘制；相同道路上的重合区段贴合，进出站时不同的弯折及走向保留，不强制原路返回。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'')+(a.incomplete+b.incomplete?' '+(a.incomplete+b.incomplete)+' 个站点尚缺道路或站名，已列于下方，不推测位置。':'');
   $('diagram-note').textContent+=' '+serviceNote;
   if(!model.layers.length)diagramEmpty('暂无可绘制的道路资料。已录站名仍可在下方站点列表查看，并可报站。补录道路与行驶方式后将生成道路示意图。');
   else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft',services);

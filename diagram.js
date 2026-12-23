@@ -176,10 +176,9 @@ function segmentShape(s,points,sharedPath=false,edgeRoads=s.edgeRoads){
 // Reuse one already-drawn road sequence, even if one direction skips stations.
 // Different road sequences between the same stations remain distinct.
 // When the same service returns along the same named roads, a driver
-// may record a bend within a road in only one direction (e.g. a terminal
-// approach), while recording every road change in both. Require the same
-// endpoints, road changes and inverse turns; do not excuse contradictory
-// same-road bends, omitted U-turns, or any missing/different road.
+// may take a different approach on the same street. Match the named road
+// transitions only to identify candidate common straight sections; NEVER
+// treat a different bend sequence as a full reversal.
 function bendOmissionCompatible(a,b){
   const profile=signature=>{
     const changes=[],bends=[[]];
@@ -215,7 +214,7 @@ function sharedSpan(placed,first,last,signature,context){
       if(pathMetrics(points).total<=0)continue;
       const reuse={points,edgeRoads};
       if(exact)return reuse;
-      if(!fallback)fallback=reuse;
+      if(!fallback)fallback={...reuse,partial:true};
     }
   }
   return fallback;
@@ -282,6 +281,105 @@ function fitOrthogonalSpan(source,start,end){
   if(shapes.length){vertices[vertices.length-1]={...end};shapes.at(-1)[shapes.at(-1).length-1]={...end}}
   return {shapes,vertices,jog:jog!==-1};
 }
+// Fit the independently recorded orthogonal turns to the station anchors and
+// to straight shared street axes. Each input edge retains its axis and sign:
+// no bend, reverse movement, or closed-loop approach is copied from the
+// opposite direction. Extend a shared street only where the input path needs
+// to reach it. This is a schematic constraint, not a surveyed intersection.
+function partialStreetFit(path,lo,hi,reuse,start,end){
+  const raw=path.points.slice(lo,hi+1);
+  function edgesOf(points){
+    return points.slice(1).map((p,i)=>{
+      const dx=p.x-points[i].x,dy=p.y-points[i].y,axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+      if(Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6||Math.hypot(dx,dy)<1e-7)return null;
+      return {axis,sign:Math.sign(axis==='x'?dx:dy),length:Math.hypot(dx,dy)};
+    });
+  }
+  function straight(edges,run){
+    const list=edges.slice(run.start,run.end),a=list[0];
+    return a&&list.every(e=>e&&e.axis===a.axis&&e.sign===a.sign)?a:null;
+  }
+  const targets=edgesOf(reuse.points);
+  let best=null;
+  for(let turn=0;turn<4;turn++){
+    const source=raw.map(p=>rotatePoint(p,turn)),edges=edgesOf(source);
+    if(edges.some(e=>!e))continue;
+    const candidates=[];
+    for(let k=0;k<reuse.source.length;k++){
+      const a=straight(edges,reuse.source[k]),b=straight(targets,reuse.target[k]);
+      if(a&&b&&a.axis===b.axis&&a.sign===b.sign)candidates.push(k);
+    }
+    if(!candidates.length)continue;
+    function fit(selected){
+      const dim={};
+      for(const axis of ['x','y']){
+        const groups=[0],list=[];
+        for(const e of edges){
+          if(e.axis===axis)list.push(e);
+          groups.push(list.length);
+        }
+        const fixed=new Map();
+        const pin=(i,v)=>{
+          const k=groups[i];
+          if(fixed.has(k)&&Math.abs(fixed.get(k)-v)>1e-5)return false;
+          fixed.set(k,v);return true;
+        };
+        if(!pin(0,start[axis])||!pin(edges.length,end[axis]))return null;
+        for(const k of selected){
+          const run=reuse.source[k],target=reuse.target[k],direction=edges[run.start];
+          if(direction.axis===axis)continue;
+          if(!pin(run.start,reuse.points[target.start][axis])||!pin(run.end,reuse.points[target.end][axis]))return null;
+        }
+        const controls=[...fixed].sort((a,b)=>a[0]-b[0]),values=[];
+        for(let i=1;i<controls.length;i++){
+          const [a,av]=controls[i-1],[b,bv]=controls[i],steps=list.slice(a,b),delta=bv-av,min=2;
+          const signs=new Set(steps.map(e=>e.sign));
+          if(!signs.has(-1)&&delta<steps.length*min-1e-6||!signs.has(1)&&delta>-steps.length*min+1e-6)return null;
+          const total=t=>steps.reduce((n,e)=>n+e.sign*Math.max(min,e.length+e.sign*t),0);
+          let low=-1,high=1;while(total(low)>delta+1e-7&&low>-1e7)low*=2;while(total(high)<delta-1e-7&&high<1e7)high*=2;
+          if(total(low)>delta+1e-5||total(high)<delta-1e-5)return null;
+          for(let n=0;n<55;n++){const m=(low+high)/2;if(total(m)<delta)low=m;else high=m}
+          let v=av;values[a]=v;
+          for(let j=0;j<steps.length;j++){v+=steps[j].sign*Math.max(min,steps[j].length+steps[j].sign*(low+high)/2);values[a+j+1]=v}
+          values[b]=bv;
+        }
+        if(controls.length===1)values[0]=controls[0][1];
+        dim[axis]=groups.map(k=>values[k]);
+      }
+      const vertices=dim.x.map((x,i)=>({x,y:dim.y[i]})),shapes=[],flags=[];
+      let overlap=0;
+      for(let i=0;i<edges.length;i++){
+        const a=vertices[i],b=vertices[i+1],axis=edges[i].axis,len=b[axis]-a[axis];
+        if(!Number.isFinite(len)||edges[i].sign*len<=0)return null;
+        const k=reuse.source.findIndex(r=>i>=r.start&&i<r.end);
+        const run=reuse.target[k],ranges=[];
+        if(selected.includes(k)){
+          for(let j=run.start;j<run.end;j++){
+            const p=reuse.points[j],q=reuse.points[j+1],other=axis==='x'?'y':'x';
+            if(Math.abs(p[other]-a[other])>1e-5||Math.abs(q[other]-a[other])>1e-5)continue;
+            const t=(p[axis]-a[axis])/len,u=(q[axis]-a[axis])/len,lower=Math.max(0,Math.min(t,u)),upper=Math.min(1,Math.max(t,u));
+            if(upper-lower>1e-7)ranges.push([lower,upper]);
+          }
+        }
+        const cuts=[0,1,...ranges.flat()].sort((a,b)=>a-b).filter((t,j,all)=>j===0||t-all[j-1]>1e-8);
+        const pieces=cuts.map(t=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t})),shared=[];
+        for(let j=1;j<cuts.length;j++){
+          const mid=(cuts[j-1]+cuts[j])/2,ok=ranges.some(([a,b])=>mid>=a-1e-8&&mid<=b+1e-8);
+          shared.push(ok);if(ok)overlap+=Math.abs(len)*(cuts[j]-cuts[j-1]);
+        }
+        shapes.push(pieces);flags.push(shared);
+      }
+      if(overlap<1e-5)return null;
+      return {vertices,shapes,flags,overlap,turn};
+    }
+    const subsets=[candidates,...(candidates.length>1?candidates.map(k=>[k]):[])];
+    for(const selected of subsets){
+      const result=fit(selected);
+      if(result&&(!best||result.overlap>best.overlap+1e-6||Math.abs(result.overlap-best.overlap)<1e-6&&result.turn<best.turn))best=result;
+    }
+  }
+  return best;
+}
 function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(),context=null){
   const path=indexedPath(chunk);if(!path.points.length)return chunk;
   const pins=[];
@@ -289,7 +387,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const p=anchors.get(stationKey(st));if(p)pins.push({at:path.stations.get(st.index),point:p,key:stationKey(st)});
   }
   if(!pins.length)return chunk;
-  const mapped=path.points.map(p=>({...p})),pieces=new Map(),pieceRoads=new Map(),shared=new Set();
+  const mapped=path.points.map(p=>({...p})),pieces=new Map(),pieceRoads=new Map(),pieceSharedEdges=new Map(),shared=new Set();
   const first=pins[0],last=pins.at(-1);
   for(let i=0;i<=first.at;i++)mapped[i]=translated(path.points[i],path.points[first.at],first.point);
   for(let i=last.at;i<path.points.length;i++)mapped[i]=translated(path.points[i],path.points[last.at],last.point);
@@ -298,7 +396,17 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     if(lo===hi)continue;
     const source=path.points.slice(lo,hi+1),metric=pathMetrics(source);
     const reuse=roadMatchedReuse(path,lo,hi,terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi),context));
-    if(reuse){
+    const partial=reuse?.partial&&!chunk.stations.some(s=>{const i=path.stations.get(s.index);return i>lo&&i<hi})?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null;
+    if(partial){
+      for(let i=lo;i<=hi;i++)mapped[i]=partial.vertices[i-lo];
+      for(const seg of path.segments)if(seg.start>=lo&&seg.end<=hi){
+        const points=[mapped[seg.start]],roads=[],flags=[];
+        for(let i=seg.start;i<seg.end;i++){
+          points.push(...partial.shapes[i-lo].slice(1));roads.push(...partial.flags[i-lo].map(()=>path.edgeRoads[i]));flags.push(...partial.flags[i-lo]);
+        }
+        pieces.set(seg,points);pieceRoads.set(seg,roads);pieceSharedEdges.set(seg,flags);
+      }
+    }else if(reuse&&!reuse.partial){
       const target=pathMetrics(reuse.points);
       // Match actual road boundaries before interpolating station/step points.
       // A proportional fit across the entire span can otherwise slide a stop
@@ -385,7 +493,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
   return {...chunk,stations:chunk.stations.map(st=>({...st,point:{...mapped[path.stations.get(st.index)]}})),segments:path.segments.map(s=>{
     const points=pieces.has(s)?pieces.get(s).map(p=>({...p})):mapped.slice(s.start,s.end+1).map(p=>({...p}));
     points[0]={...mapped[s.start]};points[points.length-1]={...mapped[s.end]};
-    return segmentShape(s.segment,points,shared.has(s),pieceRoads.get(s)|| (points.length===s.segment.points.length?s.segment.edgeRoads:points.slice(1).map(()=>s.segment.road)));
+    return {...segmentShape(s.segment,points,shared.has(s),pieceRoads.get(s)|| (points.length===s.segment.points.length?s.segment.edgeRoads:points.slice(1).map(()=>s.segment.road))),...(pieceSharedEdges.has(s)?{sharedEdges:pieceSharedEdges.get(s)}:{})};
   })};
 }
 // A drawing coordinate is never evidence of a common station or road. Keep
@@ -426,7 +534,7 @@ function separateStations(chunk,anchors,placed){
   return {...chunk,stations:chunk.stations.map(st=>({...st,point:{...positions.get(stationKey(st))}})),
     segments:path.segments.map(({segment,start,end})=>{
       const points=mapped.slice(start,end+1),unchanged=points.every((p,i)=>near(p,segment.points[i]));
-      return unchanged?segment:segmentShape(segment,points,false);
+      return unchanged?segment:{...segmentShape(segment,points,false),sharedEdges:undefined};
     })};
 }
 function edgeCoverage(a,b,c,d){
@@ -548,7 +656,7 @@ function separateCorridors(chunk,placed,planned=[]){
     for(let i=1;i<s.points.length;i++){
       const a=s.points[i-1],b=s.points[i],road=s.edgeRoads[i-1];
       if(near(a,b))continue;
-      const source=s.sharedPath&&prior.find(e=>{
+      const source=(s.sharedPath||s.sharedEdges?.[i-1])&&prior.find(e=>{
         const c=edgeCoverage(a,b,e.a,e.b);return e.id!=null&&e.road===road&&c&&c.overlap>=c.len-1e-5;
       });
       const shape=source?[a,b]:detour(a,b,road);
@@ -560,7 +668,7 @@ function separateCorridors(chunk,placed,planned=[]){
     // Degenerate source edges are retained only if no drawable edge exists.
     if(points.length===1){points.push(s.points.at(-1));corridorIds.push(newId());edgeRoads.push(s.road)}
     const result=segmentShape(s,points,s.sharedPath&&corridorIds.every(id=>prior.some(e=>e.id===id)),edgeRoads);
-    return {...result,corridorIds};
+    return {...result,corridorIds,sharedEdges:undefined};
   })};
 }
 function finishChunk(chunk,anchors,placed){
@@ -921,7 +1029,8 @@ function gridNetwork(group,initialLayers,initialAnchors){
     const common=raw.stations.filter(s=>anchors.has(stationKey(s)));
     for(let i=1;i<common.length;i++){
       const a=common[i-1],b=common[i],lo=path.stations.get(a.index),hi=path.stations.get(b.index);
-      if(!roadMatchedReuse(path,lo,hi,sharedSpan(placed,stationKey(a),stationKey(b),spanSignature(path,lo,hi),item)))continue;
+      const reuse=roadMatchedReuse(path,lo,hi,sharedSpan(placed,stationKey(a),stationKey(b),spanSignature(path,lo,hi),item));
+      if(!reuse||reuse.partial)continue;
       for(const st of raw.stations)if(st.index>a.index&&st.index<b.index&&!anchors.has(stationKey(st))&&usage.get(stationKey(st))===1)pins.delete(stationKey(st));
     }
     for(const [key,point] of anchors)pins.set(key,point);
