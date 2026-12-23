@@ -175,18 +175,50 @@ function segmentShape(s,points,sharedPath=false,edgeRoads=s.edgeRoads){
 }
 // Reuse one already-drawn road sequence, even if one direction skips stations.
 // Different road sequences between the same stations remain distinct.
-function sharedSpan(placed,first,last,signature){
+// When the same service returns along the same named roads, a driver
+// may record a bend within a road in only one direction (e.g. a terminal
+// approach), while recording every road change in both. Require the same
+// endpoints, road changes and inverse turns; do not excuse contradictory
+// same-road bends, omitted U-turns, or any missing/different road.
+function bendOmissionCompatible(a,b){
+  const profile=signature=>{
+    const changes=[],bends=[[]];
+    for(const [from,to,delta] of JSON.parse(signature)){
+      if(from!==to){changes.push([from,to,delta]);bends.push([])}
+      else bends.at(-1).push(delta);
+    }
+    return {changes,bends};
+  };
+  const x=profile(a),y=profile(b);
+  if(!x.changes.length||JSON.stringify(x.changes)!==JSON.stringify(y.changes))return false;
+  let omitted=false;
+  for(let i=0;i<x.bends.length;i++){
+    const p=x.bends[i],q=y.bends[i];
+    if(JSON.stringify(p)===JSON.stringify(q))continue;
+    if(p.length&&q.length||p.includes(2)||q.includes(2))return false;
+    omitted=true;
+  }
+  return omitted;
+}
+function sharedSpan(placed,first,last,signature,context){
+  let fallback=null;
   for(const l of placed){
     const path=l.path,starts=l.chunk.stations.filter(s=>stationKey(s)===first),ends=l.chunk.stations.filter(s=>stationKey(s)===last);
     for(const a of starts)for(const b of ends){
       const i=path.stations.get(a.index),j=path.stations.get(b.index);
-      if(i===j||spanSignature(path,i,j)!==signature)continue;
+      if(i===j)continue;
+      const candidate=spanSignature(path,i,j),exact=candidate===signature;
+      const sameService=!!context&&l.routeId===context.routeId&&l.direction!==context.direction;
+      if(!exact&&(!sameService||!bendOmissionCompatible(signature,candidate)))continue;
       const points=i<j?path.points.slice(i,j+1):path.points.slice(j,i+1).reverse();
       const edgeRoads=i<j?path.edgeRoads.slice(i,j):path.edgeRoads.slice(j,i).reverse();
-      if(pathMetrics(points).total>0)return {points,edgeRoads};
+      if(pathMetrics(points).total<=0)continue;
+      const reuse={points,edgeRoads};
+      if(exact)return reuse;
+      if(!fallback)fallback=reuse;
     }
   }
-  return null;
+  return fallback;
 }
 function roadRuns(roads){
   const runs=[];
@@ -250,7 +282,7 @@ function fitOrthogonalSpan(source,start,end){
   if(shapes.length){vertices[vertices.length-1]={...end};shapes.at(-1)[shapes.at(-1).length-1]={...end}}
   return {shapes,vertices,jog:jog!==-1};
 }
-function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map()){
+function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(),context=null){
   const path=indexedPath(chunk);if(!path.points.length)return chunk;
   const pins=[];
   for(const st of chunk.stations){
@@ -265,7 +297,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const a=pins[k-1],b=pins[k],lo=a.at,hi=b.at;
     if(lo===hi)continue;
     const source=path.points.slice(lo,hi+1),metric=pathMetrics(source);
-    const reuse=roadMatchedReuse(path,lo,hi,terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi)));
+    const reuse=roadMatchedReuse(path,lo,hi,terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi),context));
     if(reuse){
       const target=pathMetrics(reuse.points);
       // Match actual road boundaries before interpolating station/step points.
@@ -553,7 +585,7 @@ function buildOverlay(route){
   const outbound=buildRoute(route.outbound),inbound=buildRoute(route.inbound),layers=[],placed=[],anchors=new Map(),headings=new Map();
   let bottom=-300,exactReverse=false,anchored=0,unanchored=0;
   function remember(chunk,direction,aligned){
-    layers.push({direction,chunk,aligned});placed.push({chunk,path:indexedPath(chunk)});
+    layers.push({direction,chunk,aligned});placed.push({chunk,path:indexedPath(chunk),routeId:route.id||'overlay-draft',direction});
     for(const s of chunk.stations){const key=stationKey(s);if(!anchors.has(key)){anchors.set(key,s.point);headings.set(key,stationHeading(chunk,s))}}
     bottom=Math.max(bottom,chunkBounds(chunk).maxY);
   }
@@ -588,7 +620,7 @@ function buildOverlay(route){
     for(const s of moved.stations){const k=stationKey(s);if(counts.get(k)>1&&!pins.has(k))pins.set(k,s.point)}
     const sibling=layers.find(l=>l.direction!==direction&&l.chunk.stations.some(s=>matches.some(m=>stationKey(m)===stationKey(s))));
     const terminalSpans=terminalApproaches(moved,sibling?.chunk,anchors,pins,[]);
-    moved=alignChunk(moved,pins,placed,false,terminalSpans);
+    moved=alignChunk(moved,pins,placed,false,terminalSpans,{routeId:route.id||'overlay-draft',direction});
     remember(finishChunk(moved,anchors,placed),direction,!!matches.length);
     return !!matches.length;
   }
@@ -644,7 +676,7 @@ function placeNetworkChunk(item,anchors,headings,placed,layers){
   for(const st of moved.stations){const k=stationKey(st);if(counts.get(k)>1&&!pins.has(k))pins.set(k,st.point)}
   const sibling=layers.find(l=>l.routeId===item.routeId&&l.direction!==item.direction&&l.chunk.stations.some(s=>matches.some(m=>stationKey(m)===stationKey(s))));
   const terminalSpans=terminalApproaches(moved,sibling?.chunk,anchors,pins,[]);
-  return finishChunk(alignChunk(moved,pins,placed,false,terminalSpans),anchors,placed);
+  return finishChunk(alignChunk(moved,pins,placed,false,terminalSpans,item),anchors,placed);
 }
 // Split verified common corridor portions at every endpoint. Each atomic
 // corridor retains every route and its actual traversal direction, including
@@ -889,7 +921,7 @@ function gridNetwork(group,initialLayers,initialAnchors){
     const common=raw.stations.filter(s=>anchors.has(stationKey(s)));
     for(let i=1;i<common.length;i++){
       const a=common[i-1],b=common[i],lo=path.stations.get(a.index),hi=path.stations.get(b.index);
-      if(!roadMatchedReuse(path,lo,hi,sharedSpan(placed,stationKey(a),stationKey(b),spanSignature(path,lo,hi))))continue;
+      if(!roadMatchedReuse(path,lo,hi,sharedSpan(placed,stationKey(a),stationKey(b),spanSignature(path,lo,hi),item)))continue;
       for(const st of raw.stations)if(st.index>a.index&&st.index<b.index&&!anchors.has(stationKey(st))&&usage.get(stationKey(st))===1)pins.delete(stationKey(st));
     }
     for(const [key,point] of anchors)pins.set(key,point);
@@ -898,10 +930,10 @@ function gridNetwork(group,initialLayers,initialAnchors){
     if(chunk&&chunk.stations.some(s=>pins.has(stationKey(s))&&!near(pins.get(stationKey(s)),s.point)))chunk=null;
     if(!chunk){
       const terminalSpans=terminalApproaches(raw,sibling?.chunk,anchors,pins,planned);
-      const aligned=alignChunk(raw,pins,placed,true,terminalSpans);
+      const aligned=alignChunk(raw,pins,placed,true,terminalSpans,item);
       chunk=separateCorridors(separateStations(aligned,pins,placed),placed,planned);
     }
-    const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk)});
+    const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk),routeId:item.routeId,direction:item.direction});
     for(const st of chunk.stations){
       const key=stationKey(st);anchors.set(key,st.point);
       if(!stations.has(key))stations.set(key,{id:key,name:st.name,road:st.road,point:st.point,refs:[]});
@@ -952,7 +984,7 @@ function buildNetworkSchematic(routes){
       // agrees. Otherwise align the independently recorded path instead.
       if(chunk&&chunk.stations.some(s=>anchors.has(stationKey(s))&&!near(anchors.get(stationKey(s)),s.point)))chunk=null;
       if(!chunk)chunk=placeNetworkChunk(item,anchors,headings,placed,layers);
-      const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk)});
+      const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk),routeId:item.routeId,direction:item.direction});
       for(const s of chunk.stations){
         const key=stationKey(s);
         if(!anchors.has(key)){anchors.set(key,s.point);headings.set(key,{heading:stationHeading(chunk,s),routeId:item.routeId,direction:item.direction})}

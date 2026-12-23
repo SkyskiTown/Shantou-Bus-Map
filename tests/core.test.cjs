@@ -738,3 +738,34 @@ test('one-way service derives from complete direction lists, not road geometry',
   delete r.sourceNote;r.inbound.stops=[];
   assert.equal(D.stopServices(r).outbound[2],'unknown');
 });
+
+test('a reverse terminal span shares named streets when only one direction records same-road bends',()=>{
+  const D=require('../diagram.js');
+  const out=[stop('外马路西','外马路'),{...stop('西堤','至平路','左转'),via:[
+    {road:'海滨路',movement:'右转'},{road:'至平路',movement:'右转'},{road:'至平路',movement:'左转'}]}];
+  const back=[stop('西堤','至平路'),{...stop('外马路西','外马路','左转'),via:[{road:'海滨路',movement:'左转'}]}];
+  const r=route('shantou1','1',{heading:'',stops:out},{heading:'',stops:back}),before=JSON.stringify(r);
+  const model=D.buildOverlay(r),a=model.layers.find(l=>l.direction==='outbound').chunk,b=model.layers.find(l=>l.direction==='inbound').chunk;
+  assert.equal(model.exactReverse,false);
+  assert.ok(b.segments.every(s=>s.sharedPath));
+  const sharedIds=new Map(a.segments.flatMap(s=>s.corridorIds.map((id,i)=>[id,s.edgeRoads[i]])));
+  for(const seg of b.segments)for(let i=0;i<seg.corridorIds.length;i++)assert.equal(sharedIds.get(seg.corridorIds[i]),seg.edgeRoads[i]);
+  const edges=D.networkCorridors(model.layers.map(l=>({...l,routeId:r.id})));
+  assert.ok(edges.filter(e=>['海滨路','外马路','至平路'].includes(e.road)).every(e=>e.lanes[0].directions.length===2));
+  const net=D.buildNetworkSchematic([r]);
+  assert.ok(net.components[0].edges.every(e=>e.lanes[0].directions.length===2));
+  assert.equal(JSON.stringify(r),before);
+  // A genuinely different road, cross-road turn, or contradictory recorded
+  // same-road bend must not be treated as the same corridor.
+  for(const wrong of [
+    [{road:'支路',movement:'左转'}],
+    [{road:'海滨路',movement:'右转'}],
+    [{road:'至平路',movement:'左转'},{road:'海滨路',movement:'左转'}],
+  ]){
+    const changed=JSON.parse(before);changed.inbound.stops[1].via=wrong;
+    assert.ok(D.buildOverlay(changed).layers[1].chunk.segments.every(s=>!s.sharedPath));
+  }
+  const other=route('x','2',{heading:'',stops:back});
+  const both=D.buildNetworkSchematic([route('a','1',{heading:'',stops:out}),other]);
+  assert.ok(both.components[0].edges.every(e=>e.lanes.length===1));
+});
