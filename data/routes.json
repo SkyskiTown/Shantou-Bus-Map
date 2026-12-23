@@ -984,7 +984,8 @@
           {
             "station": "万吉工业区",
             "road": "",
-            "movement": "右转"
+            "movement": "右转",
+            "isEnd": true
           },
           {
             "station": "矢崎(班次进入)",
@@ -12123,7 +12124,8 @@
         {
           "station": "万吉工业区",
           "road": "",
-          "movement": "右转"
+          "movement": "右转",
+          "isEnd": true
         },
         {
           "station": "矢崎(班次进入)",
