@@ -38,7 +38,9 @@ with sync_playwright() as p:
 
     assert page.locator("#outbound-heading, #inbound-heading, .apply-count").count() == 0
     assert page.get_by_role("button", name="应用", exact=True).count() == 0
-    assert page.locator("textarea:visible, input[type=radio]:visible,input[type=checkbox]:visible").count() == 0
+    assert page.locator("textarea:visible, input[type=radio]:visible, input[type=checkbox]:visible:not(#sidebar-show-virtual):not(#outbound-show-virtual):not(#inbound-show-virtual)").count() == 0
+    for selector in ["#sidebar-show-virtual","#outbound-show-virtual","#inbound-show-virtual"]:
+        expect(page.locator(selector)).to_be_checked()
     assert page.locator("#number").input_value() == ""
     assert rows("outbound").count() == 2 and rows("inbound").count() == 2
     assert page.locator('#outbound-stop-count').input_value() == "2"
