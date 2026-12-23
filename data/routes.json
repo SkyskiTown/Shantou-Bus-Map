@@ -11238,8 +11238,8 @@
         },
         {
           "station": "浮东(金棕苑)",
-          "road": "",
-          "movement": ""
+          "road": "金新北路",
+          "movement": "左转"
         },
         {
           "station": "天山北路口",
