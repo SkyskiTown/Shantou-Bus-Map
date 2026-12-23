@@ -461,128 +461,63 @@ function terminalLoopFit(path,lo,hi,reuse,start,end){
 // Fit a terminal loop when the arriving direction contains additional real
 // stops. Join the common road at its first existing vertex, including the
 // junction road itself, rather than forcing the entire loop to be a reversal.
-// Keep the arrival and departure heading continuous for a diverging loop.
-// An overlapping road never justifies an unrecorded reversal at the terminal.
+// The terminal may have two departure approaches; a reverse-facing platform
+// is permitted only when the first recorded road genuinely overlaps.
 function multiStopTerminalFit(raw,roads,reuse,start,a,b,ai,bi,sh,th,turn){
   const joint=a[ai],targetJoint=b[bi],bendAt=joint.end-1;
   if(!th.slice(targetJoint.start,targetJoint.end).every(h=>h===th[targetJoint.start])||
      mod(sh[bendAt]+turn,4)!==th[targetJoint.start])return null;
   const bendPoint=reuse.points[targetJoint.start],target=pathMetrics(reuse.points),src=pathMetrics(raw);
-  const initial=mod(th[0]+2-sh[0],4),bend=mod(turn-initial,4);
-  if(bend!==1&&bend!==3)return null;
-  let pos={...start};const prefix=[pos];
-  for(let i=0;i<=bendAt;i++){
-    const length=Math.hypot(raw[i+1].x-raw[i].x,raw[i+1].y-raw[i].y);
-    pos=advance(pos,mod(sh[i]+initial,4),i===bendAt?length*.5:length);
-    prefix.push(pos);
-  }
-  const fit=fitOrthogonalSpan(prefix,start,bendPoint);
-  if(fit.jog)return null;
-  const shapes=roads.map(()=>[]),flags=roads.map(()=>[]);
-  let valid=true;
-  // Split the approach at previously drawn edge boundaries. Flag only
-  // verified same-road overlaps; never cover an unrelated road by name.
-  function append(index,p,q){
-    const ranges=[],cuts=[0,1];
-    for(let j=0;j<reuse.edgeRoads.length;j++){
-      const c=edgeCoverage(p,q,reuse.points[j],reuse.points[j+1]);
-      if(!c||c.overlap<=1e-5)continue;
-      const matching=reuse.edgeRoads[j]===roads[index]&&(
-        index<a[0].end&&j<b[0].end||index>=joint.start&&index<joint.end&&j>=targetJoint.start&&j<targetJoint.end);
-      if(!matching){valid=false;return}
-      const lo=Math.max(0,c.lo/c.len),hi=Math.min(1,c.hi/c.len);
-      ranges.push([lo,hi]);cuts.push(lo,hi);
+  for(const reverseFacing of [false,true]){
+    const initial=mod(th[0]+(reverseFacing?0:2)-sh[0],4),bend=mod(turn-initial,4);
+    if(bend!==1&&bend!==3)continue;
+    let pos={...start};const prefix=[pos];
+    for(let i=0;i<=bendAt;i++){
+      const length=Math.hypot(raw[i+1].x-raw[i].x,raw[i+1].y-raw[i].y);
+      pos=advance(pos,mod(sh[i]+initial,4),i===bendAt?length*.5:length);
+      prefix.push(pos);
     }
-    cuts.sort((a,b)=>a-b);const ordered=cuts.filter((x,i)=>!i||x-cuts[i-1]>1e-8);
-    if(!shapes[index].length)shapes[index].push(p);
-    for(let i=1;i<ordered.length;i++){
-      const t=ordered[i],mid=(ordered[i-1]+t)/2;
-      shapes[index].push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
-      flags[index].push(ranges.some(([lo,hi])=>mid>=lo-1e-8&&mid<=hi+1e-8));
+    const fit=fitOrthogonalSpan(prefix,start,bendPoint);
+    if(fit.jog)continue;
+    const shapes=roads.map(()=>[]),flags=roads.map(()=>[]);
+    let valid=true,firstOverlap=0;
+    // Split the approach at previously drawn edge boundaries. Flag only
+    // verified same-road overlaps; never cover an unrelated road by name.
+    function append(index,p,q){
+      const ranges=[],cuts=[0,1];
+      for(let j=0;j<reuse.edgeRoads.length;j++){
+        const c=edgeCoverage(p,q,reuse.points[j],reuse.points[j+1]);
+        if(!c||c.overlap<=1e-5)continue;
+        const matching=reuse.edgeRoads[j]===roads[index]&&(
+          index<a[0].end&&j<b[0].end||index>=joint.start&&index<joint.end&&j>=targetJoint.start&&j<targetJoint.end);
+        if(!matching){valid=false;return}
+        const lo=Math.max(0,c.lo/c.len),hi=Math.min(1,c.hi/c.len);
+        ranges.push([lo,hi]);cuts.push(lo,hi);
+        if(index<a[0].end)firstOverlap+=c.overlap;
+      }
+      cuts.sort((a,b)=>a-b);const ordered=cuts.filter((x,i)=>!i||x-cuts[i-1]>1e-8);
+      if(!shapes[index].length)shapes[index].push(p);
+      for(let i=1;i<ordered.length;i++){
+        const t=ordered[i],mid=(ordered[i-1]+t)/2;
+        shapes[index].push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
+        flags[index].push(ranges.some(([lo,hi])=>mid>=lo-1e-8&&mid<=hi+1e-8));
+      }
     }
-  }
-  for(let i=0;i<fit.shapes.length&&valid;i++)for(let j=1;j<fit.shapes[i].length&&valid;j++)append(i,fit.shapes[i][j-1],fit.shapes[i][j]);
-  if(!valid)return null;
-  // The curve's second arm follows the already drawn junction road in
-  // exact reverse geometry, using the existing labeled edge boundaries.
-  const arm=target.slice(target.lengths[targetJoint.start],target.lengths[targetJoint.end]);
-  shapes[bendAt].push(...arm.slice(1));flags[bendAt].push(...arm.slice(1).map(()=>true));
-  for(let k=ai+1,j=bi+1;k<a.length;k++,j++){
-    const u=a[k],v=b[j],from=src.lengths[u.start],span=src.lengths[u.end]-from;
-    const map=i=>target.lengths[v.start]+(target.lengths[v.end]-target.lengths[v.start])*(src.lengths[i]-from)/span;
-    for(let i=u.start;i<u.end;i++){
-      shapes[i]=target.slice(map(i),map(i+1));flags[i]=shapes[i].slice(1).map(()=>true);
+    for(let i=0;i<fit.shapes.length&&valid;i++)for(let j=1;j<fit.shapes[i].length&&valid;j++)append(i,fit.shapes[i][j-1],fit.shapes[i][j]);
+    if(!valid||reverseFacing&&firstOverlap<1e-5)continue;
+    // The curve's second arm follows the already drawn junction road in
+    // exact reverse geometry, using the existing labeled edge boundaries.
+    const arm=target.slice(target.lengths[targetJoint.start],target.lengths[targetJoint.end]);
+    shapes[bendAt].push(...arm.slice(1));flags[bendAt].push(...arm.slice(1).map(()=>true));
+    for(let k=ai+1,j=bi+1;k<a.length;k++,j++){
+      const u=a[k],v=b[j],from=src.lengths[u.start],span=src.lengths[u.end]-from;
+      const map=i=>target.lengths[v.start]+(target.lengths[v.end]-target.lengths[v.start])*(src.lengths[i]-from)/span;
+      for(let i=u.start;i<u.end;i++){
+        shapes[i]=target.slice(map(i),map(i+1));flags[i]=shapes[i].slice(1).map(()=>true);
+      }
     }
-  }
-  if(shapes.some(s=>s.length<2))return null;
-  return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
-}
-// When global station pins prevent the verified junction from sharing an
-// exact centerline, keep the terminal travel direction and recorded turns
-// instead of falling back to a rotated departure. The inferred junction
-// bend is limited to the same matched common road; no overlap is asserted.
-function forwardTerminalFallback(path,lo,hi,reuse,start,end){
-  if(!reuse.extraStops)return null;
-  const raw=path.points.slice(lo,hi+1),roads=path.edgeRoads.slice(lo,hi),
-    a=roadRuns(roads),b=roadRuns(reuse.edgeRoads);
-  if(a.length!==4||b.length<5||a[0].road!==b[0].road||
-     a[1].road!==b.at(-3).road||a[2].road!==b.at(-2).road||a[3].road!==b.at(-1).road)return null;
-  const heading=(p,q)=>mod(Math.round(Math.atan2(q.y-p.y,q.x-p.x)/(Math.PI/2)),4),
-    initial=mod(heading(reuse.points[1],reuse.points[0])-heading(raw[0],raw[1]),4),
-    final=mod(heading(reuse.points.at(-2),reuse.points.at(-1))-heading(raw.at(-2),raw.at(-1)),4),
-    bend=mod(final-initial,4);
-  if(bend!==1&&bend!==3&&bend!==0)return null;
-  const pivot=a[1].end-1,owner=[],source=[start];let pos=start;
-  for(let i=0;i<roads.length;i++){
-    const h=heading(raw[i],raw[i+1]),len=Math.hypot(raw[i+1].x-raw[i].x,raw[i+1].y-raw[i].y);
-    if(i===pivot&&bend){
-      pos=advance(pos,mod(h+initial,4),Math.max(48,len/2));source.push(pos);owner.push(i);
-      pos=advance(pos,mod(h+final,4),Math.max(96,len/2));source.push(pos);owner.push(i);
-    }else{
-      pos=advance(pos,mod(h+(i<=pivot?initial:final),4),len);source.push(pos);owner.push(i);
-    }
-  }
-  const fit=fitOrthogonalSpan(source,start,end);
-  if(fit.jog)return null;
-  const shapes=roads.map(()=>[]),flags=roads.map(()=>[]);
-  for(let j=0;j<owner.length;j++){
-    const i=owner[j],piece=fit.shapes[j];
-    if(!shapes[i].length)shapes[i].push(piece[0]);
-    shapes[i].push(...piece.slice(1));flags[i].push(...piece.slice(1).map(()=>false));
-  }
-  return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
-}
-// If a locally drawn multi-stop loop cannot continue through its terminal,
-// adjust the non-shared arriving road, before fixing any station anchors.
-// Preserve every road axis and all recorded inter-road turns: a rectilinear
-// schematic offset changes only the illustrative placement of the loop.
-// It is accepted only if the return can join the verified shared road with
-// the same arrival/departure heading, and never changes source records.
-function forwardLoopArrival(chunk,opposite,prior,terminal){
-  const path=indexedPath(chunk),back=indexedPath(opposite),
-    lo=path.stations.get(prior.index),hi=path.stations.get(terminal.index),
-    bl=back.stations.get(opposite.stations[0].index),bh=back.stations.get(opposite.stations[1].index);
-  const incoming=roadRuns(path.edgeRoads.slice(lo,hi)),departing=roadRuns(back.edgeRoads.slice(bl,bh));
-  // Only the same proven junction/suffix used by the terminal fitter.
-  if(incoming.length<5||departing.length!==4||incoming[0].road!==departing[3].road||
-     incoming[1].road!==departing[2].road||incoming[2].road!==departing[1].road||
-     incoming.at(-1).road!==departing[0].road)return null;
-  const pivot=lo+incoming[3].start,origin=path.points[pivot],old=path.points[pivot+1],
-    h=mod(Math.round(Math.atan2(old.y-origin.y,old.x-origin.x)/(Math.PI/2)),4);
-  if(near(origin,old)||incoming[3].road===terminal.road)return null;
-  for(const side of [1,-1])for(const depth of [304,400,512,640])for(const extra of [96,152,216]){
-    const bend=advance(origin,h,Math.max(48,Math.hypot(old.x-origin.x,old.y-origin.y)/2)),
-      corner=advance(bend,mod(h+side,4),depth),offset=advance(advance({x:0,y:0},mod(h+side,4),depth),h,extra);
-    const mapped=path.points.map((p,i)=>i<=pivot?p:{x:p.x+offset.x,y:p.y+offset.y});
-    const candidate={...chunk,stations:chunk.stations.map(st=>({...st,point:mapped[path.stations.get(st.index)]})),segments:path.segments.map(({segment,start,end})=>{
-      const points=mapped.slice(start,end+1),labels=segment.edgeRoads.slice();
-      if(start<=pivot&&pivot<end){points.splice(pivot-start+1,0,bend,corner);labels.splice(pivot-start,0,path.edgeRoads[pivot],path.edgeRoads[pivot]);}
-      return segmentShape(segment,points,false,labels);
-    })};
-    if(candidate.stations.some((st,k)=>candidate.stations.slice(0,k).some(t=>Math.hypot(st.point.x-t.point.x,st.point.y-t.point.y)<STATION_CLEARANCE)))continue;
-    const f=indexedPath(candidate),i=f.stations.get(terminal.index),j=f.stations.get(prior.index);
-    const reuse={points:f.points.slice(j,i+1).reverse(),edgeRoads:f.edgeRoads.slice(j,i).reverse(),extraStops:chunk.stations.filter(s=>s.index>prior.index&&s.index<terminal.index).length};
-    if(terminalLoopFit(back,bl,bh,reuse,f.points[i],f.points[j]))return candidate;
+    if(shapes.some(s=>s.length<2))continue;
+    return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
   }
   return null;
 }
@@ -609,7 +544,7 @@ function prepareTerminalLoop(chunk,opposite){
     const reuse={points:path.points.slice(j,i+1).reverse(),edgeRoads:path.edgeRoads.slice(j,i).reverse(),extraStops:chunk.stations.filter(s=>s.index>prior.index&&s.index<terminal.index).length};
     if(terminalLoopFit(back,lo,hi,reuse,end,prior.point))return candidate;
   }
-  return forwardLoopArrival(chunk,opposite,prior,terminal)||chunk;
+  return chunk;
 }
 function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(),context=null){
   const path=indexedPath(chunk);if(!path.points.length)return chunk;
@@ -630,7 +565,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const candidate=terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi),context,terminalDeparture);
     const reuse=candidate?.terminalLoop?null:roadMatchedReuse(path,lo,hi,candidate);
     const noInner=!chunk.stations.some(s=>{const i=path.stations.get(s.index);return i>lo&&i<hi});
-    const partial=noInner?(candidate?.terminalLoop?(terminalLoopFit(path,lo,hi,candidate,a.point,b.point)||forwardTerminalFallback(path,lo,hi,candidate,a.point,b.point)):reuse?.partial?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null):null;
+    const partial=noInner?(candidate?.terminalLoop?terminalLoopFit(path,lo,hi,candidate,a.point,b.point):reuse?.partial?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null):null;
     if(partial){
       for(let i=lo;i<=hi;i++)mapped[i]=partial.vertices[i-lo];
       for(const seg of path.segments)if(seg.start>=lo&&seg.end<=hi){
