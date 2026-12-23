@@ -11288,13 +11288,13 @@
         },
         {
           "station": "龙湖宾馆(金环路)",
-          "road": "金环路",
-          "movement": ""
+          "road": "金环南路",
+          "movement": "直行"
         },
         {
           "station": "金环路中",
           "road": "",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "菊园",
