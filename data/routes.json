@@ -11323,7 +11323,7 @@
         },
         {
           "station": "东征纪念馆",
-          "road": "",
+          "road": "外马路",
           "movement": "右转",
           "via": [
             {
@@ -11334,23 +11334,23 @@
         },
         {
           "station": "新兴路",
-          "road": "",
-          "movement": ""
+          "road": "外马路",
+          "movement": "直行"
         },
         {
           "station": "市政府",
-          "road": "",
-          "movement": ""
+          "road": "外马路",
+          "movement": "直行"
         },
         {
           "station": "新华",
-          "road": "",
-          "movement": ""
+          "road": "外马路",
+          "movement": "直行"
         },
         {
           "station": "外马路西",
-          "road": "",
-          "movement": ""
+          "road": "外马路",
+          "movement": "直行"
         },
         {
           "station": "西堤",
