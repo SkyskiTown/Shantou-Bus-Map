@@ -1085,7 +1085,10 @@ test('route 3 terminal loop shares Minzu and bent Shengping even with extra stop
     }
     assert.deepEqual(runs.map(x=>x.road),['外马路','升平路','升平路','民族路','中山路']);
     const turns=runs.slice(1).map((x,i)=>runs[i].dir[0]*x.dir[1]-runs[i].dir[1]*x.dir[0]);
-    assert.deepEqual(turns,[-1,-1,1,1],'the additional turn is a road bend, not a fabricated inter-road movement');
+    assert.deepEqual(turns,[-1,1,1,1],'preserve all recorded turns; the additional turn is inside Shengping Road');
+    const arrival=out.segments.at(-1).points,p=arrival.at(-2),q=arrival.at(-1);
+    const sign=n=>Math.abs(n)<1e-6?0:Math.sign(n);
+    assert.deepEqual(runs[0].dir,[sign(q.x-p.x),sign(q.y-p.y)],'depart Waima Road West in the same direction as arrival, never turn around');
     assert.ok(edgeList.filter(e=>['南海路','南海横路'].includes(e.road)).every(e=>e.lanes[0].directions.length===1));
     checkRoadLabels(edgeList,D.roadLabels(edgeList));
   }
