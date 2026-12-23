@@ -7,7 +7,6 @@
       "number": "1",
       "start": "洋滨",
       "end": "西堤码头",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -234,6 +233,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注31站，实际列出13站。"
     },
@@ -242,7 +242,6 @@
       "number": "2",
       "start": "火车站",
       "end": "小公园",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -357,6 +356,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -365,7 +365,6 @@
       "number": "3",
       "start": "万吉工业区",
       "end": "外马路西",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -567,6 +566,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注33站，实际列出3站。"
     },
@@ -575,7 +575,6 @@
       "number": "4",
       "start": "华新城",
       "end": "火车站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -725,6 +724,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -733,7 +733,6 @@
       "number": "5",
       "start": "渔洲",
       "end": "小公园",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -868,6 +867,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注26站，实际列出25站。 回程未列出。"
     },
@@ -876,7 +876,6 @@
       "number": "6",
       "start": "汕头大学",
       "end": "火车站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -1031,6 +1030,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注30站，实际列出29站。 回程未列出。"
     },
@@ -1039,7 +1039,6 @@
       "number": "7",
       "start": "潮安汽车站",
       "end": "小公园",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -1179,6 +1178,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -1187,7 +1187,6 @@
       "number": "8",
       "start": "火车站",
       "end": "达濠西园头",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -1337,6 +1336,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -1345,7 +1345,6 @@
       "number": "9",
       "start": "花园宾馆",
       "end": "总工会",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -1542,6 +1541,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站"
     },
@@ -1550,7 +1550,6 @@
       "number": "10",
       "start": "花园宾馆",
       "end": "西堤码头",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -1675,6 +1674,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -1683,7 +1683,6 @@
       "number": "11",
       "start": "火车站",
       "end": "礐石风景区",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -2064,6 +2063,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
@@ -2072,7 +2072,6 @@
       "number": "12",
       "start": "广场轮渡",
       "end": "火车站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -2207,6 +2206,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文附注：\n回程中心医院站不停 回程未列出。"
     },
@@ -2215,7 +2215,6 @@
       "number": "13",
       "start": "华新城",
       "end": "西堤码头",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -2421,6 +2420,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
@@ -2429,7 +2429,6 @@
       "number": "14",
       "start": "珠津工业区",
       "end": "小公园",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -2594,6 +2593,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文附注：回程不经陈厝合(嵩山路)站 回程未列出。"
     },
@@ -2602,7 +2602,6 @@
       "number": "15",
       "start": "蓝水星公园",
       "end": "汕头发电厂",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -2767,6 +2766,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -2775,7 +2775,6 @@
       "number": "16",
       "start": "达濠青云岩",
       "end": "金平区人民医院",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -3000,6 +2999,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "联南巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注38站，实际列出43站。 回程未列出。"
     },
@@ -3008,7 +3008,6 @@
       "number": "17",
       "start": "人民广场",
       "end": "莲塘新辽",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -3163,6 +3162,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "冠忠巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注28站，实际列出29站。 回程未列出。"
     },
@@ -3171,7 +3171,6 @@
       "number": "18",
       "start": "汕头小公园",
       "end": "千果山旅游风景区",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -3506,6 +3505,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -3514,7 +3514,6 @@
       "number": "19",
       "start": "蓝水星公园",
       "end": "总工会",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -3666,6 +3665,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。"
     },
@@ -3674,7 +3674,6 @@
       "number": "20",
       "start": "金叶岛",
       "end": "瑞平市场",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -3836,6 +3835,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。"
     },
@@ -3844,7 +3844,6 @@
       "number": "21",
       "start": "汕头大学",
       "end": "万客隆",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -4039,6 +4038,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "冠忠巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注38站，实际列出37站。 回程未列出。"
     },
@@ -4047,7 +4047,6 @@
       "number": "22A",
       "start": "火车站",
       "end": "金凤坛",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -4167,6 +4166,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -4175,7 +4175,6 @@
       "number": "22B",
       "start": "金凤坛",
       "end": "牛田洋",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -4325,6 +4324,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -4333,7 +4333,6 @@
       "number": "23",
       "start": "庐山路",
       "end": "南海横路",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -4505,6 +4504,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。"
     },
@@ -4513,7 +4513,6 @@
       "number": "24",
       "start": "新一中",
       "end": "广场轮渡",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -4698,6 +4697,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "南辰巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注36站，实际列出35站。 回程未列出。"
     },
@@ -4706,7 +4706,6 @@
       "number": "25",
       "start": "西堤",
       "end": "阳光海岸",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -4863,6 +4862,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "南翔巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注25站，实际列出4站。"
     },
@@ -4871,7 +4871,6 @@
       "number": "26",
       "start": "广厦新城",
       "end": "西堤码头",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -5041,6 +5040,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -5049,7 +5049,6 @@
       "number": "27",
       "start": "汕头大学",
       "end": "广厦新城",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -5194,6 +5193,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "冠忠巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -5202,7 +5202,6 @@
       "number": "28",
       "start": "金园工业城",
       "end": "陈厝合",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -5352,6 +5351,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "深展巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -5360,7 +5360,6 @@
       "number": "29",
       "start": "万吉工业区",
       "end": "国瑞建材中心",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -5552,6 +5551,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 原表终点为国瑞建材中心，去程列至锦泰花园西，保留原文。"
     },
@@ -5560,7 +5560,6 @@
       "number": "30",
       "start": "华新城",
       "end": "庐山路",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -5742,6 +5741,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注30站，实际列出4站。"
     },
@@ -5750,7 +5750,6 @@
       "number": "31",
       "start": "金叶岛",
       "end": "广厦新城",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -5905,6 +5904,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注28站，实际列出29站。 回程未列出。"
     },
@@ -5913,7 +5913,6 @@
       "number": "32",
       "start": "新一中",
       "end": "西堤",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -6133,6 +6132,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "南辰巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -6141,7 +6141,6 @@
       "number": "33",
       "start": "中信",
       "end": "东厦客运站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -6276,6 +6275,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "汽总公交公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -6284,7 +6284,6 @@
       "number": "33B",
       "start": "濠江南山湾绿道",
       "end": "广厦新城",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -6484,6 +6483,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "汽总公交公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -6492,7 +6492,6 @@
       "number": "35",
       "start": "广澳深水港",
       "end": "东厦客运站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -6657,6 +6656,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "汽总公交公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -6665,7 +6665,6 @@
       "number": "36",
       "start": "里前",
       "end": "汕头汽车总站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -6810,6 +6809,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "汽总公交公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -6818,7 +6818,6 @@
       "number": "37",
       "start": "东湖",
       "end": "教育学院",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -6993,6 +6992,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "汽总公交公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -7001,7 +7001,6 @@
       "number": "38",
       "start": "岐山客运站",
       "end": "火车站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -7141,6 +7140,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "南翔巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注25站，实际列出26站。 回程未列出。 原文末尾客运中心站、火车站带括号，保留列出的站点。"
     },
@@ -7149,7 +7149,6 @@
       "number": "39",
       "start": "汕头大学",
       "end": "蓝水星公园",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -7314,6 +7313,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "深展巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -7322,7 +7322,6 @@
       "number": "40",
       "start": "广厦新城",
       "end": "蓝水星公园",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -7482,6 +7481,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "深展巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -7490,7 +7490,6 @@
       "number": "42",
       "start": "火车站",
       "end": "民族路（金凤坛）",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -7645,6 +7644,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -7653,7 +7653,6 @@
       "number": "43",
       "start": "东厦北路口市疾控中心",
       "end": "英华外国语学校",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -7788,6 +7787,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注24站，实际列出25站。 回程未列出。"
     },
@@ -7796,7 +7796,6 @@
       "number": "44",
       "start": "嵩山北路市疾控中心",
       "end": "新溪镇",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -7921,6 +7920,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -7929,7 +7929,6 @@
       "number": "45",
       "start": "嵩山北路市疾控中心",
       "end": "英华外国语学校",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -8064,6 +8063,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -8072,7 +8072,6 @@
       "number": "101",
       "start": "广厦新城",
       "end": "广场轮渡",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -8212,6 +8211,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "深展巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -8220,7 +8220,6 @@
       "number": "102",
       "start": "金园工业城",
       "end": "澄海樟林",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -8515,6 +8514,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "深展巴士",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -8523,7 +8523,6 @@
       "number": "103",
       "start": "汕头人民广场",
       "end": "澄海隆都店市",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -8768,6 +8767,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -8776,7 +8776,6 @@
       "number": "104A",
       "start": "光华桥头",
       "end": "外砂桥头",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -8916,6 +8915,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "公交总公司",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -8924,7 +8924,6 @@
       "number": "104B",
       "start": "澄海汽车总站",
       "end": "汕大附二医院",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -9044,6 +9043,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "澄海汽总",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
     },
@@ -9052,7 +9052,6 @@
       "number": "105",
       "start": "汕头人民广场",
       "end": "澄海莱芜渡口",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -9202,6 +9201,7 @@
         "heading": "",
         "stops": []
       },
+      "period": "2013年资料",
       "company": "兴达公交",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注27站，实际列出28站。 回程未列出。"
     },
@@ -9210,7 +9210,6 @@
       "number": "46",
       "start": "时代广场东",
       "end": "联升花园",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -9406,6 +9405,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
     {
@@ -9413,7 +9413,6 @@
       "number": "47",
       "start": "人民广场",
       "end": "汕头中旅",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -9574,6 +9573,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
     {
@@ -9581,7 +9581,6 @@
       "number": "48",
       "start": "疾控中心",
       "end": "人民广场",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -9872,6 +9871,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
     {
@@ -9879,7 +9879,6 @@
       "number": "49",
       "start": "时代广场东",
       "end": "丰泽庄南",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -10020,6 +10019,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
     {
@@ -10027,7 +10027,6 @@
       "number": "50",
       "start": "广厦新城",
       "end": "中心血站",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -10218,6 +10217,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
     {
@@ -10225,7 +10225,6 @@
       "number": "51",
       "start": "时代广场东",
       "end": "聿怀初级中学",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -10351,6 +10350,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     },
     {
@@ -10358,7 +10358,6 @@
       "number": "52",
       "start": "中心血站",
       "end": "人民广场",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -10674,6 +10673,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 原表起终点顺序与去程列表相反，按原文去程标签调整起终点。"
     },
     {
@@ -10681,7 +10681,6 @@
       "number": "53",
       "start": "珠津工业区",
       "end": "人民广场",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -10932,6 +10931,7 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 原表起终点顺序与去程列表相反，按原文去程标签调整起终点。"
     },
     {
@@ -10939,7 +10939,6 @@
       "number": "54",
       "start": "时代广场东",
       "end": "新溪东直大街",
-      "period": "2013年资料",
       "outbound": {
         "heading": "",
         "stops": [
@@ -11190,7 +11189,243 @@
           }
         ]
       },
+      "period": "2013年资料",
       "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
     }
-  ]
+  ],
+  "draft": {
+    "id": "import-20130504-1",
+    "number": "1",
+    "start": "洋滨",
+    "end": "西堤码头",
+    "outbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "洋滨",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "龙祥(下蓬)",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "下蓬中学",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "如龙工业园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "广厦新城",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "汕大附二医院",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "红荔园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "浮东(金棕苑)",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "天山北路口",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "葵花园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "金禧花园东(金新北路)",
+          "road": "金新北路",
+          "movement": ""
+        },
+        {
+          "station": "荷花园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "金墩园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "市福利院",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "东厦北路中",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "桃园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "海棠园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "龙湖宾馆(金环路)",
+          "road": "金环路",
+          "movement": ""
+        },
+        {
+          "station": "金环路中",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "菊园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "梅园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "东厦南路口(长平路)",
+          "road": "长平路",
+          "movement": ""
+        },
+        {
+          "station": "体育学校",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "华侨大厦",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "东征纪念馆",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "新兴路",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "市政府",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "新华",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "外马路西",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "西堤",
+          "road": "",
+          "movement": ""
+        }
+      ]
+    },
+    "inbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "西堤",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "外马路西",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "新华",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "市政府",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "新兴路",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "东征纪念馆",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "中心医院",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "华侨大厦",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "广厦新城",
+          "road": "",
+          "movement": "",
+          "gapBefore": true
+        },
+        {
+          "station": "如龙工业园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "下蓬中学",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "龙祥(下蓬)",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "洋滨",
+          "road": "",
+          "movement": ""
+        }
+      ]
+    },
+    "period": "2013年资料",
+    "company": "公交总公司",
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注31站，实际列出13站。"
+  }
 }
