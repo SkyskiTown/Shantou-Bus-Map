@@ -11293,13 +11293,13 @@
         },
         {
           "station": "金环路中",
-          "road": "",
+          "road": "金环南路",
           "movement": "直行"
         },
         {
           "station": "菊园",
           "road": "",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "梅园",
