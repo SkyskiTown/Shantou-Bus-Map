@@ -327,9 +327,21 @@ with sync_playwright() as p:
     assert multi.locator("#diagram-canvas svg").count()==1
     assert "回程暂无完整站点" in multi.locator("#diagram-note").inner_text()
     multi.select_option("#diagram-direction","outbound")
-    multi.click("#diagram-network")
+    multi.click("#tab-network")
+    assert multi.locator("#network").is_visible()
+    assert not multi.locator("#diagram").is_visible()
+    assert not multi.locator("#route-sidebar").is_visible()
+    assert multi.locator("#network #network-controls").is_visible()
+    assert not multi.locator("#line-controls").is_visible()
+    assert multi.locator("#tab-network").get_attribute("aria-current")=="page"
     assert "尚无已保存" in multi.locator("#diagram-canvas").inner_text()
-    multi.click("#diagram-line")
+    multi.click("#tab-diagram")
+    assert multi.locator("#diagram").is_visible()
+    assert not multi.locator("#network").is_visible()
+    assert multi.locator("#route-sidebar").is_visible()
+    assert multi.locator("#diagram #line-controls").is_visible()
+    assert not multi.locator("#network-controls").is_visible()
+    assert multi.locator("#tab-diagram").get_attribute("aria-current")=="page"
     multi.screenshot(path="/tmp/shantou-route-diagram-test.png",full_page=True)
     multi.click("#tab-entry")
     multi.screenshot(path="/tmp/shantou-route-multi-step-test.png",full_page=True)
@@ -353,8 +365,8 @@ with sync_playwright() as p:
     assert "乙路" in multi.locator("#analysis-roads").inner_text()
     assert "丙路" in multi.locator("#analysis-roads").inner_text()
     multi.click("#open-diagram")
-    assert multi.locator("#diagram-network").get_attribute("aria-pressed")=="true"
-    assert multi.get_by_role("button",name="全网线路示意图",exact=True).count()==1
+    assert multi.locator("#tab-network").get_attribute("aria-current")=="page"
+    assert multi.get_by_role("button",name="全网线路图",exact=True).count()==1
     assert multi.locator("#diagram-canvas [data-network-schematic=true] svg").count()==1
     assert multi.locator("#diagram-canvas .network-node, #diagram-canvas .network-edge").count()==0
     assert multi.locator("#diagram-canvas .network-station").count()==2
@@ -407,7 +419,9 @@ with sync_playwright() as p:
     all_rows.nth(1).locator('[data-field=movement]').select_option("右转")
     multi.click("#save-route")
     multi.click("#tab-diagram")
-    multi.click("#diagram-network")
+    multi.click("#tab-network")
+    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    assert multi.locator("#network #diagram-canvas").is_visible()
     assert "5 条道路" in multi.locator("#diagram-summary").inner_text()
     assert multi.locator("#diagram-canvas .network-station").count()==3
     assert multi.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==1
@@ -482,7 +496,7 @@ with sync_playwright() as p:
     assert copied["inbound"]["stops"][2]["via"]==[{"road":"丙路","movement":"直行"},{"road":"乙路","movement":"左转"}]
     # A route copied in reverse has opposing arrows on each shared road edge.
     copying.click("#tab-diagram")
-    copying.click("#diagram-line")
+    copying.click("#tab-diagram")
     assert copying.locator("#diagram-direction").input_value()=="both"
     assert copying.locator("#diagram-canvas .overlay-direction[data-direction=outbound] .direction-arrow").count()==4
     assert copying.locator("#diagram-canvas .overlay-direction[data-direction=inbound] .direction-arrow").count()==4
@@ -517,7 +531,7 @@ with sync_playwright() as p:
     copying.screenshot(path="/tmp/shantou-route-overlay-mobile-test.png",full_page=True)
     assert copying.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     assert copying.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")==copied
-    copying.click("#diagram-network")
+    copying.click("#tab-network")
     lanes=copying.locator("#diagram-canvas .network-route-lane")
     assert lanes.count()>0
     assert all(v=="1,-1" for v in lanes.evaluate_all("(els)=>els.map(e=>e.dataset.directions)"))
@@ -536,7 +550,7 @@ with sync_playwright() as p:
     out.nth(1).locator('[data-field=movement]').select_option("掉头")
     copying.click("#save-route")
     copying.click("#tab-diagram")
-    copying.click("#diagram-network")
+    copying.click("#tab-network")
     lanes=copying.locator("#diagram-canvas .network-route-lane")
     colors=lanes.evaluate_all("(els)=>[...new Set(els.map(e=>e.querySelector('.route-line').getAttribute('stroke')))]")
     assert len(colors)==2 and color_out in colors
@@ -550,7 +564,7 @@ with sync_playwright() as p:
     copying.select_option("#network-route",index=2)
     color_second=copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
     assert color_second!=color_out
-    copying.click("#diagram-line")
+    copying.click("#tab-diagram")
     copying.select_option("#diagram-route",index=2)
     copying.select_option("#diagram-direction","outbound")
     assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_second
@@ -568,7 +582,7 @@ with sync_playwright() as p:
     partial.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(partial_data,ensure_ascii=False))+")")
     partial.goto("http://127.0.0.1:8765/")
     partial.click("#tab-diagram")
-    partial.click("#diagram-line")
+    partial.click("#tab-diagram")
     o=partial.locator("#diagram-canvas [data-overlay=true]")
     assert o.locator(".overlay-station").count()==5
     assert o.locator(".overlay-station[data-shared=true]").count()==3
@@ -592,7 +606,7 @@ with sync_playwright() as p:
     partial.screenshot(path="/tmp/shantou-route-partial-overlap-test.png",full_page=True)
     partial.select_option("#diagram-direction","inbound")
     assert partial.locator('.diagram-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
-    partial.click("#diagram-network")
+    partial.click("#tab-network")
     assert partial.locator('.network-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
     # Partial historical road entry cannot establish one-way service even if
     # both source lists contain named stops.
@@ -604,7 +618,7 @@ with sync_playwright() as p:
     missing.goto("http://127.0.0.1:8765/")
     missing.click("#tab-diagram")
     assert missing.locator(".overlay-station .single-stop-ring").count()==0
-    missing.click("#diagram-network")
+    missing.click("#tab-network")
     assert missing.locator(".network-station .single-stop-ring").count()==0
 
 
@@ -640,8 +654,13 @@ with sync_playwright() as p:
     dataset={"format":"shantou-bus-route-records","version":1,"routes":fixtures,"draft":fixtures[0],"draftRevision":2}
     isolated.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(dataset,ensure_ascii=False))+")")
     isolated.goto("http://127.0.0.1:8765/")
-    isolated.click("#tab-diagram")
-    isolated.click("#diagram-network")
+    # Open the top-level network directly, without selecting a route or opening a line diagram.
+    initial_draft=isolated.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")
+    isolated.click("#tab-network")
+    assert isolated.locator("#network").is_visible()
+    assert isolated.locator("#network-route").input_value()=="all"
+    assert not isolated.locator("#route-sidebar").is_visible()
+    assert isolated.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==initial_draft
     assert isolated.locator("#diagram-canvas svg").count()==1
     assert isolated.locator("#diagram-canvas .network-fragment").count()==2
     assert isolated.locator("#diagram-canvas .network-station").count()==5
@@ -666,7 +685,7 @@ with sync_playwright() as p:
     collision.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(collision_data,ensure_ascii=False))+")")
     collision.goto("http://127.0.0.1:8765/")
     collision.click("#tab-diagram")
-    collision.click("#diagram-line")
+    collision.click("#tab-diagram")
     def assert_marker_spacing(selector):
         pts=collision.locator(selector).evaluate_all("(els)=>els.map(e=>[e.cx.baseVal.value,e.cy.baseVal.value])")
         assert all(math.hypot(a[0]-b[0],a[1]-b[1])>=45.999 for i,a in enumerate(pts) for b in pts[:i]),pts
@@ -676,7 +695,7 @@ with sync_playwright() as p:
     assert set(collision.locator(".overlay-road-label").evaluate_all("(els)=>els.map(e=>e.dataset.road)"))=={"甲路","乙路"}
     assert collision.locator(".overlay-road-label .road-label-leader").count()==collision.locator(".overlay-road-label").count()
     collision.screenshot(path="/tmp/shantou-route-distinct-overlay-test.png",full_page=True)
-    collision.click("#diagram-network")
+    collision.click("#tab-network")
     assert collision.locator(".network-station").count()==8
     assert collision.locator('.network-station[data-station-name="共同起点"][data-route-count="3"]').count()==1
     assert collision.locator('.network-corridor[data-lane-count="2"],.network-corridor[data-lane-count="3"]').count()==0
@@ -839,7 +858,7 @@ with sync_playwright() as p:
     history.select_option("#diagram-route","saved:"+versions[1]["id"])
     assert "新站" in history.locator("#diagram-details").inner_text()
     assert history.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==old_color
-    history.click("#diagram-network")
+    history.click("#tab-network")
     assert history.locator("#diagram-canvas .network-station").count()==2
     history.select_option("#network-company","company:甲公司")
     assert "旧站" in history.locator("#diagram-canvas").text_content()
@@ -848,7 +867,7 @@ with sync_playwright() as p:
     history.select_option("#network-period","period:2018年版")
     assert "旧站" in history.locator("#diagram-canvas").text_content()
     assert "新站" not in history.locator("#diagram-canvas").text_content()
-    history.click("#diagram-line")
+    history.click("#tab-diagram")
     history.click("#diagram-announcement")
     assert history.locator("#announce-station-name").inner_text()=="新站"
     assert "缺音频" in history.locator("#announce-preview").inner_text()

@@ -140,7 +140,28 @@ function renderForm(){
   for(const k of ['outbound','inbound'])renderRows(k);
   updateRouteLabels();renderList();renderHistoryLinks();
 }
-function setView(v){if(view==='announcement'&&v!=='announcement')Announce.stop();view=v;for(const key of ['entry','analysis','diagram','announcement']){$(key).hidden=v!==key;}for(const key of ['entry','analysis','diagram','announcement']){const tab=$('tab-'+key);tab.classList.toggle('active',v===key);if(v===key)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current')}if(v==='analysis')renderAnalysis();if(v==='diagram')renderDiagram({selectors:true});if(v==='announcement')Announce.refresh();window.scrollTo({top:0,behavior:'instant'})}
+function setView(v){
+  if(view==='announcement'&&v!=='announcement')Announce.stop();
+  view=v;
+  const drawing=v==='diagram'||v==='network',network=v==='network';
+  for(const key of ['entry','analysis','diagram','network','announcement']){
+    $(key).hidden=v!==key;
+    const tab=$('tab-'+key);tab.classList.toggle('active',v===key);
+    if(v===key)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
+  }
+  $('workspace').classList.toggle('network-view',network);
+  $('route-sidebar').hidden=network;
+  if(v==='analysis')renderAnalysis();
+  // The top-level views own their own sections. Reuse a single drawing
+  // workspace so camera/rotation controls and their event listeners stay intact.
+  if(drawing){
+    $(v).append($('diagram-workspace'));
+    diagramMode=network?'network':'line';
+    renderDiagram({selectors:true});
+  }
+  if(v==='announcement')Announce.refresh();
+  window.scrollTo({top:0,behavior:'instant'});
+}
 function allowSwitch(){return !dirty()||confirm('当前存在未保存为线路的草稿。继续会放弃这份草稿（已保存线路不受影响）。是否继续？')}
 function openNew({force=false}={}){
   if(!force&&!allowSwitch())return;
@@ -623,7 +644,7 @@ function bindDiagramGestures(){
     else if(e.key==='+'||e.key==='='){e.preventDefault();setDiagramZoom(diagramZoom*1.25)}
     else if(e.key==='-'){e.preventDefault();setDiagramZoom(diagramZoom/1.25)}
   });
-  window.addEventListener('resize',()=>{if(view==='diagram')applyDiagramCamera()});
+  window.addEventListener('resize',()=>{if(view==='diagram'||view==='network')applyDiagramCamera()});
 }
 function diagramEmpty(s){$('diagram-stage').innerHTML='<div class="diagram-empty">'+esc(s)+'</div>'}
 function refreshDiagramSelectors(){
@@ -668,14 +689,12 @@ function renderNetworkDiagram(rebuild=true){
 function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
   if(selectors)refreshDiagramSelectors();
   const line=diagramMode==='line';
-  for(const key of ['line','network']){const b=$('diagram-'+key);b.classList.toggle('active',diagramMode===key);b.setAttribute('aria-pressed',String(diagramMode===key))}
   $('line-controls').hidden=!line;$('network-controls').hidden=line;$('diagram-fit').textContent=line?'适应宽度':'适应画布';
   if(line)renderLineDiagram();else renderNetworkDiagram(rebuild);
   $('diagram-angle').textContent=diagramRotation[diagramMode]*90+'°';
   $('diagram-canvas').classList.toggle('empty',!hasDiagram());
   if(!line&&!keepZoom&&hasDiagram())fitDiagram();else resetDiagramCamera(keepZoom?diagramZoom:1);
 }
-function setDiagramMode(mode){diagramMode=mode;renderDiagram({selectors:true})}
 function rotateDiagram(delta){
   diagramRotation[diagramMode]=delta===0?0:(diagramRotation[diagramMode]+delta+4)%4;
   renderDiagram({rebuild:false,keepZoom:true});
@@ -760,9 +779,8 @@ function init(){
   $('new-route').addEventListener('click',()=>openNew());$('search').addEventListener('input',renderList);
   $('route-list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openRoute(b.dataset.id)});
   $('tab-entry').addEventListener('click',()=>setView('entry'));$('tab-analysis').addEventListener('click',()=>setView('analysis'));$('refresh-analysis').addEventListener('click',()=>{renderAnalysis();showToast('已重新分析已保存的线路')});$('back-entry').addEventListener('click',()=>setView('entry'));
-  $('tab-diagram').onclick=()=>setView('diagram');$('tab-announcement').onclick=()=>setView('announcement');
-  $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound')};$('open-diagram').onclick=()=>{diagramMode='network';setView('diagram')};
-  $('diagram-line').onclick=()=>setDiagramMode('line');$('diagram-network').onclick=()=>setDiagramMode('network');
+  $('tab-diagram').onclick=()=>setView('diagram');$('tab-network').onclick=()=>setView('network');$('tab-announcement').onclick=()=>setView('announcement');
+  $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound')};$('open-diagram').onclick=()=>setView('network');
   for(const id of ['diagram-route','diagram-direction','network-route'])$(id).onchange=()=>renderDiagram();
   $('network-component').onchange=()=>renderDiagram({rebuild:false});
   $('diagram-details').onclick=e=>{const b=e.target.closest('[data-announce-index]');if(!b)return;const route=$('diagram-route').value;setView('announcement');Announce.select(route,b.dataset.announceDirection,Number(b.dataset.announceIndex));Announce.play()};
