@@ -86,3 +86,7 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 @media(max-width:760px){.topbar{flex-wrap:wrap;justify-content:space-between}.top-actions{width:100%;justify-content:flex-end;gap:5px}.top-actions #save-status{max-width:none;margin-right:auto}.repo-dialog{padding:14px}.repo-buttons button{font-size:12px}}
 
 .diagram-key i.shared-dot{background:radial-gradient(circle at center,var(--key,#263b45) 0 2px,white 2.5px);}
+
+/* Single-direction service: preserve each route's existing line color. */
+.diagram-key i.single-stop-key{border:2px dashed var(--key);outline:1px solid var(--key);outline-offset:2px;margin:0 3px}
+.single-stop-tag{display:inline-block;color:#92400e;background:#fff7e6;border:1px solid #fed7aa;border-radius:5px;padding:2px 6px;margin:0 6px;font-size:11px;font-weight:650;vertical-align:middle}

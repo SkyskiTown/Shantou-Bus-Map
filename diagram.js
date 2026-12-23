@@ -10,6 +10,29 @@ const mod=(n,m)=>((n%m)+m)%m;
 const advance=(p,h,n)=>({x:p.x+dirs[h][0]*n,y:p.y+dirs[h][1]*n});
 const pointKey=p=>p.x+','+p.y;
 const movementName=d=>d===-1?'左转':d===1?'右转':Math.abs(d)===2?'掉头':'直行';
+// Stop service is a property of the recorded stop sequence, not of rendered
+// geometry. A missing/partial opposite direction cannot prove one-way service.
+function stopServices(route){
+  const keys=['outbound','inbound'],rows={},complete={},result={outbound:[],inbound:[]};
+  const note=txt(route.sourceNote);
+  for(const key of keys){
+    const raw=route[key]?.stops||[],label=key==='outbound'?'去程':'回程';
+    rows[key]=raw.map((s,i)=>({name:txt(s.station),road:txt(s.road),index:i+1,gapBefore:s.gapBefore===true}));
+    const named=rows[key].filter(s=>s.name),declared=note.match(new RegExp(label+'原文标注\\s*(\\d+)\\s*站'));
+    complete[key]=named.length>0&&named.length===raw.length&&!rows[key].some(s=>s.gapBefore)&&(!declared||named.length>=Number(declared[1]));
+  }
+  for(const key of keys){
+    const opposite=key==='outbound'?'inbound':'outbound';
+    for(const s of rows[key]){
+      if(!s.name)continue;
+      const sameName=rows[opposite].filter(t=>t.name===s.name);
+      const shared=!!s.road&&sameName.some(t=>t.road===s.road);
+      const ambiguous=sameName.some(t=>!t.road||!s.road);
+      result[key][s.index]=shared?'both':!complete[opposite]||ambiguous?'unknown':key+'-only';
+    }
+  }
+  return result;
+}
 function buildRoute(direction){
   const stops=direction?.stops||[],chunks=[],records=[];
   let chunk=null,pos={x:0,y:0},heading=0,prevRoad='',pending='',gaps=0,incomplete=0,stepCount=0;
@@ -1012,5 +1035,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });

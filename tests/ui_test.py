@@ -572,6 +572,11 @@ with sync_playwright() as p:
     o=partial.locator("#diagram-canvas [data-overlay=true]")
     assert o.locator(".overlay-station").count()==5
     assert o.locator(".overlay-station[data-shared=true]").count()==3
+    assert o.locator('.overlay-station[data-station-name="仅去程"][data-stop-service="outbound-only"] .single-stop-ring').count()==1
+    assert o.locator('.overlay-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
+    assert partial.locator('#diagram-details .single-stop-tag[data-stop-service="outbound-only"]').count()==1
+    assert partial.locator('#diagram-details .single-stop-tag[data-stop-service="inbound-only"]').count()==1
+    assert "单向停靠" in partial.locator("#diagram-legend").inner_text()
     for name in ["甲","乙","丁"]:
         assert o.locator('.overlay-station[data-station-name="'+name+'"]').count()==1
     for direction in ["outbound","inbound"]:
@@ -585,6 +590,11 @@ with sync_playwright() as p:
     assert o.locator(".overlay-station[data-shared=true]").count()==3
     partial.click("#diagram-rotate-reset")
     partial.screenshot(path="/tmp/shantou-route-partial-overlap-test.png",full_page=True)
+    partial.select_option("#diagram-direction","inbound")
+    assert partial.locator('.diagram-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
+    partial.click("#diagram-network")
+    assert partial.locator('.network-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
+
     # All unrelated fragments remain in one SVG and the range selector can isolate one.
     isolated=browser.new_context(viewport={"width":1366,"height":950}).new_page()
     def net_route(rid,stops):
