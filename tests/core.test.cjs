@@ -724,15 +724,17 @@ test('historical list can be stored with missing roads and explicit omissions, w
 test('one-way service derives from complete direction lists, not road geometry',()=>{
   const D=require('../diagram.js'),r=route('one-way','1',{heading:'',stops:[stop('甲','甲路'),stop('仅去','甲路'),stop('同名','甲路'),stop('乙','乙路')]},{heading:'',stops:[stop('乙','乙路'),stop('仅回','丙路'),stop('同名','乙路'),stop('甲','甲路')]});
   let m=D.stopServices(r);
-  assert.deepEqual(m.outbound.slice(1),['both','outbound-only','outbound-only','both']);
-  assert.deepEqual(m.inbound.slice(1),['both','inbound-only','inbound-only','both']);
+  assert.deepEqual(m.outbound.slice(1),['both','outbound-only','unknown','both']);
+  assert.deepEqual(m.inbound.slice(1),['both','inbound-only','unknown','both']);
   r.inbound.stops[2].road='';
-  m=D.stopServices(r);assert.equal(m.outbound[3],'unknown');assert.equal(m.inbound[3],'unknown');
+  m=D.stopServices(r);assert.equal(m.outbound[3],'unknown');assert.equal(m.inbound[3],'unknown');assert.equal(m.outbound[2],'unknown');assert.equal(m.inbound[2],'unknown');
+  r.inbound.stops[2].road='乙路';
   r.inbound.stops[1].gapBefore=true;
-  assert.equal(D.stopServices(r).outbound[2],'unknown');
+  assert.equal(D.stopServices(r).outbound[2],'unknown');assert.equal(D.stopServices(r).inbound[2],'unknown');
   delete r.inbound.stops[1].gapBefore;
   r.sourceNote='回程原文标注5站，实际列出4站。';
   assert.equal(D.stopServices(r).outbound[2],'unknown');
+  assert.equal(D.stopServices(r).inbound[2],'unknown');
   delete r.sourceNote;r.inbound.stops=[];
   assert.equal(D.stopServices(r).outbound[2],'unknown');
 });

@@ -287,11 +287,11 @@ const option=(v,s)=>'<option value="'+esc(v)+'">'+esc(s)+'</option>';
 const diagramKey=(label,style='',color='#176d73')=>'<span class="diagram-key"><i class="'+style+'" style="--key:'+color+'"></i>'+esc(label)+'</span>';
 const SINGLE_STOP_COLOR='#b45309';
 const singleStop=s=>s==='outbound-only'||s==='inbound-only';
-const serviceLabel=s=>s==='outbound-only'?'仅去程停靠':s==='inbound-only'?'仅回程停靠':s==='both'?'双向停靠':'另一方向停站资料待核对';
+const serviceLabel=s=>s==='outbound-only'?'仅去程停靠':s==='inbound-only'?'仅回程停靠':s==='both'?'双向停靠':'双向站点或道路资料待核对';
 const serviceShort=s=>s==='outbound-only'?'仅去程':'仅回程';
 const serviceRing=(x,y,r)=>'<circle class="single-stop-ring" cx="'+x+'" cy="'+y+'" r="'+(r+4)+'" fill="none" stroke="'+SINGLE_STOP_COLOR+'" stroke-width="2.4" stroke-dasharray="3.2 2.2" pointer-events="none"/>';
 const serviceLegend=()=>diagramKey('单向停靠（橙色虚线圈）','dot single-stop-key',SINGLE_STOP_COLOR);
-const serviceNote='橙色虚线圈标记仅去程或仅回程停靠的站点；另一方向资料缺失或有省略时不作单向判定。';
+const serviceNote='橙色虚线圈仅标记去程、回程站名与道路均已补齐、无缺站的线路中，确实只在一个方向出现的站名。同名不同路及未补齐的线路暂不判定。';
 function sharedRouteColors(){
   const groups=[...new Set(project.routes.map(C.versionGroup))],palette=D.routeColors(groups.length+1),byGroup=new Map(groups.map((g,i)=>[g,palette[i]]));
   return {byId:new Map(project.routes.map(r=>[r.id,byGroup.get(C.versionGroup(r))])),draftColor:byGroup.get(C.versionGroup(draft))||palette[groups.length]};

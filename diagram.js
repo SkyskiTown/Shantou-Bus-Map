@@ -19,7 +19,7 @@ function stopServices(route){
     const raw=route[key]?.stops||[],label=key==='outbound'?'去程':'回程';
     rows[key]=raw.map((s,i)=>({name:txt(s.station),road:txt(s.road),index:i+1,gapBefore:s.gapBefore===true}));
     const named=rows[key].filter(s=>s.name),declared=note.match(new RegExp(label+'原文标注\\s*(\\d+)\\s*站'));
-    complete[key]=named.length>0&&named.length===raw.length&&!rows[key].some(s=>s.gapBefore)&&(!declared||named.length>=Number(declared[1]));
+    complete[key]=named.length>0&&named.length===raw.length&&named.every(s=>s.road)&&!rows[key].some(s=>s.gapBefore)&&(!declared||named.length>=Number(declared[1]));
   }
   for(const key of keys){
     const opposite=key==='outbound'?'inbound':'outbound';
@@ -27,8 +27,9 @@ function stopServices(route){
       if(!s.name)continue;
       const sameName=rows[opposite].filter(t=>t.name===s.name);
       const shared=!!s.road&&sameName.some(t=>t.road===s.road);
-      const ambiguous=sameName.some(t=>!t.road||!s.road);
-      result[key][s.index]=shared?'both':!complete[opposite]||ambiguous?'unknown':key+'-only';
+      // A name occurring on another road might be the opposite platform;
+      // keep geometry separate, but do not infer a one-way-only stop.
+      result[key][s.index]=shared?'both':!complete[key]||!complete[opposite]||sameName.length?'unknown':key+'-only';
     }
   }
   return result;

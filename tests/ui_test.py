@@ -594,6 +594,19 @@ with sync_playwright() as p:
     assert partial.locator('.diagram-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
     partial.click("#diagram-network")
     assert partial.locator('.network-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
+    # Partial historical road entry cannot establish one-way service even if
+    # both source lists contain named stops.
+    missing_data=json.loads(json.dumps(partial_data))
+    missing_data["routes"][0]["inbound"]["stops"][0]["road"]=""
+    missing_data["draft"]=missing_data["routes"][0]
+    missing=browser.new_context(viewport={"width":1366,"height":950}).new_page()
+    missing.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(missing_data,ensure_ascii=False))+")")
+    missing.goto("http://127.0.0.1:8765/")
+    missing.click("#tab-diagram")
+    assert missing.locator(".overlay-station .single-stop-ring").count()==0
+    missing.click("#diagram-network")
+    assert missing.locator(".network-station .single-stop-ring").count()==0
+
 
     # All unrelated fragments remain in one SVG and the range selector can isolate one.
     isolated=browser.new_context(viewport={"width":1366,"height":950}).new_page()
