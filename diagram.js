@@ -387,6 +387,71 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
   }
   return best;
 }
+// A shared stop followed by two matching, recorded junctions establishes a
+// local common approach even when the routes have different next stops.
+// Match only the contiguous prefix; never merge arbitrary same-name roads.
+// The remaining path must fit its own endpoint with every recorded turn.
+function sharedJunctionFit(path,lo,hi,placed,first,last,start,end,context){
+  if(!context||lo===hi)return null;
+  const source=path.points.slice(lo,hi+1),sourceRoads=path.edgeRoads.slice(lo,hi);
+  const heading=(a,b)=>{
+    const dx=b.x-a.x,dy=b.y-a.y;
+    return Math.hypot(dx,dy)<1e-7||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6?null:mod(Math.round(Math.atan2(dy,dx)/(Math.PI/2)),4);
+  };
+  const heads=points=>points.slice(1).map((p,i)=>heading(points[i],p));
+  let best=null;
+  for(const reverse of [false,true]){
+    const points=reverse?source.slice().reverse():source,roads=reverse?sourceRoads.slice().reverse():sourceRoads;
+    const from=reverse?end:start,to=reverse?start:end,key=reverse?last:first,other=reverse?first:last;
+    const runs=roadRuns(roads),hs=heads(points);
+    if(runs.length<4||hs.includes(null))continue;
+    const straight=(h,r)=>h.slice(r.start,r.end).every(v=>v===h[r.start]);
+    if(!runs.slice(0,3).every(r=>straight(hs,r)))continue;
+    // Both junctions must be actual right-angle transitions, not just an
+    // arbitrary sequence of road names (or an explicitly recorded U-turn).
+    if([1,2].some(i=>![1,3].includes(mod(hs[runs[i].start]-hs[runs[i-1].start],4))))continue;
+    for(const l of placed){
+      if(l.routeId===context.routeId||l.chunk.stations.some(s=>stationKey(s)===other))continue;
+      for(let k=0;k<l.chunk.stations.length;k++){
+        const a=l.chunk.stations[k];if(stationKey(a)!==key||!near(a.point,from))continue;
+        for(const offset of [-1,1]){
+          const b=l.chunk.stations[k+offset];if(!b||stationKey(b)===other)continue;
+          const u=l.path.stations.get(a.index),v=l.path.stations.get(b.index);
+          const target=u<v?l.path.points.slice(u,v+1):l.path.points.slice(v,u+1).reverse();
+          const tr=u<v?l.path.edgeRoads.slice(u,v):l.path.edgeRoads.slice(v,u).reverse();
+          const rr=roadRuns(tr),th=heads(target);
+          if(rr.length<3||th.includes(null)||!runs.slice(0,3).every((r,i)=>r.road===rr[i].road))continue;
+          if(!rr.slice(0,3).every(r=>straight(th,r)))continue;
+          const turn=mod(th[0]-hs[0],4);
+          if(!runs.slice(0,3).every((r,i)=>mod(hs[r.start]+turn,4)===th[rr[i].start]))continue;
+          // Copy only the matching three straight road runs. The rest
+          // must fit the independently recorded endpoint without a jog.
+          const cut=runs[2].end,rotated=points.map(p=>rotatePoint(p,turn)),metric=pathMetrics(points),dest=pathMetrics(target);
+          for(const fraction of [1,.75,.5,.25]){
+            const targetEnd=dest.lengths[rr[2].start]+(dest.lengths[rr[2].end]-dest.lengths[rr[2].start])*fraction;
+            const join=dest.at(targetEnd),tail=fitOrthogonalSpan(rotated.slice(cut),join,to);
+            if(tail.jog)continue;
+            const shapes=[],flags=[];
+            for(let i=0;i<3;i++){
+              const a=runs[i],b=rr[i],start=metric.lengths[a.start],length=metric.lengths[a.end]-start;
+              const targetStart=dest.lengths[b.start],targetLength=(i===2?targetEnd:dest.lengths[b.end])-targetStart;
+              const map=j=>targetStart+targetLength*(metric.lengths[j]-start)/length;
+              for(let j=a.start;j<a.end;j++){shapes.push(dest.slice(map(j),map(j+1)));flags.push(shapes.at(-1).slice(1).map(()=>true))}
+            }
+            for(const piece of tail.shapes){shapes.push(piece);flags.push(piece.slice(1).map(()=>false))}
+            if(shapes.length!==roads.length)continue;
+            const candidate={shapes,flags,score:targetEnd};
+            if(reverse){candidate.shapes=shapes.slice().reverse().map(s=>s.slice().reverse());candidate.flags=flags.slice().reverse().map(s=>s.slice().reverse())}
+            candidate.vertices=[start,...candidate.shapes.map(s=>s.at(-1))];
+            if(!best||candidate.score>best.score)best=candidate;
+            break;
+          }
+        }
+      }
+    }
+  }
+  return best;
+}
 // Fit a diverging terminal loop to its proven common trailing approach.
 // Only a same-service, adjacent-terminal span is eligible. Match road runs
 // from the common downstream station, requiring identical turn geometry for
@@ -404,7 +469,9 @@ function terminalLoopFit(path,lo,hi,reuse,start,end){
   };
   const headings=pts=>pts.slice(1).map((p,i)=>heading(pts[i],p));
   const sh=headings(raw),th=headings(reuse.points);
-  if(sh.includes(null)||th.includes(null)||!near(start,reuse.points[0])||!near(end,reuse.points.at(-1)))return null;
+  // An unrelated, already-detoured approach need not be orthogonal; only
+  // the terminal heading and the common straight suffix are reused below.
+  if(sh.includes(null)||th[0]===null||th.at(-1)===null||!near(start,reuse.points[0])||!near(end,reuse.points.at(-1)))return null;
   // Restrict to straight road runs at the shared junction. Existing explicit
   // same-road curves must not be overwritten by this local inference.
   const straight=(hs,r)=>hs.slice(r.start,r.end).every(h=>h===hs[r.start]);
@@ -565,7 +632,12 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const candidate=terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi),context,terminalDeparture);
     const reuse=candidate?.terminalLoop?null:roadMatchedReuse(path,lo,hi,candidate);
     const noInner=!chunk.stations.some(s=>{const i=path.stations.get(s.index);return i>lo&&i<hi});
-    const partial=noInner?(candidate?.terminalLoop?terminalLoopFit(path,lo,hi,candidate,a.point,b.point):reuse?.partial?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null):null;
+    let partial=null;
+    if(noInner){
+      if(candidate?.terminalLoop)partial=terminalLoopFit(path,lo,hi,candidate,a.point,b.point);
+      else if(reuse?.partial)partial=partialStreetFit(path,lo,hi,reuse,a.point,b.point);
+      if(!partial&&!reuse&&context)partial=sharedJunctionFit(path,lo,hi,placed,a.key,b.key,a.point,b.point,context);
+    }
     if(partial){
       for(let i=lo;i<=hi;i++)mapped[i]=partial.vertices[i-lo];
       for(const seg of path.segments)if(seg.start>=lo&&seg.end<=hi){
