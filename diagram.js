@@ -218,7 +218,7 @@ function sharedSpan(placed,first,last,signature,context,terminalDeparture=false)
       const points=i<j?path.points.slice(i,j+1):path.points.slice(j,i+1).reverse();
       const edgeRoads=i<j?path.edgeRoads.slice(i,j):path.edgeRoads.slice(j,i).reverse();
       if(pathMetrics(points).total<=0)continue;
-      const reuse={points,edgeRoads};
+      const reuse={points,edgeRoads,...(l.chunk.continuousWestLoop?{continuousWestLoop:true}:{})};
       if(exact)return reuse;
       if(partial&&!fallback)fallback={...reuse,partial:true};
       if(terminalLoop&&!loop)loop={...reuse,terminalLoop:true,extraStops:l.chunk.stations.filter(s=>s.index>b.index&&s.index<a.index).length};
@@ -387,6 +387,110 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
   }
   return best;
 }
+// The recorded 3-road return and the multi-stop arrival around Wai Ma
+// Road West require continuous through-running at the terminal. The old
+// fit put the bend on the departing arm, leaving that arm behind the stop.
+// Place the one schematic bend on the arriving Shengping arm instead,
+// keeping every named-road turn and all four stop identities.
+function continuousWestLoopArrival(chunk,opposite){
+  const tail=chunk.stations.slice(-4),back=opposite?.stations.slice(0,2);
+  if(tail.map(s=>s.name).join('|')!=='金凤坛|总工会|南海横路|外马路西'||
+     back?.map(s=>s.name).join('|')!=='外马路西|金凤坛')return null;
+  const legs=chunk.segments.filter(s=>s.stationIndex>tail[0].index),returns=opposite.segments.filter(s=>s.stationIndex<=back[1].index);
+  const spec=ss=>ss.map(s=>[s.from,s.road,s.delta]);
+  if(JSON.stringify(spec(legs))!==JSON.stringify([['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]])||
+     JSON.stringify(spec(returns))!==JSON.stringify([['外马路','升平路',-1],['升平路','民族路',1],['民族路','中山路',1]]))return null;
+  const [m,z,n,h,w]=legs,heading=z.heading;
+  // Only schematic geometry is changed. The named-road corner at Minzu
+  // remains fixed; the return joins the horizontal arm ahead of the stop.
+  const joint=z.points.at(-2),horizontal=advance(joint,heading,216),bend=advance(horizontal,heading,48);
+  const after=mod(heading+1,4),roadChange=advance(bend,after,48),union=advance(roadChange,after,104);
+  const hCorner=advance(union,after,48),cross=advance(hCorner,mod(after+1,4),96);
+  const wCorner=advance(cross,mod(after+1,4),48),terminal=advance(wCorner,mod(after+2,4),128);
+  const patched=[m,segmentShape(z,[...z.points.slice(0,-1),horizontal]),
+    segmentShape(n,[horizontal,bend,roadChange,union],false,['升平路','升平路','南海路']),
+    segmentShape(h,[union,hCorner,cross]),segmentShape(w,[cross,wCorner,terminal])];
+  return {...chunk,continuousWestLoop:true,segments:[...chunk.segments.slice(0,-legs.length),...patched],
+    stations:[...chunk.stations.slice(0,-3),{...tail[1],point:union},{...tail[2],point:cross},{...tail[3],point:terminal}]};
+}
+// The grid solver fixes the four real station coordinates. Refit only
+// this local loop's corners to those anchors, including the forward exit;
+// do not move anchors shared with other services or change other routes.
+function fitContinuousWestArrival(raw,aligned,placed,planned){
+  if(!raw.continuousWestLoop)return aligned;
+  const tail=aligned.stations.slice(-4),base=tail[0].point,legs=aligned.segments.filter(s=>s.stationIndex>tail[0].index);
+  if(legs.length!==5)return aligned;
+  const turn=mod(raw.segments.at(-5).heading+1,4);
+  const local=p=>rotatePoint({x:p.x-base.x,y:p.y-base.y},-turn);
+  const world=p=>{const q=rotatePoint(p,turn);return {x:base.x+q.x,y:base.y+q.y}};
+  const [a,b,c,t]=tail.map(s=>local(s.point));
+  if(c.y>=b.y-4||c.x<=b.x+4||t.y<=c.y+4||t.x<=c.x+4||t.y>=-8)return aligned;
+  const prior=placed.flatMap(l=>l.chunk.segments).concat(aligned.segments.slice(0,-5)).flatMap(s=>s.points.slice(1).map((p,i)=>[s.points[i],p]));
+  const stations=placed.flatMap(l=>l.chunk.stations).concat(aligned.stations);
+  let best=null;
+  const yMin=Math.max(b.y,t.y)+12,yMax=-12;
+  for(const y0 of [.5,.35,.65,.2,.8,.1,.9]){
+    const y=yMin+(yMax-yMin)*y0;if(yMax<=yMin)continue;
+    for(const xPad of [72,100,132,48,168,216,260,320]){
+      const x=Math.max(0,t.x)+xPad,j={x,y},bend={x:b.x,y},cut={x:(x+b.x)/2,y};
+      const mEnd={x,y:y*.7},nEnd={x:b.x,y:(b.y+y)/2};
+      const points=[[a,{x,y:0},mEnd],[mEnd,j,cut],[cut,bend,nEnd,b],[b,{x:b.x,y:c.y},c],[c,{x:t.x,y:c.y},t]].map(ps=>ps.map(world));
+      const rs=[['中山路','民族路'],['民族路','升平路'],['升平路','升平路','南海路'],['南海路','南海横路'],['南海横路','外马路']];
+      const ext=[world(t),world({x:t.x,y})];
+      let cost=0;
+      function measure(p,q,road){
+        cost+=Math.hypot(q.x-p.x,q.y-p.y);
+        if(prior.some(([u,v])=>corridorsClash(p,q,u,v)))cost+=1e6;
+        if(stations.some(st=>!near(p,st.point)&&!near(q,st.point)&&pointSegmentDistance(st.point,p,q)<20))cost+=1e6;
+        if(planned.some(st=>st.road!==road&&!near(p,st.point)&&!near(q,st.point)&&pointSegmentDistance(st.point,p,q)<20))cost+=1e6;
+      }
+      for(let i=0;i<points.length;i++)for(let k=1;k<points[i].length;k++)measure(points[i][k-1],points[i][k],rs[i][k-1]);
+      measure(ext[0],ext[1],'外马路');
+      if(!best||cost<best.cost)best={cost,points,rs};
+    }
+  }
+  if(!best||best.cost>=1e6)return aligned;
+  return {...aligned,segments:[...aligned.segments.slice(0,-5),...legs.map((s,i)=>segmentShape(s,best.points[i],false,best.rs[i]))]};
+}
+// Reuse the straight, common arm of the explicitly verified curved arrival.
+// The departure must continue in the arrival heading, then take its recorded
+// left turn onto Shengping, followed by the two recorded right turns.
+function continuousWestLoopReturn(raw,roads,reuse,start,end){
+  const a=roadRuns(roads),b=roadRuns(reuse.edgeRoads);
+  if(!reuse.continuousWestLoop||!reuse.extraStops||a.map(r=>r.road).join('|')!=='外马路|升平路|民族路|中山路'||
+     b.map(r=>r.road).join('|')!=='外马路|南海横路|南海路|升平路|民族路|中山路')return null;
+  const heading=(p,q)=>{
+    const dx=q.x-p.x,dy=q.y-p.y;
+    return Math.hypot(dx,dy)<1e-7||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6?null:mod(Math.round(Math.atan2(dy,dx)/(Math.PI/2)),4);
+  };
+  const th=reuse.points.slice(1).map((p,i)=>heading(reuse.points[i],p)),sh=raw.slice(1).map((p,i)=>heading(raw[i],p));
+  if(th.includes(null)||sh.includes(null)||!near(start,reuse.points[0])||!near(end,reuse.points.at(-1)))return null;
+  if(a.slice(1).map((r,i)=>mod(sh[r.start]-sh[a[i].start],4)).join(',')!=='3,1,1')return null;
+  const joint=b[3],arm=th[joint.end-1],bend=th.findIndex((v,i)=>i>=joint.start&&i<joint.end&&v===arm);
+  if(bend<=joint.start||th.slice(bend,joint.end).some(h=>h!==arm))return null;
+  const depart=mod(th[0]+2,4);
+  if(mod(depart-1,4)!==arm||mod(arm+1,4)!==th[b[4].start]||mod(arm+2,4)!==th[b[5].start])return null;
+  const axis=dirs[depart][0]?'x':'y',other=axis==='x'?'y':'x',p=reuse.points[bend],q=reuse.points[joint.end];
+  const join={...start,[axis]:p[axis]};
+  if(heading(start,join)!==depart||heading(join,q)!==arm||Math.abs(join[axis]-q[axis])>1e-6||
+     (join[other]-p[other])*(join[other]-q[other])>=0)return null;
+  const metric=pathMetrics(reuse.points),src=pathMetrics(raw),joinDistance=metric.lengths[bend]+Math.hypot(join.x-p.x,join.y-p.y);
+  const shapes=[],flags=[];
+  // Map each source edge within its road run, keeping actual labels and
+  // segment order while copying exact shared geometry from the join onward.
+  for(let k=0;k<a.length;k++){
+    const r=a[k],at=src.lengths[r.start],len=src.lengths[r.end]-at;
+    const u=k===1?joinDistance:k>=2?metric.lengths[b[k+2].start]:0;
+    const v=k>=1?metric.lengths[b[k+2].end]:0;
+    for(let i=r.start;i<r.end;i++){
+      const t=j=>(src.lengths[j]-at)/len;
+      const piece=k===0?[{x:start.x+(join.x-start.x)*t(i),y:start.y+(join.y-start.y)*t(i)},{x:start.x+(join.x-start.x)*t(i+1),y:start.y+(join.y-start.y)*t(i+1)}]:
+        metric.slice(u+(v-u)*t(i),u+(v-u)*t(i+1));
+      shapes.push(piece);flags.push(piece.slice(1).map(()=>k>0));
+    }
+  }
+  return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
+}
 // Fit a diverging terminal loop to its proven common trailing approach.
 // Only a same-service, adjacent-terminal span is eligible. Match road runs
 // from the common downstream station, requiring identical turn geometry for
@@ -395,6 +499,8 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
 // junction road, draw that bend locally, never reverse the whole loop.
 function terminalLoopFit(path,lo,hi,reuse,start,end){
   const raw=path.points.slice(lo,hi+1),roads=path.edgeRoads.slice(lo,hi);
+  const continuous=continuousWestLoopReturn(raw,roads,reuse,start,end);
+  if(continuous)return continuous;
   const a=roadRuns(roads),b=roadRuns(reuse.edgeRoads);
   if(a.length<4||b.length<4||a.length===b.length||a[0].road!==b[0].road)return null;
   const heading=(p,q)=>{
@@ -468,7 +574,7 @@ function multiStopTerminalFit(raw,roads,reuse,start,a,b,ai,bi,sh,th,turn){
   if(!th.slice(targetJoint.start,targetJoint.end).every(h=>h===th[targetJoint.start])||
      mod(sh[bendAt]+turn,4)!==th[targetJoint.start])return null;
   const bendPoint=reuse.points[targetJoint.start],target=pathMetrics(reuse.points),src=pathMetrics(raw);
-  for(const reverseFacing of [false,true]){
+  for(const reverseFacing of reuse.continuousWestLoop?[false]:[false,true]){
     const initial=mod(th[0]+(reverseFacing?0:2)-sh[0],4),bend=mod(turn-initial,4);
     if(bend!==1&&bend!==3)continue;
     let pos={...start};const prefix=[pos];
@@ -531,6 +637,8 @@ function prepareTerminalLoop(chunk,opposite){
   if(stationKey(terminal)!==stationKey(first))return chunk;
   const prior=chunk.stations.find(s=>stationKey(s)===stationKey(second));
   if(!prior||prior.index>=chunk.stations.at(-2).index)return chunk;
+  const continuous=continuousWestLoopArrival(chunk,opposite);
+  if(continuous)return continuous;
   const back=indexedPath(opposite),lo=back.stations.get(first.index),hi=back.stations.get(second.index);
   const last=chunk.segments.at(-1);
   if(!last||last.stationIndex!==terminal.index||last.edgeRoads.at(-1)!==terminal.road)return chunk;
@@ -1250,7 +1358,7 @@ function gridNetwork(group,initialLayers,initialAnchors,roadHints=[]){
     if(chunk&&chunk.stations.some(s=>pins.has(stationKey(s))&&!near(pins.get(stationKey(s)),s.point)))chunk=null;
     if(!chunk){
       const terminalSpans=terminalApproaches(raw,sibling?.chunk,anchors,pins,planned);
-      const aligned=alignChunk(raw,pins,placed,true,terminalSpans,item);
+      const aligned=fitContinuousWestArrival(raw,alignChunk(raw,pins,placed,true,terminalSpans,item),placed,planned);
       chunk=separateCorridors(separateStations(aligned,pins,placed),placed,planned,verifiedRoads);
     }
     const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk),routeId:item.routeId,direction:item.direction});

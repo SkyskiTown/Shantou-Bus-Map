@@ -1058,7 +1058,7 @@ test('corroborated adjacent Shanzhang Road stops align existing corridors withou
   }
 });
 
-test('route 3 terminal loop shares Minzu and bent Shengping even with extra stops in one direction',()=>{
+test('route 3 terminal loop shares Minzu and continues through Wai Ma Road West without a U-turn',()=>{
   const outbound=[stop('公园头','中山路'),stop('金凤坛','中山路','直行'),{...stop('总工会','南海路','直行'),via:[
     {road:'民族路',movement:'左转'},{road:'升平路',movement:'左转'}]},stop('南海横路','南海横路','右转'),stop('外马路西','外马路','右转')];
   const inbound=[stop('外马路西','外马路'),{...stop('金凤坛','中山路','右转'),via:[
@@ -1083,13 +1083,46 @@ test('route 3 terminal loop shares Minzu and bent Shengping even with extra stop
       const dir=[Math.abs(dx)<1e-6?0:Math.sign(dx),Math.abs(dy)<1e-6?0:Math.sign(dy)],road=s.edgeRoads[i-1];
       if(!runs.length||runs.at(-1).road!==road||runs.at(-1).dir.some((v,j)=>v!==dir[j]))runs.push({road,dir});
     }
-    assert.deepEqual(runs.map(x=>x.road),['外马路','升平路','升平路','民族路','中山路']);
+    assert.deepEqual(runs.map(x=>x.road),['外马路','升平路','民族路','中山路']);
+    const last=out.segments.at(-1).points,dx=last.at(-1).x-last.at(-2).x,dy=last.at(-1).y-last.at(-2).y;
+    assert.deepEqual(runs[0].dir,[Math.sign(dx||0),Math.sign(dy||0)],'the departure must continue the arrival heading, never turn around');
+    const bend=out.segments.find(s=>s.from==='升平路'&&s.road==='南海路');
+    assert.deepEqual(bend.edgeRoads,['升平路','升平路','南海路']);
+    const [a,b,c]=bend.points,ux=b.x-a.x,uy=b.y-a.y,vx=c.x-b.x,vy=c.y-b.y;
+    assert.ok(Math.abs(ux*vx+uy*vy)<1e-6&&Math.abs(ux*vy-uy*vx)>1e-6,'Shengping retains a right-angle road bend');
     const turns=runs.slice(1).map((x,i)=>runs[i].dir[0]*x.dir[1]-runs[i].dir[1]*x.dir[0]);
-    assert.deepEqual(turns,[-1,-1,1,1],'the additional turn is a road bend, not a fabricated inter-road movement');
+    assert.deepEqual(turns,[-1,1,1],'all three recorded return turns must be preserved with no additional turn');
     assert.ok(edgeList.filter(e=>['南海路','南海横路'].includes(e.road)).every(e=>e.lanes[0].directions.length===1));
     checkRoadLabels(edgeList,D.roadLabels(edgeList));
   }
   assert.equal(JSON.stringify(r),before,'drawing must not edit recorded stops or movements');
   const separate=D.buildNetworkSchematic([route('a','3',{heading:'',stops:outbound}),route('b','4',{heading:'',stops:inbound})]);
   assert.ok(separate.components[0].edges.filter(e=>['升平路','民族路'].includes(e.road)).every(e=>e.lanes.length===1),'a different service is not proof of a terminal loop');
+});
+
+test('Wai Ma Road West through-running survives the multi-route grid with shared station anchors',()=>{
+  const rows=items=>({heading:'',stops:items.map(([station,road,movement='',via=[]])=>({...stop(station,road,movement),...(via.length?{via:via.map(([road,movement])=>({road,movement}))}:{})}))});
+  const zhong=['春梅里','花园里','公园头','金凤坛'].map(s=>[s,'中山路','直行']);
+  const older=['陵海招待所','汕头一中'].map(s=>[s,'中山中路','直行']);
+  const r1=route('1','1',rows([
+    ...['东征纪念馆','新兴路','市政府','新华','外马路西'].map(s=>[s,'外马路','直行']),
+    ['西堤','至平路','左转',[['海滨路','右转'],['至平路','右转'],['至平路','左转']]]]),
+    rows([['西堤','至平路'],['外马路西','外马路','左转',[['海滨路','左转']]],...['新华','市政府','新兴路','东征纪念馆'].map(s=>[s,'外马路','直行'])]));
+  const r2=route('2','2',rows([['汕头中旅','汕樟路'],['春梅里','中山路','右转'],...zhong.slice(1),
+    ['小公园','国平路','右转',[['民族路','左转'],['升平路','左转'],['外马路','右转']]]]),
+    rows([['小公园','国平路'],['金凤坛','中山路','右转',[['升平路','右转'],['民族路','左转']]],...zhong.slice(0,-1).reverse(),['汕头中旅','汕樟路','左转']]));
+  const r3=route('3','3',rows([...older,...zhong,
+    ['总工会','南海路','直行',[['民族路','左转'],['升平路','左转']]],['南海横路','南海横路','右转'],['外马路西','外马路','右转']]),
+    rows([['外马路西','外马路'],['金凤坛','中山路','右转',[['升平路','左转'],['民族路','右转']]],...zhong.slice(0,-1).reverse(),older[1]]));
+  const before=JSON.stringify([r1,r2,r3]),model=D.buildNetworkSchematic([r1,r2,r3]),c=model.components.find(c=>c.stations.some(s=>s.name==='金凤坛'));
+  assert.equal(c.grid,true);
+  const out=c.layers.find(l=>l.routeId==='3'&&l.direction==='outbound').chunk,back=c.layers.find(l=>l.routeId==='3'&&l.direction==='inbound').chunk;
+  const v=(p,q)=>[Math.sign(Math.abs(q.x-p.x)<1e-6?0:q.x-p.x),Math.sign(Math.abs(q.y-p.y)<1e-6?0:q.y-p.y)];
+  const a=out.segments.at(-1).points,b=back.segments[0].points;
+  assert.deepEqual(v(a.at(-2),a.at(-1)),v(b[0],b[1]));
+  const minzu=c.edges.filter(e=>e.road==='民族路'&&e.lanes.some(l=>l.routeId==='3'));
+  assert.ok(minzu.length&&minzu.every(e=>e.lanes.find(l=>l.routeId==='3').directions.length===2));
+  assert.equal(c.stations.filter(s=>s.name==='外马路西').length,1);
+  assert.equal(c.stations.filter(s=>s.name==='金凤坛').length,1);
+  assert.equal(JSON.stringify([r1,r2,r3]),before);
 });
