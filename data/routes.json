@@ -11243,13 +11243,13 @@
         },
         {
           "station": "天山北路口",
-          "road": "",
-          "movement": ""
+          "road": "金新北路",
+          "movement": "直行"
         },
         {
           "station": "葵花园",
-          "road": "",
-          "movement": ""
+          "road": "金新北路",
+          "movement": "直行"
         },
         {
           "station": "金禧花园东(金新北路)",
