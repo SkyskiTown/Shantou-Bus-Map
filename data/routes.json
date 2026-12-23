@@ -11208,13 +11208,13 @@
         },
         {
           "station": "龙祥(下蓬)",
-          "road": "",
-          "movement": ""
+          "road": "汕樟北路",
+          "movement": "直行"
         },
         {
           "station": "下蓬中学",
           "road": "",
-          "movement": ""
+          "movement": "左转"
         },
         {
           "station": "如龙工业园",
