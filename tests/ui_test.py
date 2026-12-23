@@ -478,8 +478,8 @@ with sync_playwright() as p:
     assert out.nth(2).locator('[data-field=station]').input_value()=="丙站"
     assert inbound.nth(0).locator('[data-field=station]').input_value()=="丙站改"
     assert out.nth(0).locator('[data-field=road]').input_value()=="甲路"
-    # Restore the matching station name to test shared geometry below.
-    inbound.nth(0).locator('[data-field=station]').fill("丙站")
+    # Explicitly rename the corresponding outbound station to test shared geometry below.
+    out.nth(2).locator('[data-field=station]').fill("丙站改")
     assert [out.nth(1).locator(".travel-step").nth(i).locator('[data-field=movement]').input_value() for i in range(3)]==["左转","右转","直行"]
     copying.screenshot(path="/tmp/shantou-route-reverse-copy-test.png",full_page=True)
     copying.click("#save-route")
