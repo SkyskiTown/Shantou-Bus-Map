@@ -387,6 +387,69 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
   }
   return best;
 }
+// A calibrated physical span is reusable only for the exact adjacent
+// station identities and recorded road/turn sequence (or its inverse).
+const WEST_PROFILE={crossApproach:100,along:222,across:200,stationT:.38};
+function westApproachProfile(cross,heading){
+  const depart=mod(heading+1,4),corner=advance(cross,heading,WEST_PROFILE.crossApproach);
+  const join=advance(advance(corner,depart,WEST_PROFILE.along),mod(depart+1,4),WEST_PROFILE.across);
+  const west=westRoadCircuit(corner,join,depart,WEST_PROFILE.stationT);
+  const points=[cross,...west.points.slice(0,west.stationIndex+1)];
+  return {points,edgeRoads:['南海横路',...points.slice(2).map(()=> '外马路')]};
+}
+function westProfileLegs(chunk){
+  const result=[];
+  for(let i=1;i<chunk.stations.length;i++){
+    const a=chunk.stations[i-1],b=chunk.stations[i],legs=chunk.segments.filter(s=>s.stationIndex===b.index);
+    if(legs.length!==1)continue;
+    const s=legs[0],from=a.name+'|'+a.road,to=b.name+'|'+b.road;
+    const forward=from==='南海横路|南海横路'&&to==='外马路西|外马路'&&s.from==='南海横路'&&s.road==='外马路'&&s.delta===1;
+    const reverse=from==='外马路西|外马路'&&to==='南海横路|南海横路'&&s.from==='外马路'&&s.road==='南海横路'&&s.delta===-1;
+    if(forward||reverse)result.push({a,b,s,reverse});
+  }
+  return result;
+}
+function applyWestProfile(chunk){
+  if(chunk.continuousWestLoop||chunk.verifiedWestApproach)return chunk;
+  const matches=westProfileLegs(chunk);if(!matches.length)return chunk;
+  const bySegment=new Map(matches.map(m=>[m.s,m])),byStation=new Map();
+  let dx=0,dy=0;
+  const move=p=>({x:p.x+dx,y:p.y+dy});
+  const segments=chunk.segments.map(s=>{
+    const match=bySegment.get(s);
+    if(!match){const moved={...s,points:s.points.map(move),label:move(s.label)};byStation.set(s.stationIndex,{x:dx,y:dy});return moved;}
+    const start=move(s.points[0]),heading=mod(s.heading-s.delta,4);
+    const profile=westApproachProfile({x:0,y:0},match.reverse?mod(heading+1,4):heading);
+    const local=match.reverse?profile.points.slice().reverse():profile.points;
+    const points=local.map(p=>({x:p.x-local[0].x+start.x,y:p.y-local[0].y+start.y}));
+    const end=s.points.at(-1),last=points.at(-1);dx=last.x-end.x;dy=last.y-end.y;
+    byStation.set(s.stationIndex,{x:dx,y:dy});
+    return {...segmentShape(s,points,false,match.reverse?profile.edgeRoads.slice().reverse():profile.edgeRoads),westProfileLeg:true};
+  });
+  let offset={x:0,y:0};
+  const stations=chunk.stations.map(st=>{offset=byStation.get(st.index)||offset;return {...st,point:{x:st.point.x+offset.x,y:st.point.y+offset.y}}});
+  return {...chunk,verifiedWestApproach:true,segments,stations};
+}
+// When the reference service is present, use the already fitted physical
+// centerline for the exact span in every other service. Both station anchors
+// must coincide; copying is local, never adds a missing connecting leg.
+function syncWestProfileLayers(layers){
+  const source=layers.find(l=>l.chunk.continuousWestLoop);
+  if(!source)return layers;
+  const ref=westProfileLegs(source.chunk).find(m=>!m.reverse);
+  if(!ref||!ref.s.edgeRoads.some((road,i)=>road==='外马路'&&Math.abs(ref.s.points[i+1].x-ref.s.points[i].x)>1e-6&&Math.abs(ref.s.points[i+1].y-ref.s.points[i].y)>1e-6))return layers;
+  return layers.map(l=>{
+    if(l===source)return l;
+    const matches=westProfileLegs(l.chunk),patches=new Map();
+    for(const m of matches){
+      const points=m.reverse?ref.s.points.slice().reverse():ref.s.points,roads=m.reverse?ref.s.edgeRoads.slice().reverse():ref.s.edgeRoads;
+      if(!near(m.a.point,points[0])||!near(m.b.point,points.at(-1)))continue;
+      const ids=m.reverse?ref.s.corridorIds?.slice().reverse():ref.s.corridorIds;
+      patches.set(m.s,{...segmentShape(m.s,points,true,roads),corridorIds:ids,westProfileLeg:true});
+    }
+    return patches.size?{...l,chunk:{...l.chunk,verifiedWestApproach:true,segments:l.chunk.segments.map(s=>patches.get(s)||s)}}:l;
+  });
+}
 // Route 3: exact user-approved terminal circuit. Shengping and Nanhai
 // are a straight line. Nanhai Cross turns right into Wai Ma; the terminal
 // lies on the same smooth Wai Ma arc used before and after the terminal.
@@ -401,14 +464,12 @@ function continuousWestLoopArrival(chunk,opposite){
      JSON.stringify(spec(returns))!==JSON.stringify([['外马路','升平路',-1],['升平路','民族路',1],['民族路','中山路',1]]))return null;
   const [m,z,n,h,w]=legs,heading=z.heading;
   const joint=z.points.at(-2),horizontal=advance(joint,heading,80),roadChange=advance(joint,heading,148);
-  const union=advance(roadChange,heading,130),hCorner=advance(union,heading,92),after=mod(heading+1,4);
-  const cross=advance(hCorner,after,100),wCorner=advance(cross,after,100);
-  const westCurveT=.38,west=westRoadCircuit(wCorner,roadChange,mod(heading+2,4),westCurveT);
-  if(!west)return null;
-  const terminal=west.points[west.stationIndex],approach=west.points.slice(0,west.stationIndex+1);
+  const union=advance(roadChange,heading,130),hCorner=advance(union,heading,WEST_PROFILE.along-130),after=mod(heading+1,4);
+  const cross=advance(hCorner,after,WEST_PROFILE.across-WEST_PROFILE.crossApproach);
+  const westCurveT=WEST_PROFILE.stationT,profile=westApproachProfile(cross,after),terminal=profile.points.at(-1);
   const patched=[m,segmentShape(z,[...z.points.slice(0,-1),horizontal]),
     segmentShape(n,[horizontal,roadChange,union],false,['升平路','南海路']),
-    segmentShape(h,[union,hCorner,cross]),segmentShape(w,[cross,...approach],false,['南海横路',...approach.slice(1).map(()=>'外马路')])];
+    segmentShape(h,[union,hCorner,cross]),segmentShape(w,profile.points,false,profile.edgeRoads)];
   return {...chunk,continuousWestLoop:true,westCurveT,segments:[...chunk.segments.slice(0,-legs.length),...patched],
     stations:[...chunk.stations.slice(0,-3),{...tail[1],point:union},{...tail[2],point:cross},{...tail[3],point:terminal}]};
 }
@@ -878,8 +939,8 @@ function separateCorridors(chunk,placed,planned=[],verifiedRoads=[]){
   const seen=[...prior],markers=occupied.concat(chunk.stations.map(s=>s.point));
   let serial=0;
   const newId=()=>placed.length+':'+serial++;
-  const westTerminal=chunk.continuousWestLoop?chunk.stations.at(-1):chunk.verifiedWestCurve?chunk.stations[0]:null;
-  const ownWestMarker=(p,road)=>westTerminal&&road==='外马路'&&near(p,westTerminal.point);
+  const westTerminals=chunk.continuousWestLoop||chunk.verifiedWestCurve||chunk.verifiedWestApproach?chunk.stations.filter(s=>s.name==='外马路西'&&s.road==='外马路'):[];
+  const ownWestMarker=(p,road)=>road==='外马路'&&westTerminals.some(st=>near(p,st.point));
   function free(a,b,road){
     if(near(a,b))return true;
     return !seen.some(e=>corridorsClash(a,b,e.a,e.b))&&
@@ -1010,7 +1071,8 @@ function buildSingleRoute(direction,route=null,key=null){
       return {...model,chunks:buildOverlay(route).layers.filter(l=>l.direction===key).map(l=>l.chunk)};
     }
   }
-  return {...model,chunks:model.chunks.map(chunk=>{
+  return {...model,chunks:model.chunks.map(raw=>{
+    const chunk=applyWestProfile(raw);
     const pins=new Map(),counts=new Map();
     for(const st of chunk.stations){const key=stationKey(st);counts.set(key,(counts.get(key)||0)+1)}
     for(const st of chunk.stations){const key=stationKey(st);if(counts.get(key)>1&&!pins.has(key))pins.set(key,st.point)}
@@ -1066,8 +1128,9 @@ function buildOverlay(route){
     remember(finishChunk(moved,anchors,placed),direction,!!matches.length);
     return !!matches.length;
   }
-  outbound.chunks.forEach(c=>place(prepareTerminalLoop(c,inbound.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(c.stations.at(-1)||{}))),'outbound'));
-  for(const c of inbound.chunks){
+  outbound.chunks.forEach(c=>place(applyWestProfile(prepareTerminalLoop(c,inbound.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(c.stations.at(-1)||{})))),'outbound'));
+  for(const raw of inbound.chunks){
+    const c=applyWestProfile(raw);
     const reverse=outbound.chunks.length===1&&inbound.chunks.length===1?reverseGeometry(layers[0].chunk,c):null;
     if(reverse){remember(reverse,'inbound',true);exactReverse=true;anchored++;continue}
     if(place(c,'inbound'))anchored++;else unanchored++;
@@ -1455,7 +1518,8 @@ function buildNetworkSchematic(routes){
   const groups=new Map();
   chunks.forEach((c,i)=>{const r=root(i);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(c)});
   const components=[];
-  for(const group of groups.values()){
+  for(const originalGroup of groups.values()){
+    const group=originalGroup.some(l=>l.chunk.continuousWestLoop)?originalGroup:originalGroup.map(l=>({...l,chunk:applyWestProfile(l.chunk)}));
     const anchors=new Map(),headings=new Map(),placed=[],layers=[],stations=new Map(),remaining=[...group];
     // Start with the most complete chunk, then greedily attach the chunk with
     // the most established common station positions. This handles bridge
@@ -1486,7 +1550,7 @@ function buildNetworkSchematic(routes){
     // A single shared station is not enough to constrain a global grid.
     // Multi-anchor components need a simultaneous solve instead of a greedy fit.
     const grid=sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors,roadHints):null;
-    const finalLayers=grid?grid.layers:layers,markers=grid?grid.stations:[...stations.values()],edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
+    const finalLayers=syncWestProfileLayers(grid?grid.layers:layers),markers=grid?grid.stations:[...stations.values()],edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
     components.push({layers:finalLayers,stations:markers,edges,labels,routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:!!grid});
   }
   return {routes:routeList,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps};

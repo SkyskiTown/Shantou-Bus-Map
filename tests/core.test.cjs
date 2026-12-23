@@ -1145,3 +1145,43 @@ test('Wai Ma Road West through-running survives the multi-route grid with shared
   assert.equal(c.stations.filter(s=>s.name==='金凤坛').length,1);
   assert.equal(JSON.stringify([r1,r2,r3]),before);
 });
+
+test('verified Wai Ma approach is reused across routes without completing missing connections',()=>{
+  const outbound=[stop('公园头','中山路'),stop('金凤坛','中山路','直行'),{...stop('总工会','南海路','直行'),via:[
+    {road:'民族路',movement:'左转'},{road:'升平路',movement:'左转'}]},stop('南海横路','南海横路','右转'),stop('外马路西','外马路','右转')];
+  const inbound=[stop('外马路西','外马路'),{...stop('金凤坛','中山路','右转'),via:[
+    {road:'升平路',movement:'左转'},{road:'民族路',movement:'右转'}]},stop('公园头','中山路','直行')];
+  const ref=route('3','3',{heading:'',stops:outbound},{heading:'',stops:inbound});
+  const forward=route('23','23',{heading:'',stops:[stop('南海横路','南海横路')]},{heading:'',stops:[stop('南海横路','南海横路'),stop('外马路西','外马路','右转'),stop('总工会','南海路','')]});
+  const reverse=route('R','R',{heading:'',stops:[stop('外马路西','外马路'),stop('南海横路','南海横路','左转')]});
+  const wrong=route('W','W',{heading:'',stops:[stop('南海横路','南海横路'),stop('外马路西','外马路','左转')]});
+  const unknown=route('U','U',{heading:'',stops:[stop('南海横路','南海横路'),stop('外马路西','外马路','')]});
+  const before=JSON.stringify([ref,forward,reverse,wrong,unknown]);
+  const model=D.buildOverlay(ref),refLeg=model.layers.find(l=>l.direction==='outbound').chunk.segments.at(-1);
+  const sameProfile=(seg,source,rev=false)=>{
+    const points=rev?source.points.slice().reverse():source.points,roads=rev?source.edgeRoads.slice().reverse():source.edgeRoads;
+    assert.deepEqual(seg.edgeRoads,roads);
+    assert.ok([0,1,2,3].some(k=>points.map(p=>D.rotatePoint({x:p.x-points[0].x,y:p.y-points[0].y},k)).every((p,i)=>Math.hypot(p.x-(seg.points[i].x-seg.points[0].x),p.y-(seg.points[i].y-seg.points[0].y))<1e-6)),'use the same physical curve, up to rotation and translation');
+  };
+  for(const [r,key,rev] of [[forward,'inbound',false],[reverse,'outbound',true]]){
+    const standalone=D.buildSingleRoute(r[key],r,key);
+    sameProfile(standalone.chunks.find(c=>c.segments.length).segments[0],refLeg,rev);
+    const overlay=D.buildOverlay(r);
+    sameProfile(overlay.layers.find(l=>l.direction===key&&l.chunk.segments.length).chunk.segments[0],refLeg,rev);
+    const singleNet=D.buildNetworkSchematic([r]).components.find(c=>c.layers.some(l=>l.chunk.segments.length));
+    sameProfile(singleNet.layers.find(l=>l.chunk.segments.length).chunk.segments[0],refLeg,rev);
+  }
+  assert.equal(D.buildOverlay(forward).inbound.gaps,1,'unknown onward movement stays disconnected');
+  assert.ok(D.buildOverlay(forward).layers.filter(l=>l.direction==='inbound').some(l=>l.chunk.stations.length===1&&l.chunk.stations[0].name==='总工会'));
+  assert.equal(D.buildOverlay(wrong).layers[0].chunk.segments[0].points.length,3,'do not copy incompatible turns');
+  assert.ok(D.buildOverlay(unknown).layers.every(l=>!l.chunk.segments.length),'do not invent a missing movement');
+  const c=D.buildNetworkSchematic([forward,reverse,ref]).components.find(c=>c.routeIds.includes('3')&&c.routeIds.includes('23'));
+  const s=c.layers.find(l=>l.routeId==='3'&&l.direction==='outbound').chunk.segments.at(-1);
+  for(const [id,rev] of [['23',false],['R',true]]){
+    const seg=c.layers.find(l=>l.routeId===id&&l.chunk.segments.length).chunk.segments[0];
+    assert.deepEqual(seg.points,rev?s.points.slice().reverse():s.points);
+    assert.deepEqual(seg.corridorIds,rev?s.corridorIds.slice().reverse():s.corridorIds);
+  }
+  assert.ok(c.edges.filter(e=>e.road==='外马路'&&e.lanes.some(l=>l.routeId==='3')).some(e=>e.lanes.some(l=>l.routeId==='23')&&e.lanes.some(l=>l.routeId==='R')));
+  assert.equal(JSON.stringify([ref,forward,reverse,wrong,unknown]),before);
+});

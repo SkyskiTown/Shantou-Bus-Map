@@ -564,7 +564,7 @@ function overlaySvg(model,color,routeId,services,virtuals=[]){
       // the colored dashed return lane rather than falling into a dash gap.
       let patch=returning?'<line x1="'+(cx-ux*9)+'" y1="'+(cy-uy*9)+'" x2="'+(cx+ux*9)+'" y2="'+(cy+uy*9)+'" stroke="'+color+'" stroke-width="8"/>':'';
       arrows.push(inlineArrow(a,b,t,1,13,6,routeId));
-      if((returning&&l.chunk.verifiedWestCurve&&s.from==='外马路'&&s.road==='升平路')||(!returning&&l.chunk.continuousWestLoop&&s.from==='南海横路'&&s.road==='外马路')){
+      if(s.westProfileLeg||(returning&&l.chunk.verifiedWestCurve&&s.from==='外马路'&&s.road==='升平路')||(!returning&&l.chunk.continuousWestLoop&&s.from==='南海横路'&&s.road==='外马路')){
         const ids=points.slice(1).flatMap((p,i)=>s.edgeRoads[i]==='外马路'&&Math.abs(p.x-points[i].x)>1e-6&&Math.abs(p.y-points[i].y)>1e-6?[i]:[]);
         if(ids.length){
           const i=ids[Math.floor(ids.length/2)],p=points[i],q=points[i+1];
