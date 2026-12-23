@@ -15,6 +15,7 @@ const emptyStep=()=>({road:'',movement:''});
 function withStopSteps(stop,steps){
   if(!Array.isArray(steps)||!steps.length||steps.length>MAX_STEPS)throw Error('每站须有 1 至 '+MAX_STEPS+' 条行驶步骤');
   const last=steps[steps.length-1],r={station:stop.station,road:last.road,movement:last.movement};
+  if(stop.gapBefore===true)r.gapBefore=true;
   if(steps.length>1)r.via=steps.slice(0,-1).map(x=>({road:x.road,movement:x.movement}));
   return r;
 }
@@ -103,6 +104,7 @@ function reverseStopList(stops){
       reversed.push({station:current.station,road:current.road,movement:''});
       continue;
     }
+    if(rows[i+1].gapBefore){reversed.push({station:current.station,road:current.road,movement:'',gapBefore:true});pending++;continue}
     const forward=stopSteps(rows[i+1]),backward=[];
     for(let j=forward.length-1;j>=0;j--){
       const from=j===0?current.road:forward[j-1].road;
@@ -112,7 +114,7 @@ function reverseStopList(stops){
       else pending++;
       backward.push({road:from,movement});
     }
-    reversed.push(withStopSteps(current,backward));
+    const reversedStop=withStopSteps(current,backward);delete reversedStop.gapBefore;reversed.push(reversedStop);
   }
   // Keep the original row count; empty placeholders remain at the end so
   // they do not precede the first stop of the reversed direction.
@@ -128,6 +130,7 @@ function validateDirection(d,label){
   return {heading:ownString(d.heading,label+'起始方向',300),stops:d.stops.map((r,i)=>{
     if(!r||typeof r!=='object')throw Error(label+'第'+(i+1)+'站格式无效');
     const stop={station:ownString(r.station,'站点',300),road:ownString(r.road,'道路',300),movement:ownString(r.movement,'行驶描述')};
+    if(r.gapBefore===true)stop.gapBefore=true;
     if(r.via!==undefined){
       if(!Array.isArray(r.via)||r.via.length>=MAX_STEPS)throw Error(label+'第 '+(i+1)+' 站行驶步骤格式无效（最多 '+MAX_STEPS+' 步）');
       if(r.via.length)stop.via=r.via.map((v,j)=>{
@@ -176,13 +179,14 @@ function validateRoute(r,{draft=false}={}){
     if(text(p))out.period=p;
   }
   if(r.company!==undefined){const c=ownString(r.company,'公交公司',200);if(text(c))out.company=c}
+  if(r.sourceNote!==undefined){const s=ownString(r.sourceNote,'原始资料说明',5000);if(text(s))out.sourceNote=s}
   if(draft)return out;
   if(!text(out.id)||!text(out.number)||!text(out.start)||!text(out.end))throw Error('请填写线路编号、起始站和终点站');
   for(const key of ['outbound','inbound']){
     const d=out[key];d.stops=d.stops.filter(hasStopData);
     for(let i=0;i<d.stops.length;i++){
       const s=d.stops[i],label=(key==='outbound'?'去程':'回程')+'第 '+(i+1)+' 站';
-      if(!text(s.station)||!text(s.road))throw Error(label+'：请填写站名和最后一步的所在道路。行驶方式可暂时留空。');
+      if(!text(s.station))throw Error(label+'：请填写站名。所在道路与行驶方式可暂时留空。');
       if(s.via){
         // A totally empty additional step is a draft placeholder, not a road.
         s.via=s.via.filter(hasStepData);
@@ -204,7 +208,7 @@ function validateProject(p){
 function analyze(project){
   const byName=new Map(),edges=[],anchors=[],pending=[],relations=new Map();
   const addRoad=(name,label)=>{if(!byName.has(name))byName.set(name,{name,refs:new Set(),links:[]});byName.get(name).refs.add(label)};
-  const addAnchor=(name,axis,source)=>anchors.push({name,axis,source});
+  const addAnchor=(name,axis,source)=>{if(name)anchors.push({name,axis,source})};
   for(const r of project.routes){
     for(const key of ['outbound','inbound']){
       const d=r[key],label=(companyKey(r)?companyLabel(r)+' · ':'')+r.number+' · '+(key==='outbound'?'去程':'回程'),ss=d.stops;
@@ -223,7 +227,7 @@ function analyze(project){
           pending.push({label,station:station.station,description:steps.map(step=>[step.movement,step.road].filter(Boolean).join(' ')).join(' → '),reason:'首站没有上一站，所录行驶步骤待核对'});
           continue;
         }
-        let prev=i?road(ss[i-1]):'';
+        let prev=i&&!station.gapBefore?road(ss[i-1]):'';
         for(let j=0;j<steps.length;j++){
           const step=steps[j],curr=road(step),m=parseMovement(step.movement,prev,curr);
           const source=baseSource+(steps.length>1?' 第'+(j+1)+'步':'');

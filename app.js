@@ -59,7 +59,7 @@ function rowMarkup(r,key,i,length){
     '<label class="station-field"><span class="mobile-label">站点名称</span><input data-field="station" aria-label="'+prefix+' 站点名称" maxlength="300" placeholder="填写站点名称" value="'+esc(r.station)+'" autocomplete="off"></label>'+
     '<div class="steps-field">'+steps.map((step,j)=>stepMarkup(step,prefix,i,j,steps.length)).join('')+
     (i>0?'<button type="button" class="add-step" data-step-action="add" aria-label="'+prefix+' 添加行驶步骤" '+(steps.length>=C.MAX_STEPS?'disabled':'')+'>＋ 添加行驶步骤</button>':'')+
-    (i===0&&steps.length>1?'<p class="field-note">首站没有上一站，已录步骤保留供核对。</p>':'')+'</div>'+
+    (i===0&&steps.length>1?'<p class="field-note">首站没有上一站，已录步骤保留供核对。</p>':'')+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点。<button type="button" class="small secondary" data-action="resolve-gap">标记已补齐</button></p>':'')+'</div>'+
     '<div class="row-actions"><button class="icon-btn" data-action="up" title="上移" aria-label="'+prefix+' 上移" '+(i===0?'disabled':'')+'>↑</button>'+
     '<button class="icon-btn" data-action="down" title="下移" aria-label="'+prefix+' 下移" '+(i===length-1?'disabled':'')+'>↓</button>'+
     '<button class="icon-btn del-row" data-action="delete" title="删除" aria-label="'+prefix+' 删除">×</button></div></div>';
@@ -131,6 +131,7 @@ function renderForm(){
   const saved=activeRoute();
   $('form-title').textContent=saved?'编辑 '+saved.number+' 线路'+(draft.period?' · '+C.periodLabel(draft):''):draft.familyId?'新增 '+draft.number+' 线路时期':'新增公交线路';
   $('copy-version').hidden=!saved;
+  $('route-source-note').textContent=draft.sourceNote||'';$('route-source-note').hidden=!draft.sourceNote;
   $('period-label').value=draft.period||'';
   $('company').value=draft.company||'';
   $('company-options').innerHTML=C.groupCompanies(project.routes).filter(g=>g.key).map(g=>option(g.key,g.label)).join('');
@@ -229,6 +230,7 @@ function rowAction(key,i,action){
   const rs=draft[key].stops;
   if(i<0||i>=rs.length)return;
   if(action==='delete'){const r=rs[i];if(C.hasStopData(r)&&!confirm('删除这条站点记录？保存前不会改动已保存线路。'))return;rs.splice(i,1)}
+  else if(action==='resolve-gap'){if(!confirm('确认本站之前遗漏的站点已全部补齐？'))return;delete rs[i].gapBefore}
   else if(action==='up'&&i>0)[rs[i],rs[i-1]]=[rs[i-1],rs[i]];
   else if(action==='down'&&i<rs.length-1)[rs[i],rs[i+1]]=[rs[i+1],rs[i]];
   else return;
@@ -451,14 +453,14 @@ function overlaySvg(model,color,routeId){
   return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+labels.join('')+roadText)+'</div>';
 }
 function diagramRecordList(model,direction){
-  return '<ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong><button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road)+'</p>'+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
+  return '<ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong><button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road||'未填写')+'</p>'+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点，未连接。</p>':'')+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
 }
 function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound;
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · 去程 '+a.stations+' 站 / 回程 '+b.stations+' 站 · '+(a.stepCount+b.stepCount)+' 个行驶步骤'+(a.gaps+b.gaps?' · '+(a.gaps+b.gaps)+' 处断开':'');
   $('diagram-legend').innerHTML=diagramKey('去程（实线）','arrow',color)+diagramKey('回程（虚线）','dashed',color)+diagramKey('公交站点（去/回序号）','dot',color);
-  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。只有录入路径一致的共有路段重叠显示，其他路径分开绘制。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'');
-  if(!model.layers.length)diagramEmpty('去程、回程均暂无完整站点资料。请先填写站点名称与所在道路。');
+  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。只有录入路径一致的共有路段重叠显示，其他路径分开绘制。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'')+(a.incomplete+b.incomplete?' '+(a.incomplete+b.incomplete)+' 个站点尚缺道路或站名，已列于下方，不推测位置。':'');
+  if(!model.layers.length)diagramEmpty('暂无可绘制的道路资料。已录站名仍可在下方站点列表查看，并可报站。补录道路与行驶方式后将生成道路示意图。');
   else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft');
   $('diagram-details').hidden=!a.records.length&&!b.records.length;
   $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+[['去程',a],['回程',b]].map(([n,m])=>'<section class="overlay-detail"><h4>'+n+' · '+m.stations+' 站</h4>'+(m.records.length?diagramRecordList(m,n==='去程'?'outbound':'inbound'):'<p class="field-note">暂无完整站点</p>')+'</section>').join('');
@@ -624,10 +626,10 @@ function renderLineDiagram(){
   const key=$('diagram-direction').value,colors=sharedRouteColors(),color=colors.byId.get(r.id)||colors.draftColor;
   if(key==='both'){renderOverlay(r,color);return}
   const model=D.buildSingleRoute(r[key]);
-  $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · '+(key==='outbound'?'去程':'回程')+' · '+model.stations+' 个已填写站点 · '+model.stepCount+' 个行驶步骤'+(model.gaps?' · '+model.gaps+' 处断开':'')+(model.incomplete?' · '+model.incomplete+' 个未填完整的站点':'');
+  $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · '+(key==='outbound'?'去程':'回程')+' · '+model.stations+' 个已填写站点 · '+model.stepCount+' 个行驶步骤'+(model.gaps?' · '+model.gaps+' 处断开':'')+(model.incomplete?' · '+model.incomplete+' 个待补道路或站名的站点':'');
   $('diagram-legend').innerHTML=diagramKey((r.number||'当前线路')+' · 行驶方向','arrow',color)+diagramKey('公交站点','dot',color)+diagramKey('途中道路连接点','dot',color);
   $('diagram-note').textContent='不同站点自动错开；路名的细引线指向对应道路。图中起始方向为示意方向，距离不按比例。未明确的转向会断开显示，不推断实际路口；线段相交也不代表实际道路相交。';
-  if(!model.chunks.length)diagramEmpty('该方向暂无完整的站点资料。先填写站点名称与所在道路，再选择相邻站点间的行驶方式。');
+  if(!model.chunks.length)diagramEmpty('该方向暂无可绘制的道路资料。已录站名仍显示在下方，补录道路与行驶方式后可绘图。');
   else $('diagram-stage').innerHTML=model.chunks.map((c,i)=>lineChunkSvg(c,i,color,r.id||'draft')).join('');
   $('diagram-details').hidden=!model.records.length;
   $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+diagramRecordList(model,key);
@@ -639,11 +641,12 @@ function renderNetworkDiagram(rebuild=true){
     $('network-component').innerHTML=option('all','全网范围')+networkModel.components.map((c,i)=>option(String(i),'片段 '+(i+1)+' · '+c.stations.length+' 站 · '+c.routeIds.length+' 线')).join('');
   }
   const model=networkModel,colors=sharedRouteColors().byId;
-  $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'');
+  const unresolved=rs.reduce((n,r)=>n+['outbound','inbound'].reduce((a,k)=>a+r[k].stops.filter(s=>s.station.trim()&&!s.road.trim()).length,0),0);
+  $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
   $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。具有多个共同站点的线路统一布局，优先保持直行与转弯，尽量减少斜线和折返。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。路名的细引线指向对应道路。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
   $('diagram-details').hidden=true;
-  if(!model.components.length){diagramEmpty('尚无已保存的站点资料。保存线路后，全网线路示意图会自动生成；未保存的草稿可在单条线路图预览。');return}
+  if(!model.components.length){diagramEmpty('尚无可绘制的道路资料。已保存线路及站序仍保留；补录道路和行驶步骤后，全网示意图会自动生成。');return}
   const selected=$('network-component').value;
   $('diagram-stage').innerHTML=networkSvg(model.components.filter((c,i)=>selected==='all'||selected===String(i)),colors,model.routes);
 }

@@ -22,14 +22,14 @@ function buildRoute(direction){
   function breakPath(reason){chunk=null;prevRoad='';pending=reason;gaps++}
   let last=stops.length;while(last&&!C.hasStopData(stops[last-1]))last--;
   for(let i=0;i<last;i++){
-    const s=stops[i];
+    const s=stops[i],steps=C.stopSteps(s);
+    if(s.gapBefore)breakPath('原资料省略中途站点，以下片段未连接');
+    if(txt(s.station))records.push({index:i+1,station:txt(s.station),road:txt(s.road),steps:i===0?[]:steps.map(t=>({road:txt(t.road),movement:txt(t.movement)})),...(s.gapBefore?{gapBefore:true}:{})});
     if(!txt(s.station)||!txt(s.road)){
       if(C.hasStopData(s))incomplete++;
       if(chunk)breakPath('上一站资料不完整，以下片段未连接');
       continue;
     }
-    const steps=C.stopSteps(s);
-    records.push({index:i+1,station:txt(s.station),road:txt(s.road),steps:i===0?[]:steps.map(t=>({road:txt(t.road),movement:txt(t.movement)}))});
     if(!chunk){
       begin(txt(s.road),pending);pending='';station(s,i);continue;
     }

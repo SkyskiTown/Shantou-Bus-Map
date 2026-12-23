@@ -11,11 +11,12 @@ test('outbound and inbound preserve independent station lists and free text',()=
   const d=C.validateProject(JSON.parse(JSON.stringify(proj(r))));assert.deepEqual(d.routes[0],r);
   assert.equal(d.routes[0].outbound.stops.length,2);assert.equal(d.routes[0].inbound.stops.length,1);
 });
-test('validate required route fields and station road; omit wholly empty rows',()=>{
+test('validate required route fields and station name; permit missing road and omit wholly empty rows',()=>{
   assert.throws(()=>C.validateRoute(C.blankRoute()),/线路编号/);
   const r={...C.blankRoute(),id:'x',number:'2',start:'甲',end:'乙'};
   r.outbound.stops.push(stop('甲','甲路'));const saved=C.validateRoute(r);assert.equal(saved.outbound.stops.length,1);assert.equal(saved.inbound.stops.length,0);
-  r.inbound.stops[0].station='缺道路';assert.throws(()=>C.validateRoute(r),/回程第 1 站/);
+  r.inbound.stops[0].station='缺道路';assert.equal(C.validateRoute(r).inbound.stops[0].road,'');
+  r.inbound.stops[0]=stop('','甲路');assert.throws(()=>C.validateRoute(r),/回程第 1 站/);
 });
 test('recognize only unambiguous simple movements and absolute headings',()=>{
   assert.equal(C.parseHeading('由西向东'),1);assert.equal(C.parseHeading('东北'),null);
@@ -701,4 +702,21 @@ test('multi-route grid shares verified road approaches without merging different
   assertDistinctMarkers(overlay.layers.map(l=>l.chunk));
   const overlayEdges=D.networkCorridors(overlay.layers.map(l=>({...l,routeId:'a'})));
   assert.ok(overlayEdges.some(e=>e.road==='站东路'&&e.lanes.some(l=>l.directions.length===2)));
+});
+test('historical list can be stored with missing roads and explicit omissions, without guessing connections',()=>{
+  const D=require('../diagram.js');
+  const r=route('hist','52',{heading:'',stops:[stop('A','甲路'),stop('B',''),{...stop('C','乙路','直行'),gapBefore:true},stop('D','乙路','直行')]});
+  r.sourceNote='原文有省略';
+  const saved=C.validateProject(proj(r)).routes[0];
+  assert.equal(saved.sourceNote,r.sourceNote);
+  assert.equal(saved.outbound.stops[2].gapBefore,true);
+  const m=D.buildRoute(saved.outbound);
+  assert.equal(m.stations,4);
+  assert.equal(m.incomplete,1);
+  assert.equal(m.chunks.length,2);
+  assert.equal(m.chunks.flatMap(c=>c.segments).length,1);
+  assert.equal(C.analyze(proj(saved)).relations.length,0);
+  const reverse=C.reverseStopList(saved.outbound.stops).stops;
+  assert.equal(reverse[2].gapBefore,true);
+  assert.equal(reverse[1].gapBefore,undefined);
 });
