@@ -11355,7 +11355,13 @@
         {
           "station": "西堤",
           "road": "",
-          "movement": ""
+          "movement": "",
+          "via": [
+            {
+              "road": "海滨路",
+              "movement": "右转"
+            }
+          ]
         }
       ]
     },
