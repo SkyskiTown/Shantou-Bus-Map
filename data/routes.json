@@ -1073,23 +1073,23 @@
           },
           {
             "station": "东厦中学",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           },
           {
             "station": "金平区人民医院",
-            "road": "",
-            "movement": ""
+            "road": "东厦南路",
+            "movement": "直行"
           },
           {
             "station": "芙蓉园",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "右转"
           },
           {
             "station": "玫瑰园",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "长江路西",
@@ -1181,7 +1181,7 @@
           },
           {
             "station": "火车货站",
-            "road": "",
+            "road": "泰山北路",
             "movement": ""
           },
           {
@@ -1821,7 +1821,7 @@
           },
           {
             "station": "中电商城",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
@@ -1861,13 +1861,13 @@
           },
           {
             "station": "玫瑰园",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
             "station": "芙蓉园",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "金湖路中",
@@ -1901,13 +1901,13 @@
           },
           {
             "station": "陵海招待所",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "汕头一中",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "中心医院",
@@ -1936,7 +1936,7 @@
           },
           {
             "station": "总工会",
-            "road": "",
+            "road": "南海路",
             "movement": ""
           }
         ]
@@ -1946,7 +1946,7 @@
         "stops": [
           {
             "station": "总工会",
-            "road": "",
+            "road": "南海路",
             "movement": ""
           },
           {
@@ -1977,7 +1977,7 @@
           },
           {
             "station": "中电商城",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
@@ -2026,13 +2026,13 @@
           },
           {
             "station": "亚洲花园",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
             "station": "高新电脑中心",
-            "road": "",
-            "movement": ""
+            "road": "黄河路",
+            "movement": "直行"
           },
           {
             "station": "华山北路",
@@ -2081,13 +2081,13 @@
           },
           {
             "station": "陵海招待所",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "汕头一中",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "中心医院",
@@ -2577,7 +2577,7 @@
           },
           {
             "station": "总工会",
-            "road": "",
+            "road": "南海路",
             "movement": ""
           },
           {
@@ -3070,18 +3070,18 @@
           },
           {
             "station": "陵海招待所",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "汕头一中",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "春梅里",
             "road": "中山路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "花园里",
@@ -3202,13 +3202,13 @@
           },
           {
             "station": "玫瑰园",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
             "station": "芙蓉园",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "金湖路中",
@@ -3520,7 +3520,7 @@
           },
           {
             "station": "金平区人民医院",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           }
         ]
@@ -3553,7 +3553,7 @@
           },
           {
             "station": "总工会",
-            "road": "",
+            "road": "南海路",
             "movement": ""
           },
           {
@@ -4164,7 +4164,7 @@
           },
           {
             "station": "总工会",
-            "road": "",
+            "road": "南海路",
             "movement": ""
           }
         ]
@@ -4174,7 +4174,7 @@
         "stops": [
           {
             "station": "总工会",
-            "road": "",
+            "road": "南海路",
             "movement": ""
           },
           {
@@ -4299,18 +4299,18 @@
           },
           {
             "station": "陵海招待所",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "汕头一中",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "春梅里",
             "road": "中山路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "花园里",
@@ -4364,7 +4364,7 @@
           },
           {
             "station": "金凤坛",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
@@ -4678,18 +4678,18 @@
           },
           {
             "station": "陵海招待所",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "汕头一中",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "春梅里",
             "road": "中山路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "花园里",
@@ -4726,7 +4726,7 @@
         "stops": [
           {
             "station": "金凤坛",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
@@ -4939,7 +4939,7 @@
           },
           {
             "station": "黄河路西",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
@@ -4954,13 +4954,13 @@
           },
           {
             "station": "金平区人民医院",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           },
           {
             "station": "东厦中学",
-            "road": "",
-            "movement": ""
+            "road": "东厦南路",
+            "movement": "直行"
           },
           {
             "station": "汕大附属医院",
@@ -5014,7 +5014,7 @@
           },
           {
             "station": "南海横路",
-            "road": "",
+            "road": "南海横路",
             "movement": ""
           }
         ]
@@ -5024,17 +5024,17 @@
         "stops": [
           {
             "station": "南海横路",
-            "road": "",
+            "road": "南海横路",
             "movement": ""
           },
           {
             "station": "外马路西",
             "road": "外马路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "总工会",
-            "road": "",
+            "road": "南海路",
             "movement": ""
           },
           {
@@ -5069,12 +5069,12 @@
           },
           {
             "station": "万吉工业区",
-            "road": "",
+            "road": "海河路",
             "movement": ""
           },
           {
             "station": "水果市场",
-            "road": "",
+            "road": "泰山北路",
             "movement": ""
           },
           {
@@ -5119,13 +5119,13 @@
           },
           {
             "station": "夏桂埔",
-            "road": "",
+            "road": "嵩山北路",
             "movement": ""
           },
           {
             "station": "嵩山路中",
-            "road": "",
-            "movement": ""
+            "road": "嵩山北路",
+            "movement": "直行"
           },
           {
             "station": "陈厝合(嵩山路)",
@@ -5686,13 +5686,13 @@
           },
           {
             "station": "芙蓉园",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
             "station": "玫瑰园",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "长江路西",
@@ -5917,38 +5917,38 @@
         "stops": [
           {
             "station": "万吉工业区",
-            "road": "",
+            "road": "海河路",
             "movement": ""
           },
           {
             "station": "龟桥北路",
-            "road": "",
-            "movement": ""
+            "road": "兴安路",
+            "movement": "左转"
           },
           {
             "station": "超声集团",
-            "road": "",
-            "movement": ""
+            "road": "龙江路",
+            "movement": "左转"
           },
           {
             "station": "泰山路北",
-            "road": "",
-            "movement": ""
+            "road": "泰山北路",
+            "movement": "右转"
           },
           {
             "station": "火车货站",
-            "road": "",
-            "movement": ""
+            "road": "泰山北路",
+            "movement": "直行"
           },
           {
             "station": "水果市场",
-            "road": "",
-            "movement": ""
+            "road": "泰山北路",
+            "movement": "直行"
           },
           {
             "station": "洋滨",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "龙祥",
@@ -5997,13 +5997,13 @@
           },
           {
             "station": "高新电脑中心",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
             "station": "亚洲花园",
-            "road": "",
-            "movement": ""
+            "road": "黄河路",
+            "movement": "直行"
           },
           {
             "station": "裕美大厦",
@@ -6097,7 +6097,7 @@
           },
           {
             "station": "万吉工业区",
-            "road": "",
+            "road": "海河路",
             "movement": "",
             "gapBefore": true
           }
@@ -6177,13 +6177,13 @@
           },
           {
             "station": "汕头一中",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "陵海招待所",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "金新路口(中山东路)",
@@ -6382,13 +6382,13 @@
           },
           {
             "station": "东厦中学",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           },
           {
             "station": "金平区人民医院",
-            "road": "",
-            "movement": ""
+            "road": "东厦南路",
+            "movement": "直行"
           },
           {
             "station": "百花路口",
@@ -6475,18 +6475,18 @@
           },
           {
             "station": "万吉工业区",
-            "road": "",
+            "road": "海河路",
             "movement": ""
           },
           {
             "station": "水果市场",
-            "road": "",
+            "road": "泰山北路",
             "movement": ""
           },
           {
             "station": "火车货站",
-            "road": "",
-            "movement": ""
+            "road": "泰山北路",
+            "movement": "直行"
           },
           {
             "station": "农副产品批发市场",
@@ -6625,18 +6625,18 @@
           },
           {
             "station": "陵海招待所",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "汕头一中",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "春梅里",
             "road": "中山路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "花园里",
@@ -6813,7 +6813,7 @@
           },
           {
             "station": "东厦中学",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           },
           {
@@ -7194,7 +7194,7 @@
           },
           {
             "station": "东厦中学",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           },
           {
@@ -7530,7 +7530,7 @@
           },
           {
             "station": "东厦中学",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           },
           {
@@ -7939,13 +7939,13 @@
           },
           {
             "station": "芙蓉园",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
             "station": "玫瑰园",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "长江路西",
@@ -8088,13 +8088,13 @@
           },
           {
             "station": "中电商城",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
             "station": "亚洲花园",
-            "road": "",
-            "movement": ""
+            "road": "黄河路",
+            "movement": "直行"
           },
           {
             "station": "春源工业村",
@@ -8193,7 +8193,7 @@
           },
           {
             "station": "金凤坛",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           }
         ]
@@ -8221,7 +8221,7 @@
           },
           {
             "station": "东厦北路口",
-            "road": "",
+            "road": "嵩山北路",
             "movement": ""
           },
           {
@@ -8261,7 +8261,7 @@
           },
           {
             "station": "芙蓉园",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
@@ -8331,7 +8331,7 @@
           },
           {
             "station": "英华外语学校",
-            "road": "",
+            "road": "嵩山北路",
             "movement": ""
           },
           {
@@ -8364,7 +8364,7 @@
           },
           {
             "station": "东厦北路口",
-            "road": "",
+            "road": "嵩山北路",
             "movement": ""
           },
           {
@@ -8497,7 +8497,7 @@
           },
           {
             "station": "东厦北路口",
-            "road": "",
+            "road": "嵩山北路",
             "movement": ""
           },
           {
@@ -8607,7 +8607,7 @@
           },
           {
             "station": "英华外语学校",
-            "road": "",
+            "road": "嵩山北路",
             "movement": ""
           },
           {
@@ -8690,18 +8690,18 @@
           },
           {
             "station": "金平区人民医院",
-            "road": "",
+            "road": "东厦南路",
             "movement": ""
           },
           {
             "station": "东厦中学",
-            "road": "",
-            "movement": ""
+            "road": "东厦南路",
+            "movement": "直行"
           },
           {
             "station": "汕大附一医院",
-            "road": "",
-            "movement": ""
+            "road": "东厦南路",
+            "movement": "直行"
           },
           {
             "station": "飞厦西(东厦路)",
@@ -8715,18 +8715,18 @@
           },
           {
             "station": "陵海招待所",
-            "road": "",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "汕头一中",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "春梅里",
             "road": "中山路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "花园里",
@@ -8858,13 +8858,13 @@
           },
           {
             "station": "芙蓉园",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
             "station": "玫瑰园",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "长江路西",
@@ -9849,7 +9849,7 @@
           },
           {
             "station": "南海横路",
-            "road": "",
+            "road": "南海横路",
             "movement": ""
           },
           {
@@ -9899,7 +9899,7 @@
           },
           {
             "station": "南海横路",
-            "road": "",
+            "road": "南海横路",
             "movement": ""
           },
           {
@@ -11538,13 +11538,13 @@
           },
           {
             "station": "亚洲花园",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
             "station": "中电商城",
-            "road": "",
-            "movement": ""
+            "road": "黄河路",
+            "movement": "直行"
           },
           {
             "station": "陈厝合(黄河路)",
@@ -11713,13 +11713,13 @@
           },
           {
             "station": "中电商城",
-            "road": "",
+            "road": "黄河路",
             "movement": ""
           },
           {
             "station": "亚洲花园",
-            "road": "",
-            "movement": ""
+            "road": "黄河路",
+            "movement": "直行"
           },
           {
             "station": "练江路口",
