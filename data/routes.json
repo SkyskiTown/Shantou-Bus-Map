@@ -11273,13 +11273,13 @@
         },
         {
           "station": "东厦北路中",
-          "road": "",
+          "road": "东厦北路",
           "movement": "直行"
         },
         {
           "station": "桃园",
           "road": "",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "海棠园",
