@@ -489,7 +489,129 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "小公园",
+            "road": "国平路",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "右转"
+          },
+          {
+            "station": "国际大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金乐大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "君华大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金海湾大酒店",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "全球通大厦",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头电脑城(金砂东路)",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "明珠广场",
+            "road": "衡山路",
+            "movement": "左转"
+          },
+          {
+            "station": "珠池路西",
+            "road": "珠池路",
+            "movement": "右转"
+          },
+          {
+            "station": "广兴村北(珠池路)",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "珠池路中",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "黄山路中",
+            "road": "黄山路",
+            "movement": "左转"
+          },
+          {
+            "station": "经纬广场",
+            "road": "珠江路",
+            "movement": "右转"
+          },
+          {
+            "station": "客运中心",
+            "road": "珠江路",
+            "movement": "直行"
+          },
+          {
+            "station": "火车站",
+            "road": "火车站",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "右转"
+              }
+            ]
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
