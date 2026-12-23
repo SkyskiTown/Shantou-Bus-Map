@@ -1083,17 +1083,23 @@ test('route 3 terminal loop shares Minzu and continues through Wai Ma Road West 
     const changes=edges=>edges.slice(1).flatMap((e,i)=>e.road===edges[i].road?[]:[[edges[i].road,e.road,v(edges[i])[0]*v(e)[1]-v(edges[i])[1]*v(e)[0]]]);
     assert.deepEqual(changes(outEdges),[['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]],'preserve all outbound road changes');
     assert.deepEqual(changes(backEdges),[['外马路','升平路',-1],['升平路','民族路',1],['民族路','中山路',1]],'preserve all return road changes');
-    assert.ok(outEdges.every(e=>Math.abs(e.dx)<1e-6||Math.abs(e.dy)<1e-6),'outbound has no diagonal distortion');
+    assert.ok(outEdges.filter(e=>e.road!=='外马路').every(e=>Math.abs(e.dx)<1e-6||Math.abs(e.dy)<1e-6),'only Wai Ma Road is curved');
     const sameRoadBends=outEdges.slice(1).flatMap((e,i)=>e.road===outEdges[i].road&&String(v(e))!==String(v(outEdges[i]))?[e.road]:[]);
-    assert.deepEqual(sameRoadBends,[],'no extra bend on the outbound Nanhai/Shengping roads');
-    assert.deepEqual(v(outEdges.at(-1)),v(backEdges[0]),'terminal arrival and departure point the same way');
-    const wai=backEdges.filter(e=>e.road==='外马路'),curve=wai.filter(e=>Math.abs(e.dx)>1e-6&&Math.abs(e.dy)>1e-6);
-    assert.ok(back.verifiedWestCurve&&curve.length>=12,'the verified smooth curve has many short centerline edges, all on Wai Ma');
-    assert.ok(Math.hypot(wai[0].dx,wai[0].dy)>=12,'continue straight past the terminal before the curve');
+    assert.ok(sameRoadBends.length&&sameRoadBends.every(road=>road==='外马路'),'curve starts on Wai Ma before the terminal');
+    const enter=outEdges.filter(e=>e.road==='外马路'),exit=backEdges.filter(e=>e.road==='外马路'),wai=enter.concat(exit),curve=wai.filter(e=>Math.abs(e.dx)>1e-6&&Math.abs(e.dy)>1e-6);
+    assert.ok(back.verifiedWestCurve&&curve.length>=20,'both directions use the one smooth curve');
+    const isDiagonal=e=>Math.abs(e.dx)>1e-6&&Math.abs(e.dy)>1e-6;
+    assert.ok(isDiagonal(enter.at(-1))&&isDiagonal(exit[0]),'terminal is inside the arc, not on a straight extension');
     const angle=e=>Math.atan2(e.dy,e.dx);
     const quarter=wai.slice(1).map((e,i)=>Math.atan2(Math.sin(angle(e)-angle(wai[i])),Math.cos(angle(e)-angle(wai[i]))));
-    assert.ok(quarter.every(a=>a>=-1e-6&&a<Math.PI/6),'Wai Ma bends progressively, never a sharp corner or reversal');
+    assert.ok(quarter.every(a=>a>=-1e-6&&a<Math.PI/6),'including across the terminal, the curve bends progressively and never reverses');
     assert.ok(Math.abs(quarter.reduce((a,b)=>a+b,0)-Math.PI/2)<1e-6,'Wai Ma curves through exactly 90 degrees');
+    assert.ok(Math.abs(quarter[enter.length-1])<Math.PI/12,'station has matching arrival/departure tangents');
+    assert.ok(Math.abs(wai[0].dx)<1e-6||Math.abs(wai[0].dy)<1e-6,'short straight approach starts at the right-angle crossroad');
+    const length=edges=>edges.reduce((sum,e)=>sum+Math.hypot(e.dx,e.dy),0);
+    assert.ok(length([wai[0]])<.18*length(wai),'start straight is short');
+    const ratio=length(enter)/length(wai);
+    assert.ok(ratio>.30&&ratio<.5,'station just before the middle of the complete road');
     const boundary=outEdges.find(e=>e.road==='南海路').a;
     assert.ok(same(wai.at(-1).b,boundary),'the curved Wai Ma exit joins precisely at the Shengping/Nanhai road-name boundary');
     assert.ok(same(outEdges.at(-1).b,backEdges[0].a),'one terminal station on the same physical road');
@@ -1102,7 +1108,6 @@ test('route 3 terminal loop shares Minzu and continues through Wai Ma Road West 
       assert.ok(edgeList.some(e=>e.road===st.road&&[e.a,e.b].some(p=>same(p,st.point))),'station must be on its recorded road');
     }
     if(model===overlay){
-      assert.ok(Math.hypot(outEdges.at(-1).dx,outEdges.at(-1).dy)<Math.hypot(outEdges.at(-1).b.x-boundary.x,outEdges.at(-1).b.y-boundary.y),'station closer to Nanhai Cross turn than to the Shengping junction');
       for(const key of ['outbound','inbound']){
         assert.deepEqual(D.buildSingleRoute(r[key],r,key).chunks,overlay.layers.filter(l=>l.direction===key).map(l=>l.chunk),'single-direction view uses the same layout');
       }

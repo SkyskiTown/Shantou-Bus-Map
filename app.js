@@ -433,7 +433,8 @@ function displayRoads(layers,stations){
     const curved=exitEdges.filter(e=>Math.abs(e.a.x-e.b.x)>1e-6&&Math.abs(e.a.y-e.b.y)>1e-6);
     const straight=exitEdges.filter(e=>!curved.includes(e)).sort((a,b)=>Math.hypot(b.b.x-b.a.x,b.b.y-b.a.y)-Math.hypot(a.b.x-a.a.x,a.b.y-a.a.y));
     const before=layers.find(l=>l.chunk.continuousWestLoop)?.chunk.segments.at(-1);
-    const platform=before&&edges.find(e=>e.road==='外马路'&&((same(e.a,before.points.at(-2))&&same(e.b,before.points.at(-1)))||(same(e.b,before.points.at(-2))&&same(e.a,before.points.at(-1)))));
+    const firstWai=before?.edgeRoads.findIndex(r=>r==='外马路')??-1;
+    const platform=firstWai>=0&&edges.find(e=>e.road==='外马路'&&((same(e.a,before.points[firstWai])&&same(e.b,before.points[firstWai+1]))||(same(e.b,before.points[firstWai])&&same(e.a,before.points[firstWai+1]))));
     const approach=platform||straight[0];
     const arm=curved[Math.floor(curved.length/2)];
     const match=(q,e)=>q.a&&((same(q.a,e.a)&&same(q.b,e.b))||(same(q.a,e.b)&&same(q.b,e.a)));
@@ -563,11 +564,11 @@ function overlaySvg(model,color,routeId,services,virtuals=[]){
       // the colored dashed return lane rather than falling into a dash gap.
       let patch=returning?'<line x1="'+(cx-ux*9)+'" y1="'+(cy-uy*9)+'" x2="'+(cx+ux*9)+'" y2="'+(cy+uy*9)+'" stroke="'+color+'" stroke-width="8"/>':'';
       arrows.push(inlineArrow(a,b,t,1,13,6,routeId));
-      if(returning&&l.chunk.verifiedWestCurve&&s.from==='外马路'&&s.road==='升平路'){
+      if((returning&&l.chunk.verifiedWestCurve&&s.from==='外马路'&&s.road==='升平路')||(!returning&&l.chunk.continuousWestLoop&&s.from==='南海横路'&&s.road==='外马路')){
         const ids=points.slice(1).flatMap((p,i)=>s.edgeRoads[i]==='外马路'&&Math.abs(p.x-points[i].x)>1e-6&&Math.abs(p.y-points[i].y)>1e-6?[i]:[]);
         if(ids.length){
           const i=ids[Math.floor(ids.length/2)],p=points[i],q=points[i+1];
-          patch+='<polyline points="'+pointString(points.slice(Math.max(ids[0],i-1),Math.min(ids.at(-1)+2,i+3)))+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linejoin="round"/>';
+          if(returning)patch+='<polyline points="'+pointString(points.slice(Math.max(ids[0],i-1),Math.min(ids.at(-1)+2,i+3)))+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linejoin="round"/>';
           arrows.push(inlineArrow(p,q,.5,1,Math.min(10,Math.hypot(q.x-p.x,q.y-p.y)+2),6,routeId));
         }
       }
