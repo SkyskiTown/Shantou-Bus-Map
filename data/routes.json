@@ -11298,13 +11298,13 @@
         },
         {
           "station": "菊园",
-          "road": "",
+          "road": "长平路",
           "movement": "右转"
         },
         {
           "station": "梅园",
           "road": "",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "东厦南路口(长平路)",
