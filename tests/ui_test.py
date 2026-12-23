@@ -1393,5 +1393,41 @@ with sync_playwright() as p:
     restored.click("#repo-sync-open")
     assert restored.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     restored.screenshot(path="/tmp/shantou-route-github-sync-test.png",full_page=True)
+
+    # A formal terminus may follow an optional, unlocated stop. Marking it
+    # preserves station order and steps, survives reload, and starts announcements there.
+    flexible=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    flex_route={"id":"flex-start","number":"3","start":"万吉工业区","end":"龟桥北路",
+      "outbound":{"heading":"","stops":[{"station":"矢崎(班次进入)","road":"","movement":""},{"station":"万吉工业区","road":"工业路","movement":""},{"station":"龟桥北路","road":"龟桥北路","movement":"右转"}]},
+      "inbound":{"heading":"","stops":[]}}
+    flex_data={"format":"shantou-bus-route-records","version":1,"routes":[flex_route],"draft":flex_route,"draftRevision":2}
+    flexible.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(flex_data,ensure_ascii=False))+")")
+    flexible.goto("http://127.0.0.1:8765/")
+    flex_rows=flexible.locator("#outbound-rows .station-row")
+    assert flex_rows.nth(0).locator("[data-official-start=true]").count()==1
+    flex_rows.nth(1).locator("[data-action=set-start]").click()
+    assert flex_rows.nth(1).locator("[data-official-start=true]").count()==1
+    assert flex_rows.nth(0).locator("[data-action=set-start]").count()==1
+    assert flex_rows.nth(1).locator("[data-field=movement] option").first.inner_text()=="首站（无需选择）"
+    assert flex_rows.nth(0).locator("[data-field=station]").input_value()=="矢崎(班次进入)"
+    flex_rows.nth(1).locator("[data-field=road]").fill("工业北路")
+    flexible.click("#save-route")
+    flexible.reload()
+    assert flex_rows.nth(1).locator("[data-official-start=true]").count()==1
+    assert flexible.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0].outbound.stops[1].isStart")
+    flexible.click("#tab-diagram")
+    flexible.select_option("#diagram-direction","outbound")
+    assert flexible.locator('.diagram-station[data-official-start=true][data-station-name="万吉工业区"]').count()==1
+    assert flexible.locator('.diagram-station[data-station-name="矢崎(班次进入)"]').count()==0
+    assert flexible.locator("#diagram-details").get_by_text("矢崎(班次进入)",exact=False).count()==1
+    flexible.click("#tab-announcement")
+    assert flexible.locator("#announce-station-name").inner_text()=="万吉工业区"
+    flexible.click("#announce-prev")
+    assert flexible.locator("#announce-station-name").inner_text()=="矢崎(班次进入)"
+    flexible.click("#tab-entry")
+    flex_rows.nth(0).locator("[data-action=set-start]").click()
+    assert flex_rows.nth(0).locator("[data-official-start=true]").count()==1
+    assert flexible.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    flexible.close()
     browser.close()
 print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, atomic mocked GitHub save and recovery, mobile layout")

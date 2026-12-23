@@ -7,7 +7,17 @@ const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500,DEFAULT_STOPS=2
 const text=v=>typeof v==='string'?v.trim():'';
 const emptyRow=()=>({station:'',road:'',movement:''});
 const hasStepData=s=>!!(text(s.road)||text(s.movement));
-const hasStopData=r=>!!(text(r.station)||hasStepData(r)||(r.via||[]).some(hasStepData));
+const hasStopData=r=>!!(text(r.station)||hasStepData(r)||(r.via||[]).some(hasStepData)||r.isStart===true);
+const hasIncomingSteps=r=>!!(text(r.movement)||(r.via||[]).some(hasStepData));
+// Explicit start follows the station record when rows move; older data defaults to the first row.
+function startStopIndex(stops){
+  const i=stops.findIndex(s=>s.isStart===true);
+  return i>=0?i:stops.length?0:-1;
+}
+function setStartStop(stops,index){
+  if(!Number.isInteger(index)||index<0||index>=stops.length)throw Error('首站位置无效');
+  return stops.map((s,i)=>{const next={...s};delete next.isStart;if(i===index)next.isStart=true;return next});
+}
 // Intermediate steps keep their order. The last step always enters the actual
 // station road, which keeps older single-step records and JSON backups readable.
 const stopSteps=r=>[...(r.via||[]),{road:r.road,movement:r.movement}];
@@ -16,6 +26,7 @@ function withStopSteps(stop,steps){
   if(!Array.isArray(steps)||!steps.length||steps.length>MAX_STEPS)throw Error('每站须有 1 至 '+MAX_STEPS+' 条行驶步骤');
   const last=steps[steps.length-1],r={station:stop.station,road:last.road,movement:last.movement};
   if(stop.gapBefore===true)r.gapBefore=true;
+  if(stop.isStart===true)r.isStart=true;
   if(steps.length>1)r.via=steps.slice(0,-1).map(x=>({road:x.road,movement:x.movement}));
   return r;
 }
@@ -114,7 +125,7 @@ function reverseStopList(stops){
       else pending++;
       backward.push({road:from,movement});
     }
-    const reversedStop=withStopSteps(current,backward);delete reversedStop.gapBefore;reversed.push(reversedStop);
+    const reversedStop=withStopSteps(current,backward);delete reversedStop.gapBefore;delete reversedStop.isStart;reversed.push(reversedStop);
   }
   // Keep the original row count; empty placeholders remain at the end so
   // they do not precede the first stop of the reversed direction.
@@ -127,10 +138,13 @@ function ownString(v,label,max=2000){
 }
 function validateDirection(d,label){
   if(!d||typeof d!=='object'||!Array.isArray(d.stops)||d.stops.length>MAX_STOPS)throw Error(label+'格式无效（每方向最多500站）');
+  if(d.stops.filter(r=>r?.isStart===true).length>1)throw Error(label+'只能设置一个正式首站');
   return {heading:ownString(d.heading,label+'起始方向',300),stops:d.stops.map((r,i)=>{
     if(!r||typeof r!=='object')throw Error(label+'第'+(i+1)+'站格式无效');
     const stop={station:ownString(r.station,'站点',300),road:ownString(r.road,'道路',300),movement:ownString(r.movement,'行驶描述')};
     if(r.gapBefore===true)stop.gapBefore=true;
+    if(r.isStart!==undefined&&typeof r.isStart!=='boolean')throw Error(label+'第 '+(i+1)+' 站首站标记格式无效');
+    if(r.isStart===true)stop.isStart=true;
     if(r.via!==undefined){
       if(!Array.isArray(r.via)||r.via.length>=MAX_STEPS)throw Error(label+'第 '+(i+1)+' 站行驶步骤格式无效（最多 '+MAX_STEPS+' 步）');
       if(r.via.length)stop.via=r.via.map((v,j)=>{
@@ -220,6 +234,7 @@ function analyze(project){
       else if(text(d.heading))pending.push({label,station:ss[0].station,description:d.heading,reason:'起始方向未明确为东、西、南或北'});
       for(let i=0;i<ss.length;i++){
         const station=ss[i],steps=stopSteps(station);
+        if(i>0&&station.isStart===true&&!hasIncomingSteps(station))continue;
         const baseSource=label+' 第'+(i+1)+'站 '+station.station;
         if(i===0&&steps.length>1){
           // A reordered first station has no preceding station. Preserve entered
@@ -277,5 +292,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,setStartStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

@@ -40,33 +40,34 @@ function renderList(){
   $('route-list').innerHTML=rs.length?C.groupCompanies(rs).map(g=>'<section class="company-group"><h3 class="company-heading">'+esc(g.label)+'</h3><div class="company-routes">'+g.routes.map(r=>'<button class="route-item'+(r.id===draft.id?' selected':'')+'" data-id="'+esc(r.id)+'"><span class="route-number">'+esc(r.number)+'</span><span class="route-text"><span class="route-title">'+esc(r.start)+' → '+esc(r.end)+'</span><span class="route-period">'+esc(C.periodLabel(r))+'</span><span class="route-sub">去程 '+r.outbound.stops.length+' 站 · 回程 '+r.inbound.stops.length+' 站</span></span></button>').join('')+'</div></section>').join(''):'<div class="list-empty">'+(project.routes.length?'没有符合搜索条件或公司的线路。':'暂无线路，点击「新增线路」开始。')+'</div>';
   $('direction-badge').textContent=new Set(project.routes.map(C.versionGroup)).size;
 }
-function stepMarkup(step,prefix,stationIndex,j,length){
+function stepMarkup(step,prefix,stationIndex,j,length,officialStart){
   const multi=length>1,first=stationIndex===0,last=j===length-1;
   const stepPrefix=prefix+(multi?' 第 '+(j+1)+' 步':'');
   const legacy=!!step.movement&&!C.MOVEMENTS.includes(step.movement);
-  const opts='<option value="">'+(first&&!multi?'首站（无需选择）':'未选择')+'</option>'+
+  const opts='<option value="">'+(!multi&&(first||officialStart)?(officialStart?'首站（无需选择）':'无上一站（无需选择）'):'未选择')+'</option>'+
     C.MOVEMENTS.map(m=>'<option value="'+esc(m)+'"'+(step.movement===m?' selected':'')+'>'+esc(m)+'</option>').join('')+
     (legacy?'<option value="'+esc(step.movement)+'" selected>旧记录（保留）</option>':'');
   const original=legacy?'<details class="legacy-movement"><summary>查看原行驶描述</summary><p>'+esc(step.movement)+'</p></details>':'';
   return '<div class="travel-step'+(multi?' multi-step':'')+'" data-step="'+j+'">'+
     (multi?'<div class="step-head"><span>第 '+(j+1)+' 步 · '+(last?'到站道路':'途中道路')+'</span><button type="button" class="step-delete" data-step-action="delete" aria-label="'+stepPrefix+' 删除行驶步骤">删除步骤</button></div>':'')+
     '<div class="movement-field"><label><span class="mobile-label">行驶方式（从上一处）</span><select data-field="movement" aria-label="'+stepPrefix+' 行驶方式">'+opts+'</select></label>'+original+'</div>'+
-    '<label class="road-field"><span class="mobile-label">'+(last?'进入道路 / 所在道路':'进入的途中道路')+'</span><input data-field="road" aria-label="'+stepPrefix+' '+(last?'进入道路 / 所在道路':'进入的途中道路')+'" maxlength="300" placeholder="'+(first&&!multi?'填写首站所在道路':last?'手动填写道路名称':'填写进入的途中道路')+'" value="'+esc(step.road)+'" autocomplete="off"></label></div>';
+    '<label class="road-field"><span class="mobile-label">'+(last?'进入道路 / 所在道路':'进入的途中道路')+'</span><input data-field="road" aria-label="'+stepPrefix+' '+(last?'进入道路 / 所在道路':'进入的途中道路')+'" maxlength="300" placeholder="'+(!multi&&(first||officialStart)?'填写本站所在道路':last?'手动填写道路名称':'填写进入的途中道路')+'" value="'+esc(step.road)+'" autocomplete="off"></label></div>';
 }
-function rowMarkup(r,key,i,length){
-  const label=key==='outbound'?'去程':'回程',prefix=label+' 第 '+(i+1)+' 站',steps=C.stopSteps(r);
+function rowMarkup(r,key,i,length,startIndex){
+  const label=key==='outbound'?'去程':'回程',prefix=label+' 第 '+(i+1)+' 站',steps=C.stopSteps(r),officialStart=i===startIndex;
   return '<div class="station-row" data-index="'+i+'"><span class="row-num">'+(i+1)+'</span>'+
-    '<label class="station-field"><span class="mobile-label">站点名称</span><input data-field="station" aria-label="'+prefix+' 站点名称" maxlength="300" placeholder="填写站点名称" value="'+esc(r.station)+'" autocomplete="off"></label>'+
-    '<div class="steps-field">'+steps.map((step,j)=>stepMarkup(step,prefix,i,j,steps.length)).join('')+
+    '<div class="station-field"><label><span class="mobile-label">站点名称</span><input data-field="station" aria-label="'+prefix+' 站点名称" maxlength="300" placeholder="填写站点名称" value="'+esc(r.station)+'" autocomplete="off"></label><div class="station-start-control">'+
+    (officialStart?'<span class="official-start-tag" data-official-start="true">首站</span>':'<button type="button" class="set-start-btn" data-action="set-start" aria-label="'+prefix+' 设为首站">设为首站</button>')+'</div></div>'+
+    '<div class="steps-field">'+steps.map((step,j)=>stepMarkup(step,prefix,i,j,steps.length,officialStart)).join('')+
     (i>0?'<button type="button" class="add-step" data-step-action="add" aria-label="'+prefix+' 添加行驶步骤" '+(steps.length>=C.MAX_STEPS?'disabled':'')+'>＋ 添加行驶步骤</button>':'')+
-    (i===0&&steps.length>1?'<p class="field-note">首站没有上一站，已录步骤保留供核对。</p>':'')+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点。<button type="button" class="small secondary" data-action="resolve-gap">标记已补齐</button></p>':'')+'</div>'+
+    (i===0&&steps.length>1?'<p class="field-note">列表第一行没有上一站，已录步骤保留供核对。</p>':'')+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点。<button type="button" class="small secondary" data-action="resolve-gap">标记已补齐</button></p>':'')+'</div>'+
     '<div class="row-actions"><button class="icon-btn" data-action="up" title="上移" aria-label="'+prefix+' 上移" '+(i===0?'disabled':'')+'>↑</button>'+
     '<button class="icon-btn" data-action="down" title="下移" aria-label="'+prefix+' 下移" '+(i===length-1?'disabled':'')+'>↓</button>'+
     '<button class="icon-btn del-row" data-action="delete" title="删除" aria-label="'+prefix+' 删除">×</button></div></div>';
 }
 function insertGapMarkup(key,index,length){
-  const label=key==='outbound'?'去程':'回程',position=index===0?'在首站前插入站点':'在第 '+index+' 站与第 '+(index+1)+' 站之间插入站点';
-  return '<div class="insert-gap"><button type="button" class="insert-stop" data-insert-before="'+index+'" aria-label="'+label+' '+position+'" title="'+position+'" '+(length>=C.MAX_STOPS?'disabled':'')+'><span aria-hidden="true">＋</span> '+(index===0?'在首站前插入':'在此插入站点')+'</button></div>';
+  const label=key==='outbound'?'去程':'回程',position=index===0?'在列表第一站前插入站点':'在第 '+index+' 站与第 '+(index+1)+' 站之间插入站点';
+  return '<div class="insert-gap"><button type="button" class="insert-stop" data-insert-before="'+index+'" aria-label="'+label+' '+position+'" title="'+position+'" '+(length>=C.MAX_STOPS?'disabled':'')+'><span aria-hidden="true">＋</span> '+(index===0?'在列表第一站前插入':'在此插入站点')+'</button></div>';
 }
 function countFeedback(key,message='',invalid=false){
   const el=$(key+'-count-feedback'),input=$(key+'-stop-count');
@@ -93,7 +94,7 @@ function restoreDirectionFolds(){
 }
 function renderRows(key,{syncCount=true}={}){
   const rs=draft[key].stops;
-  $(key+'-rows').innerHTML=rs.map((r,i)=>insertGapMarkup(key,i,rs.length)+rowMarkup(r,key,i,rs.length)).join('');
+  $(key+'-rows').innerHTML=rs.map((r,i)=>insertGapMarkup(key,i,rs.length)+rowMarkup(r,key,i,rs.length,C.startStopIndex(rs))).join('');
   if(syncCount)$(key+'-stop-count').value=rs.length;
   countFeedback(key);
   document.querySelectorAll('.add-row[data-direction="'+key+'"]').forEach(btn=>btn.disabled=rs.length>=C.MAX_STOPS);
@@ -213,7 +214,7 @@ function copyDirection(source){
   draft[target]={heading:'',stops:result.stops};
   renderRows(target);message('');persist();
   const notice='已将'+from+'反向复制到'+to+'，共 '+result.stops.length+' 行（'+result.filled+' 行有资料）。';
-  const warning=(result.pending?' '+result.pending+' 个未填写或无法可靠反转的行驶方式已留空，请核对。':'')+(result.skippedOriginSteps?' 原首站的额外行驶记录未复制为反向转向，原方向资料保留。':'');
+  const warning=(result.pending?' '+result.pending+' 个未填写或无法可靠反转的行驶方式已留空，请核对。':'')+(result.skippedOriginSteps?' 原首站的额外行驶记录未复制为反向转向，原方向资料保留。':'')+(draft[source].stops.some(s=>s.isStart===true)?' 反向列表首站默认第一行，可独立设置。':'');
   message(notice+warning,warning?'error':'success');
   showToast(notice+warning);
 }
@@ -250,6 +251,7 @@ function stepAction(key,i,action,j){
 function rowAction(key,i,action){
   const rs=draft[key].stops;
   if(i<0||i>=rs.length)return;
+  if(action==='set-start'){draft[key].stops=C.setStartStop(rs,i);renderRows(key);message('');persist();showToast('已将第 '+(i+1)+' 站设为正式首站，前置站及行驶步骤保留。');return}
   if(action==='delete'){const r=rs[i];if(C.hasStopData(r)&&!confirm('删除这条站点记录？保存前不会改动已保存线路。'))return;rs.splice(i,1)}
   else if(action==='resolve-gap'){if(!confirm('确认本站之前遗漏的站点已全部补齐？'))return;delete rs[i].gapBefore}
   else if(action==='up'&&i>0)[rs[i],rs[i-1]]=[rs[i-1],rs[i]];
@@ -419,14 +421,15 @@ function lineChunkSvg(chunk,i,color,routeId,services){
     const key=JSON.stringify([s.name,s.road,s.point.x,s.point.y]);
     if(!stationGroups.has(key))stationGroups.set(key,{...s,indexes:[]});
     stationGroups.get(key).indexes.push(s.index);
+    if(s.isStart)stationGroups.get(key).isStart=true;
   }
   const stations=[...stationGroups.values()];
   const points=stations.map(s=>{
     const status=services[s.index]||'unknown',single=singleStop(status);
-    return '<g class="diagram-station" data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+' · '+s.road+' · '+serviceLabel(status))+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/>'+(single?serviceRing(s.point.x,s.point.y,12):'')+'<text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>';
+    return '<g class="diagram-station"'+(s.isStart?' data-official-start="true"':'')+' data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+' · '+s.road+' · '+serviceLabel(status))+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/>'+(single?serviceRing(s.point.x,s.point.y,12):'')+'<text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>';
   }).join('');
   for(const s of stations){const r=singleStop(services[s.index])?19:15;occupied.push({x:s.point.x-r,y:s.point.y-r,w:2*r,h:2*r})}
-  for(const s of stations){const status=services[s.index],single=singleStop(status);place(s.point,(single?serviceShort(status)+' · ':'')+s.name,14,[[0,-30],[0,30],[0,-49],[0,49]],'#20363c')}
+  for(const s of stations){const status=services[s.index],single=singleStop(status);place(s.point,(s.isStart?'首站 · ':'')+(single?serviceShort(status)+' · ':'')+s.name,14,[[0,-30],[0,30],[0,-49],[0,49]],'#20363c')}
   const roads=displayRoads([{chunk,direction:'outbound'}],stations);
   const roadText=roadLabelSvg(roads.labels,roads.edges,occupied,{x:minX,y:minY,w,h},'line-road-label');
   const origin=chunk.stations.some(s=>s.point.x===0&&s.point.y===0)?'':'<circle cx="0" cy="0" r="5" fill="white" stroke="#829b9e" stroke-width="2"/>';
@@ -453,14 +456,15 @@ function overlaySvg(model,color,routeId,services){
   for(const l of layers)for(const st of l.chunk.stations){
     const key=JSON.stringify([st.name,st.road,st.point.x,st.point.y]);
     if(!groups.has(key))groups.set(key,{...st,refs:[]});
-    groups.get(key).refs.push({direction:l.direction,index:st.index});
+    groups.get(key).refs.push({direction:l.direction,index:st.index,isStart:st.isStart===true});
   }
   for(const st of groups.values()){const single=st.refs.some(r=>singleStop(services[r.direction][r.index])),r=single?21:16;occupied.push({x:st.point.x-r,y:st.point.y-r,w:2*r,h:2*r})}
   const stations=[...groups.values()].map(st=>{
     const {x,y}=st.point,shared=new Set(st.refs.map(r=>r.direction)).size>1,status=shared?'both':services[st.refs[0].direction][st.refs[0].index]||'unknown',single=singleStop(status);
     const indexes=st.refs.map(r=>(r.direction==='outbound'?'去':'回')+r.index).join(' / ');
-    place(st.point,indexes+' '+(single?serviceShort(status)+' · ':'')+st.name,14,[[0,-34],[0,34],[0,-58],[0,58],[92,0],[-92,0]],'#20363c');
-    return '<g class="overlay-station diagram-station" data-stop-service="'+status+'" data-shared="'+shared+'" data-station-name="'+esc(st.name)+'" data-station-road="'+esc(st.road)+'"><title>'+esc(indexes+' · '+st.name+' · '+st.road+' · '+serviceLabel(status))+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(single?serviceRing(x,y,14):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+(st.refs[0].direction==='outbound'?'去':'回')+'</text>')+'</g>';
+    const starts=st.refs.filter(r=>r.isStart).map(r=>r.direction==='outbound'?'去程首站':'回程首站');
+    place(st.point,indexes+' '+(starts.length?starts.join(' / ')+' · ':'')+(single?serviceShort(status)+' · ':'')+st.name,14,[[0,-34],[0,34],[0,-58],[0,58],[92,0],[-92,0]],'#20363c');
+    return '<g class="overlay-station diagram-station"'+(starts.length?' data-official-start="true"':'')+' data-stop-service="'+status+'" data-shared="'+shared+'" data-station-name="'+esc(st.name)+'" data-station-road="'+esc(st.road)+'"><title>'+esc(indexes+' · '+st.name+' · '+st.road+' · '+serviceLabel(status))+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(single?serviceRing(x,y,14):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+(st.refs[0].direction==='outbound'?'去':'回')+'</text>')+'</g>';
   }).join('');
   const arrowLayers=[];
   const paths=layers.map(l=>{
@@ -484,7 +488,7 @@ function overlaySvg(model,color,routeId,services){
   return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+labels.join('')+roadText)+'</div>';
 }
 function diagramRecordList(model,direction,services){
-  return '<ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong>'+(singleStop(services[r.index])?'<span class="single-stop-tag" data-stop-service="'+services[r.index]+'">'+esc(serviceLabel(services[r.index]))+'</span>':'')+'<button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road||'未填写')+'</p>'+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点，未连接。</p>':'')+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
+  return '<ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong>'+(r.isStart?'<span class="official-start-tag" data-official-start="true">首站</span>':'')+(singleStop(services[r.index])?'<span class="single-stop-tag" data-stop-service="'+services[r.index]+'">'+esc(serviceLabel(services[r.index]))+'</span>':'')+'<button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road||'未填写')+'</p>'+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点，未连接。</p>':'')+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
 }
 function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound,services=D.stopServices(r);
@@ -546,7 +550,7 @@ function networkSvg(components,colors,routeList,serviceByRoute){
       const {x,y}=s.point,ids=[...new Set(s.refs.map(r=>r.routeId))],shared=ids.length>1,r=radius(s),single=oneWayRefs(s),status=single.length===0?'none':ids.length===1?single[0].status:'route-specific';
       const prefix=single.length?(ids.length===1?serviceShort(status):'线路单向')+' · ':'';
       place(s.point,prefix+s.name,13,[[0,-24],[0,24],[0,-42],[0,42],[83,0],[-83,0],[83,-25],[-83,25]],'#20363c',true,'network-station-label');
-      const refs=s.refs.map(ref=>routeName(ref.routeId)+' '+(ref.direction==='outbound'?'去':'回')+ref.index).join('；');
+      const refs=s.refs.map(ref=>routeName(ref.routeId)+' '+(ref.direction==='outbound'?'去':'回')+ref.index+(ref.isStart?'（首站）':'')).join('；');
       return '<g class="network-station diagram-station" data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+' · '+s.road+' · '+refs+(single.length?'；单向停靠：'+single.map(v=>routeName(v.routeId)+' '+serviceLabel(v.status)).join('；'):''))+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(single.length?serviceRing(x,y,r):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
     }).join('');
     const roadText=roadLabelSvg(c.labels,c.edges,occupied,{x:c.bounds.x,y:c.bounds.y,w:c.bounds.width,h:c.bounds.height},'network-road-label');

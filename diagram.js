@@ -41,19 +41,20 @@ function buildRoute(direction){
     pos={x:0,y:0};heading=0;chunk={originRoad:road,note,segments:[],stations:[],used:new Set([pointKey(pos)])};chunks.push(chunk);prevRoad=road;
   }
   function station(s,i){
-    chunk.stations.push({point:{...pos},name:txt(s.station),road:txt(s.road),index:i+1});
+    chunk.stations.push({point:{...pos},name:txt(s.station),road:txt(s.road),index:i+1,...(s.isStart===true?{isStart:true}:{})});
   }
   function breakPath(reason){chunk=null;prevRoad='';pending=reason;gaps++}
   let last=stops.length;while(last&&!C.hasStopData(stops[last-1]))last--;
   for(let i=0;i<last;i++){
     const s=stops[i],steps=C.stopSteps(s);
     if(s.gapBefore)breakPath('原资料省略中途站点，以下片段未连接');
-    if(txt(s.station))records.push({index:i+1,station:txt(s.station),road:txt(s.road),steps:i===0?[]:steps.map(t=>({road:txt(t.road),movement:txt(t.movement)})),...(s.gapBefore?{gapBefore:true}:{})});
+    if(txt(s.station))records.push({index:i+1,station:txt(s.station),road:txt(s.road),steps:i===0||s.isStart===true&&!C.hasIncomingSteps(s)?[]:steps.map(t=>({road:txt(t.road),movement:txt(t.movement)})),...(s.isStart===true?{isStart:true}:{}),...(s.gapBefore?{gapBefore:true}:{})});
     if(!txt(s.station)||!txt(s.road)){
       if(C.hasStopData(s))incomplete++;
       if(chunk)breakPath('上一站资料不完整，以下片段未连接');
       continue;
     }
+    if(s.isStart===true&&!C.hasIncomingSteps(s)&&chunk)breakPath('正式首站，前置站连接未填写');
     if(!chunk){
       begin(txt(s.road),pending);pending='';station(s,i);continue;
     }
@@ -1119,7 +1120,7 @@ function gridNetwork(group,initialLayers,initialAnchors){
     for(const st of chunk.stations){
       const key=stationKey(st);anchors.set(key,st.point);
       if(!stations.has(key))stations.set(key,{id:key,name:st.name,road:st.road,point:st.point,refs:[]});
-      stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:st.index});
+      stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:st.index,...(st.isStart?{isStart:true}:{})});
     }
   }
   return {layers,stations:[...stations.values()]};
@@ -1171,7 +1172,7 @@ function buildNetworkSchematic(routes){
         const key=stationKey(s);
         if(!anchors.has(key)){anchors.set(key,s.point);headings.set(key,{heading:stationHeading(chunk,s),routeId:item.routeId,direction:item.direction})}
         if(!stations.has(key))stations.set(key,{id:key,name:s.name,road:s.road,point:{...anchors.get(key)},refs:[]});
-        stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:s.index});
+        stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:s.index,...(s.isStart?{isStart:true}:{})});
       }
     }
     const sharedCount=[...stations.values()].filter(s=>new Set(s.refs.map(r=>r.routeId)).size>1).length;

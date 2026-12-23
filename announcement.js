@@ -128,7 +128,7 @@ function resolveTemplate(template,station,scope=GLOBAL_SCOPE){
   });
 }
 function stationList(route,direction){
-  return (route?.[direction]?.stops||[]).map((s,i)=>({index:i+1,name:String(s.station||'').trim(),road:String(s.road||'').trim()})).filter(s=>s.name);
+  return (route?.[direction]?.stops||[]).map((s,i)=>({index:i+1,name:String(s.station||'').trim(),road:String(s.road||'').trim(),...(s.isStart===true?{isStart:true}:{})})).filter(s=>s.name);
 }
 const clone=v=>JSON.parse(JSON.stringify(v));
 let deps=null,dbPromise=null,clips=new Map(),templates=new Map(),borrows=new Map(),formats=new Map(),defaultFormats=new Map(),scope=GLOBAL_SCOPE,template=clone(DEFAULT_TEMPLATE),ready=false;
@@ -222,14 +222,18 @@ function refresh(){
   profileOptions(true);refreshStations(false);renderLibrary();
 }
 function refreshStations(reset=true){
-  if(reset){stop();current=0}
-  stations=stationList(route(),$('announce-direction').value);
+  if(reset)stop();
+  const next=stationList(route(),$('announce-direction').value);
+  const start=next.findIndex(s=>s.isStart);
+  const prior=stations.findIndex(s=>s.isStart);
+  if(reset||!stations.length||start!==prior)current=Math.max(0,start);
+  stations=next;
   current=Math.max(0,Math.min(current,stations.length-1));renderPlayer();
 }
 function select(routeValue,direction,index){
   stop();if([...$('announce-route').options].some(o=>o.value===routeValue))$('announce-route').value=routeValue;
   $('announce-direction').value=direction==='inbound'?'inbound':'outbound';
-  current=0;profileOptions(true);refreshStations(false);renderLibrary();
+  current=0;profileOptions(true);refreshStations(true);renderLibrary();
   if(index!==undefined){const at=stations.findIndex(s=>s.index===index);if(at>=0)current=at}
   renderPlayer();
 }
@@ -247,7 +251,7 @@ function renderPlayer(){
     const title=parent?'线路共用音频':common?'公司时期共用音频':borrowed?'借用音频 · '+scopeLabel(clipScope(s.asset)):'';
     return '<span class="audio-piece'+(!s.asset?' missing':borrowed?' borrowed':'')+'"'+(title?' title="'+esc(title)+'"':'')+'>'+esc(partTitle(s))+(s.asset?'':'（缺音频）')+(borrowed?'<small class="borrowed-source">借用：'+esc(scopeLabel(clipScope(s.asset)))+'</small>':'')+'</span>';
   }).join('<span class="piece-plus">＋</span>'):'';
-  $('announce-stations').innerHTML=stations.map((s,i)=>'<button type="button" class="announce-station'+(i===current?' selected':'')+'" data-station-index="'+i+'" aria-pressed="'+(i===current)+'"><b>'+s.index+'</b><span>'+esc(s.name)+'</span><small>'+esc(s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
+  $('announce-stations').innerHTML=stations.map((s,i)=>'<button type="button" class="announce-station'+(i===current?' selected':'')+'" data-station-index="'+i+'" aria-pressed="'+(i===current)+'"><b>'+s.index+'</b><span>'+esc(s.name)+(s.isStart?'（首站）':'')+'</span><small>'+esc(s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
 }
 function languageOptions(selected){
   return [...LANGUAGE_ORDER,''].map(l=>'<option value="'+l+'"'+(l===selected?' selected':'')+'>'+LANGUAGES[l]+'</option>').join('');
@@ -506,7 +510,7 @@ async function importAudio(file){
 }
 function init(options){
   deps=options;
-  $('announce-route').onchange=()=>{stop();current=0;profileOptions(true);refreshStations(false);renderLibrary();msg('')};
+  $('announce-route').onchange=()=>{stop();current=0;profileOptions(true);refreshStations(true);renderLibrary();msg('')};
   $('announce-profile').onchange=()=>chooseProfile();
   for(const action of ['add','rename','default','delete'])$('format-'+action).onclick=()=>formatAction(action);
   $('announce-direction').onchange=()=>refreshStations();
