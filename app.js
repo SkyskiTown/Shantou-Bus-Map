@@ -751,7 +751,7 @@ function renderNetworkDiagram(rebuild=true){
   const unresolved=rs.reduce((n,r)=>n+['outbound','inbound'].reduce((a,k)=>a+r[k].stops.filter(s=>s.station.trim()&&!s.road.trim()).length,0),0);
   $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+serviceLegend()+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
-  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。具有多个共同站点的线路统一布局，优先保持直行与转弯，尽量减少斜线和折返。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。路名的细引线指向对应道路。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
+  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。具有多个共同站点的线路统一布局，优先保持直行与转弯，尽量减少斜线和折返。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。多个线路记录相同的相邻同路站，且两站的已有道路轴向一致时，对齐已有路段，不补画缺失走向。路名的细引线指向对应道路。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
   $('diagram-note').textContent+=' '+serviceNote+' 全网图标记表示至少有一条线路单向停靠，悬停站点可查看具体线路和方向。';
   $('diagram-details').hidden=true;
   if(!model.components.length){diagramEmpty(rs.length?'尚无可绘制的道路资料。已保存线路及站序仍保留；补录道路和行驶步骤后，全网示意图会自动生成。':'尚无已保存的站点资料。保存线路后，全网线路示意图会自动生成；未保存的草稿可在单条线路图预览。');return}
@@ -881,3 +881,4 @@ function init(){
   $('export').onclick=exportProject;$('import').onclick=()=>$('file').click();$('file').addEventListener('change',e=>importProject(e.target.files?.[0]));
 }
 init();
+

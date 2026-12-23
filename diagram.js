@@ -638,7 +638,7 @@ function pointSegmentDistance(p,a,b){
 // another corridor ID. Any coincident unverified segment is bent away while
 // keeping station/turn endpoints attached. Ordinary point crossings are not
 // shared corridors. Geometry here is schematic, not surveyed street geometry.
-function separateCorridors(chunk,placed,planned=[]){
+function separateCorridors(chunk,placed,planned=[],verifiedRoads=[]){
   const prior=[],occupied=[];
   for(const l of placed){
     occupied.push(...l.chunk.stations.map(s=>s.point));
@@ -725,6 +725,22 @@ function separateCorridors(chunk,placed,planned=[]){
       if(clear(a,mid)&&clear(mid,b))return points;
     }
   }
+  // Recognize only contiguous, collinear runs that actually meet a verified
+  // adjacent-stop interval. A remote section with the same road name does
+  // not qualify. No missing edge is created by this operation.
+  const path=indexedPath(chunk),verified=new Map();
+  for(const h of verifiedRoads){
+    const matches=i=>path.edgeRoads[i]===h.road&&[path.points[i],path.points[i+1]].every(p=>Math.abs(p[h.axis]-h.line)<1e-6);
+    const along=h.axis==='x'?'y':'x';
+    for(let i=0;i<path.edgeRoads.length;){
+      if(!matches(i)){i++;continue}
+      let j=i+1;while(j<path.edgeRoads.length&&matches(j))j++;
+      const values=path.points.slice(i,j+1).map(p=>p[along]);
+      if(Math.min(...values)<=h.hi+1e-6&&Math.max(...values)>=h.lo-1e-6)for(let k=i;k<j;k++)verified.set(k,h);
+      i=j;
+    }
+  }
+  const starts=new Map(path.segments.map(s=>[s.segment,s.start]));
   return {...chunk,segments:chunk.segments.map(s=>{
     const points=[s.points[0]],corridorIds=[],edgeRoads=[];
     for(let i=1;i<s.points.length;i++){
@@ -733,9 +749,12 @@ function separateCorridors(chunk,placed,planned=[]){
       const source=(s.sharedPath||s.sharedEdges?.[i-1])&&prior.find(e=>{
         const c=edgeCoverage(a,b,e.a,e.b);return e.id!=null&&e.road===road&&c&&c.overlap>=c.len-1e-5;
       });
-      const shape=source?[a,b]:detour(a,b,road);
+      const hint=verified.get(starts.get(s)+i-1);
+      const confirmed=hint&&!seen.some(e=>e.id!==hint.id&&corridorsClash(a,b,e.a,e.b))&&
+        !planned.some(st=>st.road!==road&&!near(st.point,a)&&!near(st.point,b)&&pointSegmentDistance(st.point,a,b)<20);
+      const shape=confirmed||source?[a,b]:detour(a,b,road);
       for(let j=1;j<shape.length;j++){
-        const id=source?source.id:newId(),p=shape[j-1],q=shape[j];
+        const id=confirmed?hint.id:source?source.id:newId(),p=shape[j-1],q=shape[j];
         points.push(q);corridorIds.push(id);edgeRoads.push(road);seen.push({a:p,b:q,id,road});
       }
     }
@@ -989,9 +1008,9 @@ function terminalApproaches(raw,sibling,anchors,pins,planned){
   }
   return result;
 }
-function gridNetwork(group,initialLayers,initialAnchors){
+function gridNetwork(group,initialLayers,initialAnchors,roadHints=[]){
   const ids=[...initialAnchors.keys()],index=new Map(ids.map((k,i)=>[k,i])),n=ids.length;
-  const rawByOrder=new Map(group.map(l=>[l.order,l.chunk])),oriented=[],relations=[],usage=new Map();
+  const rawByOrder=new Map(group.map(l=>[l.order,l.chunk])),oriented=[],relations=[],usage=new Map(),axes=new Map();
   for(const l of initialLayers){
     const raw=rawByOrder.get(l.order),actual=new Map(l.chunk.stations.map(s=>[s.index,s.point]));
     let best={score:-Infinity,chunk:raw};
@@ -1006,7 +1025,15 @@ function gridNetwork(group,initialLayers,initialAnchors){
     }
     const chunk=best.chunk,path=indexedPath(chunk);
     oriented.push({...l,chunk});
-    for(const st of chunk.stations){const k=stationKey(st);usage.set(k,(usage.get(k)||0)+1)}
+    for(const st of chunk.stations){
+      const k=stationKey(st),at=path.stations.get(st.index);usage.set(k,(usage.get(k)||0)+1);
+      if(!axes.has(k))axes.set(k,new Set());
+      for(const i of [at-1,at]){
+        if(path.edgeRoads[i]!==st.road)continue;
+        const a=path.points[i],b=path.points[i+1];
+        if(a&&b&&!near(a,b))axes.get(k).add(Math.abs(a.x-b.x)<1e-6?'x':'y');
+      }
+    }
     for(let i=1;i<chunk.stations.length;i++){
       const a=chunk.stations[i-1],b=chunk.stations[i],u=index.get(stationKey(a)),v=index.get(stationKey(b));
       if(u===v)continue;
@@ -1032,6 +1059,17 @@ function gridNetwork(group,initialLayers,initialAnchors){
   }
   const order=[...relations].sort((a,b)=>b.priority-a.priority);
   for(const r of order)if(r.straight){if(!r.xs.size)weld('x',r.u,r.v);if(!r.ys.size)weld('y',r.u,r.v)}
+  // A missing movement is not a drawable connection. Repeated adjacent
+  // same-road stops can nevertheless align existing local street axes,
+  // provided both approaches independently agree and no explicit bend exists.
+  const alignedHints=[];
+  for(const hint of roadHints){
+    const u=index.get(hint.a),v=index.get(hint.b),a=axes.get(hint.a),b=axes.get(hint.b);
+    if(u==null||v==null||a?.size!==1||b?.size!==1)continue;
+    const axis=[...a][0];if(!b.has(axis))continue;
+    weld(axis,u,v);
+    if(root(axis,u)===root(axis,v))alignedHints.push({...hint,axis});
+  }
   function solve(axis){
     const dim=axis==='x'?'dx':'dy',signs=axis==='x'?'xs':'ys',nodes=new Map(),constraints=[];
     for(let i=0;i<n;i++){
@@ -1088,6 +1126,10 @@ function gridNetwork(group,initialLayers,initialAnchors){
     return i=>nodes.get(root(axis,i)).value;
   }
   const x=solve('x'),y=solve('y'),plan=new Map(ids.map((k,i)=>[k,{x:x(i),y:y(i)}]));
+  const verifiedRoads=alignedHints.map(h=>{
+    const a=plan.get(h.a),b=plan.get(h.b),along=h.axis==='x'?'y':'x',line=a[h.axis];
+    return {...h,line,lo:Math.min(a[along],b[along]),hi:Math.max(a[along],b[along]),id:'aligned:'+JSON.stringify([h.road,h.axis,line])};
+  });
   const planned=ids.map(k=>({key:k,road:JSON.parse(k)[1],point:plan.get(k)})),anchors=new Map(),placed=[],layers=[],stations=new Map();
   const routeUsage=new Map();
   for(const l of oriented)for(const st of l.chunk.stations){const k=stationKey(st);if(!routeUsage.has(k))routeUsage.set(k,new Set());routeUsage.get(k).add(l.routeId)}
@@ -1114,7 +1156,7 @@ function gridNetwork(group,initialLayers,initialAnchors){
     if(!chunk){
       const terminalSpans=terminalApproaches(raw,sibling?.chunk,anchors,pins,planned);
       const aligned=alignChunk(raw,pins,placed,true,terminalSpans,item);
-      chunk=separateCorridors(separateStations(aligned,pins,placed),placed,planned);
+      chunk=separateCorridors(separateStations(aligned,pins,placed),placed,planned,verifiedRoads);
     }
     const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk),routeId:item.routeId,direction:item.direction});
     for(const st of chunk.stations){
@@ -1125,9 +1167,29 @@ function gridNetwork(group,initialLayers,initialAnchors){
   }
   return {layers,stations:[...stations.values()]};
 }
+// Require independent route records, not just two directions of one route.
+function adjacentRoadHints(routes){
+  const pairs=new Map(),conflicts=new Set();
+  for(const route of routes)for(const direction of ['outbound','inbound']){
+    const rows=route[direction]?.stops||[];
+    for(let i=1;i<rows.length;i++){
+      const a=rows[i-1],b=rows[i],road=txt(a.road);
+      if(!road||road!==txt(b.road)||!txt(a.station)||!txt(b.station)||txt(a.station)===txt(b.station)||b.gapBefore||a.isEnd||b.isStart)continue;
+      const keys=[stationKey({name:txt(a.station),road}),stationKey({name:txt(b.station),road})].sort(),key=JSON.stringify(keys);
+      if(C.hasIncomingSteps(b)){
+        if(!C.stopSteps(b).every(s=>txt(s.road)===road&&C.parseMovement(s.movement,road,road).delta===0))conflicts.add(key);
+        continue;
+      }
+      if(!pairs.has(key))pairs.set(key,{a:keys[0],b:keys[1],road,routes:new Set()});
+      pairs.get(key).routes.add(route.id);
+    }
+  }
+  return [...pairs].filter(([key,h])=>h.routes.size>=2&&!conflicts.has(key)).map(([,h])=>h);
+}
 function buildNetworkSchematic(routes){
   const chunks=[],roads=new Set(),routeList=routes.map((r,index)=>({id:r.id,number:r.number,company:C.companyKey(r),index}));
   let gaps=0;
+  const roadHints=adjacentRoadHints(routes);
   for(const route of routes)for(const direction of ['outbound','inbound']){
     const model=buildRoute(route[direction]);gaps+=model.gaps;
     for(const chunk of model.chunks){
@@ -1178,7 +1240,7 @@ function buildNetworkSchematic(routes){
     const sharedCount=[...stations.values()].filter(s=>new Set(s.refs.map(r=>r.routeId)).size>1).length;
     // A single shared station is not enough to constrain a global grid.
     // Multi-anchor components need a simultaneous solve instead of a greedy fit.
-    const grid=sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors):null;
+    const grid=sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors,roadHints):null;
     const finalLayers=grid?grid.layers:layers,markers=grid?grid.stations:[...stations.values()],edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
     components.push({layers:finalLayers,stations:markers,edges,labels,routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:!!grid});
   }

@@ -954,3 +954,106 @@ test('virtual announcement points have independent manual/automatic show and pla
   const snapshot={clips:[],settings:[['formatName:'+format,'转弯提醒'],['formatKind:'+format,'reminder'],['template:'+format,[{kind:'prompt',label:'提醒'}]],['virtualStops:'+base,[a,b,c]]]};
   assert.equal(A.validateSyncSnapshot(snapshot),snapshot);assert.throws(()=>A.validateSyncSnapshot({clips:[],settings:[['virtualStops:'+base,[a]]]}),/模板/);
 });
+
+test('corroborated adjacent Shanzhang Road stops align existing corridors without filling missing movements',()=>{
+  // Reduced historical network: routes 37 and 53 each record the same
+  // adjacent stops, but have no recorded movement between them.
+  const data=[
+    ["1","inbound",[
+      ["外马路西","外马路","左转",{"via":[{"road":"海滨路","movement":"左转"}]}],
+      ["新华","外马路","直行"],
+      ["市政府","外马路","直行"],
+      ["新兴路","外马路","直行"],
+      ["东征纪念馆","外马路","直行"],
+      ["中心医院","汕樟路","左转"],
+      ["华侨大厦","长平路","右转"],
+      ["体育学校","长平路","直行"],
+      ["东厦南路口(长平路)","长平路","直行"],
+      ["梅园","长平路","直行"],
+      ["菊园","长平路","直行"],
+      ["金环路中","金环南路","左转"],
+      ["龙湖宾馆(金环路)","金环南路","直行"],
+      ["海棠园","金环南路","直行"]
+    ]],
+    ["2","inbound",[
+      ["春梅里","中山路","直行"],
+      ["汕头中旅","汕樟路","左转"]
+    ]],
+    ["3","outbound",[
+      ["万吉工业区","海河路","",{"isStart":true}],
+      ["龟桥北路","兴安路","左转"],
+      ["超声集团","龙江路","左转"],
+      ["泰山路北","泰山北路","右转"],
+      ["火车货站","泰山北路","直行"],
+      ["水果市场","泰山北路","直行"],
+      ["洋滨","汕樟路","右转"],
+      ["龙祥(下蓬)","汕樟北路","直行"],
+      ["下蓬中学","嵩山北路","左转"],
+      ["东厦北路口","嵩山北路","直行"],
+      ["英华外语学校","嵩山北路","直行"],
+      ["夏桂埔","嵩山北路","直行"],
+      ["嵩山路中","嵩山北路","直行"],
+      ["中电商城","黄河路","右转"],
+      ["亚洲花园","黄河路","直行"],
+      ["高新电脑中心","黄河路","直行"],
+      ["黄河路西","黄河路","直行"],
+      ["海棠园","金环南路","左转"],
+      ["玫瑰园","金湖路","右转"],
+      ["芙蓉园","金湖路","直行"],
+      ["金平区人民医院","东厦南路","左转"],
+      ["东厦中学","东厦南路","直行"],
+      ["汕大附一医院","东厦南路","直行"],
+      ["飞厦西(东厦路)","东厦南路","直行"],
+      ["金新路口(中山东路)","中山中路","右转"],
+      ["陵海招待所","中山中路","直行"],
+      ["汕头一中","中山中路","直行"],
+      ["春梅里","中山路","直行"],
+      ["花园里","中山路","直行"],
+      ["公园头","中山路","直行"],
+      ["金凤坛","中山路","直行"]
+    ]],
+    ["3","inbound",[
+      ["外马路西","外马路",""],
+      ["金凤坛","中山路","右转",{"via":[{"road":"升平路","movement":"左转"},{"road":"民族路","movement":"右转"}]}],
+      ["公园头","中山路","直行"]
+    ]],
+    ["37","outbound",[
+      ["中心医院","汕樟路",""],
+      ["汕头中旅","汕樟路",""]
+    ]],
+    ["53","inbound",[
+      ["中心医院","汕樟路","左转"],
+      ["汕头中旅","汕樟路",""]
+    ]],
+  ],byId=new Map();
+  for(const [id,dir,rows] of data){
+    if(!byId.has(id))byId.set(id,{id,number:id,outbound:{stops:[]},inbound:{stops:[]}});
+    byId.get(id)[dir].stops=rows.map(([station,road,movement,extra])=>({...stop(station,road,movement),...extra}));
+  }
+  const routes=[...byId.values()],before=JSON.stringify(routes);
+  function inspect(input){
+    const model=D.buildNetworkSchematic(input),c=model.components.find(g=>g.stations.some(s=>s.name==='中心医院'));
+    assert.equal(c.grid,true);
+    const a=c.stations.find(s=>s.name==='中心医院'),b=c.stations.find(s=>s.name==='汕头中旅');
+    assert.ok(a&&b);return {c,a,b};
+  }
+  const {c,a,b}=inspect(routes);
+  assert.equal(a.point.x,b.point.x);
+  assert.notEqual(a.point.y,b.point.y);
+  assert.notEqual(c.stations.find(s=>s.name==='洋滨').point.x,a.point.x,'remote same-name road must not be forced onto this corridor');
+  assert.ok(c.edges.some(e=>e.road==='汕樟路'&&e.a.x===a.point.x&&e.b.x===a.point.x&&e.lanes.some(l=>l.routeId==='1')&&e.lanes.some(l=>l.routeId==='2')),'actual overlapping edges must share their corridor, not merely align stations');
+  assert.ok(c.layers.filter(l=>['37','53'].includes(l.routeId)).every(l=>l.chunk.segments.length===0),'unknown movements remain undrawn');
+  assertDistinctMarkers(c.layers.map(l=>l.chunk));
+  checkRoadLabels(c.edges,c.labels);
+  assert.equal(JSON.stringify(routes),before);
+  // Do not infer a common axis from a single record, an explicit gap,
+  // or records that actually indicate a bend.
+  for(const variant of ['one','gap','bend']){
+    let rows=JSON.parse(before),witness=rows.find(r=>r.id==='37').outbound.stops[1];
+    if(variant==='one')rows=rows.filter(r=>r.id!=='37');
+    if(variant==='gap')witness.gapBefore=true;
+    if(variant==='bend')witness.movement='左转';
+    const result=inspect(rows);
+    assert.notEqual(result.a.point.x,result.b.point.x,variant);
+  }
+});
