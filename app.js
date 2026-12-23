@@ -424,25 +424,23 @@ function roadLabelSvg(roadLabels,edges,occupied,bounds,kind=''){
 function displayRoads(layers,stations){
   const edges=D.networkCorridors(layers.map(l=>({...l,routeId:l.routeId||'active'})));
   const labels=D.roadLabels(edges,stations);
-  // Label the short arm of Shengping as well as its longer shared arm.
-  // Otherwise the straight name change into Nanhai can look like a turn
-  // onto Nanhai at the corner. Both leaders point to actual bus edges.
-  const bend=layers.find(l=>l.chunk.continuousWestLoop)?.chunk.segments.find(s=>s.from==='升平路'&&s.road==='南海路'&&s.edgeRoads.join('|')==='升平路|升平路|南海路');
-  if(bend){
-    const [a,b,c]=bend.points;
-    const mid=(p,q,t=.5)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
-    const on=(p,q,r)=>Math.abs((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x))<1e-6&&(r.x-p.x)*(r.x-q.x)+(r.y-p.y)*(r.y-q.y)<=1e-6;
-    const arm=edges.filter(e=>e.road==='升平路'&&on(b,c,e.a)&&on(b,c,e.b)).sort((l,r)=>Math.hypot(r.b.x-r.a.x,r.b.y-r.a.y)-Math.hypot(l.b.x-l.a.x,l.b.y-l.a.y))[0];
-    if(arm){
-      const current=labels.find(l=>l.road==='升平路'&&l.candidates.some(q=>q.a&&on(b,c,q.point)));
-      // The existing label can choose a different point on the same
-      // connected road; explicitly reserve the short arm as a second one.
-      if(current){
-        current.candidates=current.candidates.filter(q=>!on(b,c,q.point));
-        if(!current.candidates.length)current.candidates=[{a,b,point:mid(a,b)}];
-      }
-      labels.push({road:'升平路',a:arm.a,b:arm.b,point:mid(arm.a,arm.b),required:true,candidates:[.5,.31,.69].map(t=>({a:arm.a,b:arm.b,point:mid(arm.a,arm.b,t)}))});
-    }
+  // The approved terminal curve is Wai Ma Road, not Shengping. Keep two
+  // useful labels: one on the terminal approach, one on the curved exit.
+  const exit=layers.filter(l=>l.chunk.verifiedWestCurve).flatMap(l=>l.chunk.segments).find(s=>s.from==='外马路'&&s.road==='升平路'&&s.edgeRoads.filter(r=>r==='外马路').length>=12);
+  if(exit){
+    const same=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)<1e-6;
+    const exitEdges=edges.filter(e=>e.road==='外马路'&&exit.points.slice(1).some((q,i)=>exit.edgeRoads[i]==='外马路'&&((same(e.a,exit.points[i])&&same(e.b,q))||(same(e.b,exit.points[i])&&same(e.a,q)))));
+    const curved=exitEdges.filter(e=>Math.abs(e.a.x-e.b.x)>1e-6&&Math.abs(e.a.y-e.b.y)>1e-6);
+    const straight=exitEdges.filter(e=>!curved.includes(e)).sort((a,b)=>Math.hypot(b.b.x-b.a.x,b.b.y-b.a.y)-Math.hypot(a.b.x-a.a.x,a.b.y-a.a.y));
+    const before=layers.find(l=>l.chunk.continuousWestLoop)?.chunk.segments.at(-1);
+    const platform=before&&edges.find(e=>e.road==='外马路'&&((same(e.a,before.points.at(-2))&&same(e.b,before.points.at(-1)))||(same(e.b,before.points.at(-2))&&same(e.a,before.points.at(-1)))));
+    const approach=platform||straight[0];
+    const arm=curved[Math.floor(curved.length/2)];
+    const match=(q,e)=>q.a&&((same(q.a,e.a)&&same(q.b,e.b))||(same(q.a,e.b)&&same(q.b,e.a)));
+    const existing=labels.find(l=>l.road==='外马路'&&l.candidates.some(q=>exitEdges.some(e=>match(q,e))||(platform&&match(q,platform))));
+    const anchors=e=>[.5,.31,.69].map(t=>({a:e.a,b:e.b,point:{x:e.a.x+(e.b.x-e.a.x)*t,y:e.a.y+(e.b.y-e.a.y)*t}}));
+    if(existing&&approach)existing.candidates=anchors(approach);
+    if(arm)labels.push({road:'外马路',...anchors(arm)[0],required:true,candidates:anchors(arm)});
   }
   return {edges,labels};
 }
@@ -563,8 +561,16 @@ function overlaySvg(model,color,routeId,services,virtuals=[]){
       const t=.68,dx=b.x-a.x,dy=b.y-a.y,cx=a.x+dx*t,cy=a.y+dy*t,ux=dx/(longest||1),uy=dy/(longest||1);
       // A short solid patch under the arrow ensures the arrow stays inside
       // the colored dashed return lane rather than falling into a dash gap.
-      const patch=returning?'<line x1="'+(cx-ux*9)+'" y1="'+(cy-uy*9)+'" x2="'+(cx+ux*9)+'" y2="'+(cy+uy*9)+'" stroke="'+color+'" stroke-width="8"/>':'';
+      let patch=returning?'<line x1="'+(cx-ux*9)+'" y1="'+(cy-uy*9)+'" x2="'+(cx+ux*9)+'" y2="'+(cy+uy*9)+'" stroke="'+color+'" stroke-width="8"/>':'';
       arrows.push(inlineArrow(a,b,t,1,13,6,routeId));
+      if(returning&&l.chunk.verifiedWestCurve&&s.from==='外马路'&&s.road==='升平路'){
+        const ids=points.slice(1).flatMap((p,i)=>s.edgeRoads[i]==='外马路'&&Math.abs(p.x-points[i].x)>1e-6&&Math.abs(p.y-points[i].y)>1e-6?[i]:[]);
+        if(ids.length){
+          const i=ids[Math.floor(ids.length/2)],p=points[i],q=points[i+1];
+          patch+='<polyline points="'+pointString(points.slice(Math.max(ids[0],i-1),Math.min(ids.at(-1)+2,i+3)))+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linejoin="round"/>';
+          arrows.push(inlineArrow(p,q,.5,1,Math.min(10,Math.hypot(q.x-p.x,q.y-p.y)+2),6,routeId));
+        }
+      }
       return '<g class="diagram-segment" data-direction="'+l.direction+'" data-movement="'+esc(s.movement)+'"><title>'+esc(name(l.direction)+' · '+s.from+' → '+s.movement+'进入'+s.road)+'</title><polyline class="route-line" points="'+pointString(points)+'" fill="none" stroke="'+color+'" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"'+(returning?' stroke-dasharray="20 9"':'')+'/>'+patch+(s.intermediate?'<circle cx="'+end.x+'" cy="'+end.y+'" r="4.5" fill="'+color+'" stroke="white" stroke-width="1.5"/>':'')+'</g>';
     }).join('');
     arrowLayers.push('<g class="overlay-direction overlay-arrows" data-direction="'+l.direction+'">'+arrows.join('')+'</g>');

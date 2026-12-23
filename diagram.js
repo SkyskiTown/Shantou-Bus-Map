@@ -387,11 +387,10 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
   }
   return best;
 }
-// The verified Route 3 terminal circuit uses a right-angle bend within
-// Shengping Road, then goes straight into Nanhai Road. Both directions
-// share the Minzu arm and the portion of Shengping between Minzu and
-// Wai Ma Road. No bend is needed in Nanhai Cross Road, and the terminal
-// is a through stop (arrival and departure headings agree).
+// Route 3: exact user-approved terminal circuit. Shengping and Nanhai
+// are a straight line. Nanhai Cross turns right into Wai Ma; the terminal
+// is on the straight approach. The return continues on Wai Ma, curves
+// inside that road, then turns left at the Shengping/Nanhai boundary.
 function continuousWestLoopArrival(chunk,opposite){
   const tail=chunk.stations.slice(-4),back=opposite?.stations.slice(0,2);
   if(tail.map(s=>s.name).join('|')!=='金凤坛|总工会|南海横路|外马路西'||
@@ -401,23 +400,18 @@ function continuousWestLoopArrival(chunk,opposite){
   if(JSON.stringify(spec(legs))!==JSON.stringify([['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]])||
      JSON.stringify(spec(returns))!==JSON.stringify([['外马路','升平路',-1],['升平路','民族路',1],['民族路','中山路',1]]))return null;
   const [m,z,n,h,w]=legs,heading=z.heading;
-  // The illustrative lengths leave the Wai Ma Road intersection strictly
-  // inside the common Shengping arm, and the terminal before that crossing.
-  // In the rotated local frame: Minzu goes north, Shengping west then north,
-  // Nanhai north, Nanhai Cross east, Wai Ma south, return east on Shengping.
-  const joint=z.points.at(-2),horizontal=advance(joint,heading,216),bend=advance(horizontal,heading,48);
-  const after=mod(heading+1,4),roadChange=advance(bend,after,48),union=advance(roadChange,after,104);
-  const hCorner=advance(union,after,48),cross=advance(hCorner,mod(after+1,4),96);
-  const wCorner=advance(cross,mod(after+1,4),48),terminal=advance(wCorner,mod(after+2,4),128);
+  const joint=z.points.at(-2),horizontal=advance(joint,heading,80),roadChange=advance(joint,heading,148);
+  const union=advance(roadChange,heading,130),hCorner=advance(union,heading,92),after=mod(heading+1,4);
+  const cross=advance(hCorner,after,100),wCorner=advance(cross,after,100);
+  const terminal=advance(wCorner,mod(heading+2,4),86);
   const patched=[m,segmentShape(z,[...z.points.slice(0,-1),horizontal]),
-    segmentShape(n,[horizontal,bend,roadChange,union],false,['升平路','升平路','南海路']),
+    segmentShape(n,[horizontal,roadChange,union],false,['升平路','南海路']),
     segmentShape(h,[union,hCorner,cross]),segmentShape(w,[cross,wCorner,terminal])];
   return {...chunk,continuousWestLoop:true,segments:[...chunk.segments.slice(0,-legs.length),...patched],
     stations:[...chunk.stations.slice(0,-3),{...tail[1],point:union},{...tail[2],point:cross},{...tail[3],point:terminal}]};
 }
-// The grid solver fixes the four real station coordinates. Refit only
-// this local loop's corners to those anchors, including the forward exit;
-// do not move anchors shared with other services or change other routes.
+// A grid may constrain the station coordinates of several routes. Fit this
+// same topology only when anchor order permits it; keep the stations pinned.
 function fitContinuousWestArrival(raw,aligned,placed,planned){
   if(!raw.continuousWestLoop)return aligned;
   const tail=aligned.stations.slice(-4),base=tail[0].point,legs=aligned.segments.filter(s=>s.stationIndex>tail[0].index);
@@ -426,37 +420,56 @@ function fitContinuousWestArrival(raw,aligned,placed,planned){
   const local=p=>rotatePoint({x:p.x-base.x,y:p.y-base.y},-turn);
   const world=p=>{const q=rotatePoint(p,turn);return {x:base.x+q.x,y:base.y+q.y}};
   const [a,b,c,t]=tail.map(s=>local(s.point));
-  if(c.y>=b.y-4||c.x<=b.x+4||t.y<=c.y+4||t.x<=c.x+4||t.y>=-8)return aligned;
+  if(c.y>=b.y-4||c.x>=b.x-4||t.y>=c.y-4||t.x<=c.x+4||b.y>=-8)return aligned;
+  // Choose a straight Shengping/Nanhai axis at the real Nanhai stop.
+  // The road-change point must be ahead of the terminal, leaving room
+  // for the verified smooth quarter-turn on Wai Ma.
+  const x0=Math.max(b.x,t.x)+40,jxMin=x0+54;
   const prior=placed.flatMap(l=>l.chunk.segments).concat(aligned.segments.slice(0,-5)).flatMap(s=>s.points.slice(1).map((p,i)=>[s.points[i],p]));
   const stations=placed.flatMap(l=>l.chunk.stations).concat(aligned.stations);
   let best=null;
-  const yMin=Math.max(b.y,t.y)+12,yMax=-12;
-  for(const y0 of [.5,.35,.65,.2,.8,.1,.9]){
-    const y=yMin+(yMax-yMin)*y0;if(yMax<=yMin)continue;
-    for(const xPad of [72,100,132,48,168,216,260,320]){
-      const x=Math.max(0,t.x)+xPad,j={x,y},bend={x:b.x,y},cut={x:(x+b.x)/2,y};
-      const mEnd={x,y:y*.7},nEnd={x:b.x,y:(b.y+y)/2};
-      const points=[[a,{x,y:0},mEnd],[mEnd,j,cut],[cut,bend,nEnd,b],[b,{x:b.x,y:c.y},c],[c,{x:t.x,y:c.y},t]].map(ps=>ps.map(world));
-      const rs=[['中山路','民族路'],['民族路','升平路'],['升平路','升平路','南海路'],['南海路','南海横路'],['南海横路','外马路']];
-      const ext=[world(t),world({x:t.x,y})];
-      let cost=0;
-      function measure(p,q,road){
-        cost+=Math.hypot(q.x-p.x,q.y-p.y);
-        if(prior.some(([u,v])=>corridorsClash(p,q,u,v)))cost+=1e6;
-        if(stations.some(st=>!near(p,st.point)&&!near(q,st.point)&&pointSegmentDistance(st.point,p,q)<20))cost+=1e6;
-        if(planned.some(st=>st.road!==road&&!near(p,st.point)&&!near(q,st.point)&&pointSegmentDistance(st.point,p,q)<20))cost+=1e6;
-      }
-      for(let i=0;i<points.length;i++)for(let k=1;k<points[i].length;k++)measure(points[i][k-1],points[i][k],rs[i][k-1]);
-      measure(ext[0],ext[1],'外马路');
-      if(!best||cost<best.cost)best={cost,points,rs};
+  for(const xPad of [0,36,72,120,180,264]){
+    const change=x0+xPad,jx=Math.max(48,jxMin+xPad),j={x:jx,y:b.y};
+    const mEnd={x:jx,y:b.y*.72},zEnd={x:(jx+change)/2,y:b.y};
+    const points=[[a,{x:jx,y:0},mEnd],[mEnd,j,zEnd],[zEnd,{x:change,y:b.y},b],[b,{x:c.x,y:b.y},c],[c,{x:c.x,y:t.y},t]].map(ps=>ps.map(world));
+    const rs=[['中山路','民族路'],['民族路','升平路'],['升平路','南海路'],['南海路','南海横路'],['南海横路','外马路']];
+    const curve=westRoadCurve(world(t),world({x:change,y:b.y}),turn);
+    if(!curve)continue;
+    let cost=0;
+    function measure(p,q,road){
+      cost+=Math.hypot(q.x-p.x,q.y-p.y);
+      if(prior.some(([u,v])=>corridorsClash(p,q,u,v)))cost+=1e6;
+      if(stations.some(st=>!near(p,st.point)&&!near(q,st.point)&&pointSegmentDistance(st.point,p,q)<20))cost+=1e6;
+      if(planned.some(st=>st.road!==road&&!near(p,st.point)&&!near(q,st.point)&&pointSegmentDistance(st.point,p,q)<20))cost+=1e6;
     }
+    for(let i=0;i<points.length;i++)for(let k=1;k<points[i].length;k++)measure(points[i][k-1],points[i][k],rs[i][k-1]);
+    for(let i=1;i<curve.length;i++)measure(curve[i-1],curve[i],'外马路');
+    if(!best||cost<best.cost)best={cost,points,rs};
   }
   if(!best||best.cost>=1e6)return aligned;
   return {...aligned,segments:[...aligned.segments.slice(0,-5),...legs.map((s,i)=>segmentShape(s,best.points[i],false,best.rs[i]))]};
 }
-// Reuse the straight, common arm of the explicitly verified curved arrival.
-// The departure must continue in the arrival heading, then take its recorded
-// left turn onto Shengping, followed by the two recorded right turns.
+// A smooth quarter-turn with tangent straight sections on both ends. Use a
+// sampled cubic centerline, so existing arrows, road labels, collision tests
+// and rotations all use the identical geometry. The entire curve is Wai Ma.
+function westRoadCurve(start,join,depart){
+  const [ux,uy]=dirs[depart],[vx,vy]=dirs[mod(depart+1,4)],dx=join.x-start.x,dy=join.y-start.y;
+  const along=dx*ux+dy*uy,across=dx*vx+dy*vy;
+  if(along<=12||across<=12)return null;
+  const p0=advance(start,depart,Math.min(26,along*.24));
+  const p3=advance(join,mod(depart+3,4),Math.min(8,across*.06));
+  const a=along-Math.hypot(p0.x-start.x,p0.y-start.y),b=across-Math.hypot(join.x-p3.x,join.y-p3.y);
+  const p1=advance(p0,depart,a*.73),p2=advance(p3,mod(depart+3,4),b*.7);
+  const points=[start,p0],steps=Math.max(12,Math.ceil((a+b)/11));
+  for(let i=1;i<=steps;i++){
+    const t=i/steps,u=1-t;
+    points.push({x:u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,y:u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y});
+  }
+  points.push(join);return points;
+}
+// Follow through the terminal with the arrival heading, curve on Wai Ma,
+// join exactly at the Shengping/Nanhai boundary, then reverse the actual
+// shared Shengping/Minzu/Zhongshan edges. Never add phantom road segments.
 function continuousWestLoopReturn(raw,roads,reuse,start,end){
   const a=roadRuns(roads),b=roadRuns(reuse.edgeRoads);
   if(!reuse.continuousWestLoop||!reuse.extraStops||a.map(r=>r.road).join('|')!=='外马路|升平路|民族路|中山路'||
@@ -468,30 +481,22 @@ function continuousWestLoopReturn(raw,roads,reuse,start,end){
   const th=reuse.points.slice(1).map((p,i)=>heading(reuse.points[i],p)),sh=raw.slice(1).map((p,i)=>heading(raw[i],p));
   if(th.includes(null)||sh.includes(null)||!near(start,reuse.points[0])||!near(end,reuse.points.at(-1)))return null;
   if(a.slice(1).map((r,i)=>mod(sh[r.start]-sh[a[i].start],4)).join(',')!=='3,1,1')return null;
-  const joint=b[3],arm=th[joint.end-1],bend=th.findIndex((v,i)=>i>=joint.start&&i<joint.end&&v===arm);
-  if(bend<joint.start||th.slice(bend,joint.end).some(h=>h!==arm))return null;
-  const depart=mod(th[0]+2,4);
-  if(mod(depart-1,4)!==arm||mod(arm+1,4)!==th[b[4].start]||mod(arm+2,4)!==th[b[5].start])return null;
-  const axis=dirs[depart][0]?'x':'y',other=axis==='x'?'y':'x',p=reuse.points[bend],q=reuse.points[joint.end];
-  const join={...start,[axis]:p[axis]};
-  if(heading(start,join)!==depart||heading(join,q)!==arm||Math.abs(join[axis]-q[axis])>1e-6||
-     (join[other]-p[other])*(join[other]-q[other])>=0)return null;
-  const metric=pathMetrics(reuse.points),src=pathMetrics(raw),joinDistance=metric.lengths[bend]+Math.hypot(join.x-p.x,join.y-p.y);
+  const depart=mod(th[0]+2,4),arm=th[b[3].start],join=reuse.points[b[3].start];
+  if(arm!==depart||th.slice(b[3].start,b[3].end).some(h=>h!==arm)||
+     th.slice(b[2].start,b[2].end).some(h=>h!==arm)||
+     mod(arm+1,4)!==th[b[4].start]||mod(arm+2,4)!==th[b[5].start])return null;
+  const curve=westRoadCurve(start,join,depart);if(!curve)return null;
+  const metric=pathMetrics(reuse.points),src=pathMetrics(raw),prefix=pathMetrics(curve);
   const shapes=[],flags=[];
-  // Map each source edge within its road run, keeping actual labels and
-  // segment order while copying exact shared geometry from the join onward.
   for(let k=0;k<a.length;k++){
     const r=a[k],at=src.lengths[r.start],len=src.lengths[r.end]-at;
-    const u=k===1?joinDistance:k>=2?metric.lengths[b[k+2].start]:0;
-    const v=k>=1?metric.lengths[b[k+2].end]:0;
+    const target=k?metric:prefix,u=k?metric.lengths[b[k+2].start]:0,v=k?metric.lengths[b[k+2].end]:prefix.total;
     for(let i=r.start;i<r.end;i++){
-      const t=j=>(src.lengths[j]-at)/len;
-      const piece=k===0?[{x:start.x+(join.x-start.x)*t(i),y:start.y+(join.y-start.y)*t(i)},{x:start.x+(join.x-start.x)*t(i+1),y:start.y+(join.y-start.y)*t(i+1)}]:
-        metric.slice(u+(v-u)*t(i),u+(v-u)*t(i+1));
+      const t=j=>(src.lengths[j]-at)/len,piece=target.slice(u+(v-u)*t(i),u+(v-u)*t(i+1));
       shapes.push(piece);flags.push(piece.slice(1).map(()=>k>0));
     }
   }
-  return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
+  return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags,verifiedWestCurve:true};
 }
 // Fit a diverging terminal loop to its proven common trailing approach.
 // Only a same-service, adjacent-terminal span is eligible. Match road runs
@@ -663,6 +668,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const p=anchors.get(stationKey(st));if(p)pins.push({at:path.stations.get(st.index),point:p,key:stationKey(st)});
   }
   if(!pins.length)return chunk;
+  let verifiedWestCurve=false;
   const mapped=path.points.map(p=>({...p})),pieces=new Map(),pieceRoads=new Map(),pieceSharedEdges=new Map(),shared=new Set();
   const first=pins[0],last=pins.at(-1);
   for(let i=0;i<=first.at;i++)mapped[i]=translated(path.points[i],path.points[first.at],first.point);
@@ -677,6 +683,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const noInner=!chunk.stations.some(s=>{const i=path.stations.get(s.index);return i>lo&&i<hi});
     const partial=noInner?(candidate?.terminalLoop?terminalLoopFit(path,lo,hi,candidate,a.point,b.point):reuse?.partial?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null):null;
     if(partial){
+      if(partial.verifiedWestCurve)verifiedWestCurve=true;
       for(let i=lo;i<=hi;i++)mapped[i]=partial.vertices[i-lo];
       for(const seg of path.segments)if(seg.start>=lo&&seg.end<=hi){
         const points=[mapped[seg.start]],roads=[],flags=[];
@@ -769,7 +776,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     mapped[lo]={...a.point};mapped[hi]={...b.point};
   }
   for(const pin of pins)mapped[pin.at]={...pin.point};
-  return {...chunk,stations:chunk.stations.map(st=>({...st,point:{...mapped[path.stations.get(st.index)]}})),segments:path.segments.map(s=>{
+  return {...chunk,...(verifiedWestCurve?{verifiedWestCurve:true}:{}),stations:chunk.stations.map(st=>({...st,point:{...mapped[path.stations.get(st.index)]}})),segments:path.segments.map(s=>{
     const points=pieces.has(s)?pieces.get(s).map(p=>({...p})):mapped.slice(s.start,s.end+1).map(p=>({...p}));
     points[0]={...mapped[s.start]};points[points.length-1]={...mapped[s.end]};
     return {...segmentShape(s.segment,points,shared.has(s),pieceRoads.get(s)|| (points.length===s.segment.points.length?s.segment.edgeRoads:points.slice(1).map(()=>s.segment.road))),...(pieceSharedEdges.has(s)?{sharedEdges:pieceSharedEdges.get(s)}:{})};

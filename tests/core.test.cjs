@@ -1073,42 +1073,40 @@ test('route 3 terminal loop shares Minzu and continues through Wai Ma Road West 
     assert.deepEqual(back.segments.filter(s=>s.stationIndex===2).map(s=>[s.road,s.delta]),[['升平路',-1],['民族路',1],['中山路',1]]);
     const edgeList=model.edges||D.networkCorridors(model.layers.map(l=>({...l,routeId:r.id})));
     const minzu=edgeList.filter(e=>e.road==='民族路'),shengping=edgeList.filter(e=>e.road==='升平路');
-    assert.ok(minzu.length&&minzu.every(e=>e.lanes[0].directions.length===2),'all common Minzu Road must use one centerline');
-    assert.ok(shengping.some(e=>e.lanes[0].directions.length===2),'common Shengping arm must overlap');
-    assert.ok(shengping.some(e=>e.lanes[0].directions.length===1),'separate Shengping approach must remain visible');
-    const runs=[];
-    for(const s of back.segments.filter(s=>s.stationIndex===2))for(let i=1;i<s.points.length;i++){
-      const p=s.points[i-1],q=s.points[i],dx=q.x-p.x,dy=q.y-p.y;
-      assert.ok(Math.abs(dx)<1e-6||Math.abs(dy)<1e-6,'no diagonal distortion');
-      const dir=[Math.abs(dx)<1e-6?0:Math.sign(dx),Math.abs(dy)<1e-6?0:Math.sign(dy)],road=s.edgeRoads[i-1];
-      if(!runs.length||runs.at(-1).road!==road||runs.at(-1).dir.some((v,j)=>v!==dir[j]))runs.push({road,dir});
-    }
-    assert.deepEqual(runs.map(x=>x.road),['外马路','升平路','民族路','中山路']);
-    const last=out.segments.at(-1).points,dx=last.at(-1).x-last.at(-2).x,dy=last.at(-1).y-last.at(-2).y;
-    assert.deepEqual(runs[0].dir,[Math.sign(dx||0),Math.sign(dy||0)],'the departure must continue the arrival heading, never turn around');
-    // Both schematic views must agree on the physical topology.
-    const straight=out.segments.find(s=>s.from==='升平路'&&s.road==='南海路');
-    assert.deepEqual(straight.edgeRoads,['升平路','升平路','南海路']);
-    const [a,b,c,d]=straight.points,ux=b.x-a.x,uy=b.y-a.y,vx=c.x-b.x,vy=c.y-b.y,wx=d.x-c.x,wy=d.y-c.y;
-    assert.ok(Math.abs(ux*vx+uy*vy)<1e-6&&Math.abs(ux*vy-uy*vx)>1e-6,'real route bends within Shengping, not at Minzu or Nanhai');
-    assert.ok(Math.abs(vx*wy-vy*wx)<1e-6&&vx*wx+vy*wy>0,'Shengping and Nanhai join in a straight line');
-    const edges=out.segments.filter(s=>s.stationIndex>out.stations.find(s=>s.name==='金凤坛').index)
-      .flatMap(s=>s.points.slice(1).map((q,i)=>({road:s.edgeRoads[i],dir:[Math.sign(q.x-s.points[i].x),Math.sign(q.y-s.points[i].y)]})));
-    const changes=edges.slice(1).flatMap((e,i)=>e.road===edges[i].road?[]:[[edges[i].road,e.road,edges[i].dir[0]*e.dir[1]-edges[i].dir[1]*e.dir[0]]]);
-    assert.deepEqual(changes,[['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]],'preserve every recorded outbound road change');
-    const sameRoadBends=edges.slice(1).flatMap((e,i)=>e.road===edges[i].road&&e.dir.some((v,j)=>v!==edges[i].dir[j])?[e.road]:[]);
-    assert.deepEqual(sameRoadBends,['升平路'],'the sole bend within an unchanged road is Shengping, never Nanhai Cross Road');
+    assert.ok(minzu.length&&minzu.every(e=>e.lanes[0].directions.length===2),'all Minzu Road uses one centerline');
+    assert.ok(shengping.length&&shengping.every(e=>e.lanes[0].directions.length===2),'ALL Shengping is shared; the separate curve is entirely Wai Ma');
+    const flatten=segments=>segments.flatMap(s=>s.points.slice(1).map((q,i)=>({a:s.points[i],b:q,road:s.edgeRoads[i],dx:q.x-s.points[i].x,dy:q.y-s.points[i].y})));
+    const v=e=>[Math.abs(e.dx)<1e-6?0:Math.sign(e.dx),Math.abs(e.dy)<1e-6?0:Math.sign(e.dy)];
+    const same=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1e-6;
+    const outEdges=flatten(out.segments.filter(s=>s.stationIndex>out.stations.find(s=>s.name==='金凤坛').index));
+    const backEdges=flatten(back.segments.filter(s=>s.stationIndex===2));
+    const changes=edges=>edges.slice(1).flatMap((e,i)=>e.road===edges[i].road?[]:[[edges[i].road,e.road,v(edges[i])[0]*v(e)[1]-v(edges[i])[1]*v(e)[0]]]);
+    assert.deepEqual(changes(outEdges),[['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]],'preserve all outbound road changes');
+    assert.deepEqual(changes(backEdges),[['外马路','升平路',-1],['升平路','民族路',1],['民族路','中山路',1]],'preserve all return road changes');
+    assert.ok(outEdges.every(e=>Math.abs(e.dx)<1e-6||Math.abs(e.dy)<1e-6),'outbound has no diagonal distortion');
+    const sameRoadBends=outEdges.slice(1).flatMap((e,i)=>e.road===outEdges[i].road&&String(v(e))!==String(v(outEdges[i]))?[e.road]:[]);
+    assert.deepEqual(sameRoadBends,[],'no extra bend on the outbound Nanhai/Shengping roads');
+    assert.deepEqual(v(outEdges.at(-1)),v(backEdges[0]),'terminal arrival and departure point the same way');
+    const wai=backEdges.filter(e=>e.road==='外马路'),curve=wai.filter(e=>Math.abs(e.dx)>1e-6&&Math.abs(e.dy)>1e-6);
+    assert.ok(back.verifiedWestCurve&&curve.length>=12,'the verified smooth curve has many short centerline edges, all on Wai Ma');
+    assert.ok(Math.hypot(wai[0].dx,wai[0].dy)>=12,'continue straight past the terminal before the curve');
+    const angle=e=>Math.atan2(e.dy,e.dx);
+    const quarter=wai.slice(1).map((e,i)=>Math.atan2(Math.sin(angle(e)-angle(wai[i])),Math.cos(angle(e)-angle(wai[i]))));
+    assert.ok(quarter.every(a=>a>=-1e-6&&a<Math.PI/6),'Wai Ma bends progressively, never a sharp corner or reversal');
+    assert.ok(Math.abs(quarter.reduce((a,b)=>a+b,0)-Math.PI/2)<1e-6,'Wai Ma curves through exactly 90 degrees');
+    const boundary=outEdges.find(e=>e.road==='南海路').a;
+    assert.ok(same(wai.at(-1).b,boundary),'the curved Wai Ma exit joins precisely at the Shengping/Nanhai road-name boundary');
+    assert.ok(same(outEdges.at(-1).b,backEdges[0].a),'one terminal station on the same physical road');
+    assert.ok(edgeList.filter(e=>['南海路','南海横路'].includes(e.road)).every(e=>e.lanes[0].directions.length===1));
     for(const st of out.stations.slice(-3)){
-      assert.ok(edgeList.some(e=>e.road===st.road&&[e.a,e.b].some(p=>Math.hypot(p.x-st.point.x,p.y-st.point.y)<1e-6)),'station must be on its recorded road');
+      assert.ok(edgeList.some(e=>e.road===st.road&&[e.a,e.b].some(p=>same(p,st.point))),'station must be on its recorded road');
     }
     if(model===overlay){
+      assert.ok(Math.hypot(outEdges.at(-1).dx,outEdges.at(-1).dy)<Math.hypot(outEdges.at(-1).b.x-boundary.x,outEdges.at(-1).b.y-boundary.y),'station closer to Nanhai Cross turn than to the Shengping junction');
       for(const key of ['outbound','inbound']){
         assert.deepEqual(D.buildSingleRoute(r[key],r,key).chunks,overlay.layers.filter(l=>l.direction===key).map(l=>l.chunk),'single-direction view uses the same layout');
       }
     }
-    const turns=runs.slice(1).map((x,i)=>runs[i].dir[0]*x.dir[1]-runs[i].dir[1]*x.dir[0]);
-    assert.deepEqual(turns,[-1,1,1],'all three recorded return turns must be preserved with no additional turn');
-    assert.ok(edgeList.filter(e=>['南海路','南海横路'].includes(e.road)).every(e=>e.lanes[0].directions.length===1));
     checkRoadLabels(edgeList,D.roadLabels(edgeList));
   }
   assert.equal(JSON.stringify(r),before,'drawing must not edit recorded stops or movements');
