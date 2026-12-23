@@ -632,7 +632,7 @@
           },
           {
             "station": "万吉工业区",
-            "road": "",
+            "road": "海河路",
             "movement": "",
             "isStart": true
           },
@@ -983,7 +983,7 @@
           },
           {
             "station": "万吉工业区",
-            "road": "",
+            "road": "海河路",
             "movement": "右转",
             "isEnd": true
           },
@@ -11772,7 +11772,7 @@
         },
         {
           "station": "万吉工业区",
-          "road": "",
+          "road": "海河路",
           "movement": "",
           "isStart": true
         },
@@ -12123,7 +12123,7 @@
         },
         {
           "station": "万吉工业区",
-          "road": "",
+          "road": "海河路",
           "movement": "右转",
           "isEnd": true
         },
