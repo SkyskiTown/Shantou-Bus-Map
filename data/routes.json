@@ -668,12 +668,12 @@
           {
             "station": "龙祥(下蓬)",
             "road": "汕樟北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "下蓬中学",
             "road": "嵩山北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "东厦北路口",
@@ -767,23 +767,23 @@
           },
           {
             "station": "春梅里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "总工会",
@@ -892,13 +892,13 @@
           },
           {
             "station": "金砂公园",
-            "road": "",
+            "road": "金砂中路",
             "movement": ""
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "东厦中学",
@@ -942,28 +942,28 @@
           },
           {
             "station": "珠池路西",
-            "road": "",
+            "road": "珠池路",
             "movement": ""
           },
           {
             "station": "广兴村北(珠池路)",
             "road": "珠池路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "珠池路中",
-            "road": "",
-            "movement": ""
+            "road": "珠池路",
+            "movement": "直行"
           },
           {
             "station": "黄山路中",
-            "road": "",
-            "movement": ""
+            "road": "黄山路",
+            "movement": "左转"
           },
           {
             "station": "经纬广场",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "右转"
           },
           {
             "station": "客运中心(北)",
@@ -1021,7 +1021,7 @@
           {
             "station": "龙祥(下蓬)",
             "road": "汕樟北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "中医药学校",
@@ -1041,7 +1041,7 @@
           {
             "station": "汕大附二医院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "桂花小学",
@@ -1100,23 +1100,37 @@
           },
           {
             "station": "花园里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "小公园",
-            "road": "",
-            "movement": ""
+            "road": "国平路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "民族路",
+                "movement": "左转"
+              },
+              {
+                "road": "升平路",
+                "movement": "左转"
+              },
+              {
+                "road": "外马路",
+                "movement": "右转"
+              }
+            ]
           }
         ]
       },
@@ -1213,33 +1227,33 @@
           },
           {
             "station": "金砂公园",
-            "road": "",
+            "road": "金砂中路",
             "movement": ""
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "君华大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金海湾大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "全球通大厦",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "天山路中",
@@ -1248,28 +1262,28 @@
           },
           {
             "station": "珠池路西",
-            "road": "",
+            "road": "珠池路",
             "movement": ""
           },
           {
             "station": "广兴村北(珠池路)",
             "road": "珠池路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "珠池路中",
-            "road": "",
-            "movement": ""
+            "road": "珠池路",
+            "movement": "直行"
           },
           {
             "station": "黄山路中",
-            "road": "",
-            "movement": ""
+            "road": "黄山路",
+            "movement": "左转"
           },
           {
             "station": "经纬广场",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "右转"
           },
           {
             "station": "客运中心(北)",
@@ -1411,23 +1425,37 @@
           },
           {
             "station": "花园里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "小公园",
-            "road": "",
-            "movement": ""
+            "road": "国平路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "民族路",
+                "movement": "左转"
+              },
+              {
+                "road": "升平路",
+                "movement": "左转"
+              },
+              {
+                "road": "外马路",
+                "movement": "右转"
+              }
+            ]
           }
         ]
       },
@@ -1459,13 +1487,13 @@
           },
           {
             "station": "经纬广场",
-            "road": "",
+            "road": "珠江路",
             "movement": ""
           },
           {
             "station": "黄山路中",
-            "road": "",
-            "movement": ""
+            "road": "黄山路",
+            "movement": "左转"
           },
           {
             "station": "广兴村东",
@@ -1908,7 +1936,7 @@
           {
             "station": "市政府",
             "road": "外马路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "市二医院",
@@ -1923,7 +1951,21 @@
           {
             "station": "西堤",
             "road": "至平路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "左转"
+              }
+            ]
           }
         ]
       },
@@ -2005,23 +2047,23 @@
           },
           {
             "station": "君华大酒店",
-            "road": "",
+            "road": "金砂中路",
             "movement": ""
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金砂西路",
@@ -2086,7 +2128,21 @@
           {
             "station": "西堤",
             "road": "至平路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "上人家",
@@ -2186,7 +2242,13 @@
           {
             "station": "外马路西",
             "road": "外马路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "金凤坛(环岛西北侧)",
@@ -2240,23 +2302,23 @@
           },
           {
             "station": "金砂公园",
-            "road": "",
+            "road": "金砂中路",
             "movement": ""
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "君华大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "龙湖宾馆",
@@ -2355,47 +2417,47 @@
           {
             "station": "市政府",
             "road": "外马路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "新兴路",
             "road": "外马路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东征纪念馆",
             "road": "外马路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "中心医院",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "华侨大厦",
             "road": "长平路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "体育学校",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦南路口(长平路)",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "梅园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "菊园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "会展中心(沃尔玛)",
@@ -2439,23 +2501,29 @@
           },
           {
             "station": "黄山路中",
-            "road": "",
+            "road": "黄山路",
             "movement": ""
           },
           {
             "station": "经纬广场",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "右转"
           },
           {
             "station": "客运中心",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "火车站",
-            "road": "",
-            "movement": ""
+            "road": "火车站",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "右转"
+              }
+            ]
           }
         ]
       },
@@ -2568,7 +2636,21 @@
           {
             "station": "西堤",
             "road": "至平路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "右转"
+              },
+              {
+                "road": "至平路",
+                "movement": "左转"
+              }
+            ]
           }
         ]
       },
@@ -2583,7 +2665,13 @@
           {
             "station": "外马路西",
             "road": "外马路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "市二医院",
@@ -2821,28 +2909,42 @@
           },
           {
             "station": "春梅里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "小公园",
-            "road": "",
-            "movement": ""
+            "road": "国平路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "民族路",
+                "movement": "左转"
+              },
+              {
+                "road": "升平路",
+                "movement": "左转"
+              },
+              {
+                "road": "外马路",
+                "movement": "右转"
+              }
+            ]
           }
         ]
       },
@@ -2925,7 +3027,7 @@
           {
             "station": "龙湖宾馆(金环路)",
             "road": "金环南路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "玫瑰园",
@@ -3207,13 +3309,13 @@
           },
           {
             "station": "花园里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "春梅里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "华侨大厦",
@@ -3223,7 +3325,7 @@
           {
             "station": "体育学校",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金砂公园(金新路)",
@@ -3285,18 +3387,18 @@
           },
           {
             "station": "金凤坛",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "大华路中",
@@ -3433,63 +3535,73 @@
         "stops": [
           {
             "station": "小公园",
-            "road": "",
+            "road": "国平路",
             "movement": ""
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "春梅里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "汕头中旅",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "左转"
           },
           {
             "station": "金砂公园",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "右转"
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "君华大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金海湾大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "全球通大厦",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "天山路中",
@@ -4002,7 +4114,7 @@
           {
             "station": "梅园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "飞厦西(东厦路)",
@@ -4026,23 +4138,23 @@
           },
           {
             "station": "春梅里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "中山西路",
@@ -4309,23 +4421,29 @@
         "stops": [
           {
             "station": "火车站",
-            "road": "",
+            "road": "火车站",
             "movement": ""
           },
           {
             "station": "客运中心",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "直行"
+              }
+            ]
           },
           {
             "station": "经纬广场",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "黄山路中",
-            "road": "",
-            "movement": ""
+            "road": "黄山路",
+            "movement": "左转"
           },
           {
             "station": "广兴村东(黄山路)",
@@ -4399,23 +4517,23 @@
           },
           {
             "station": "春梅里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           }
         ]
       },
@@ -4896,32 +5014,32 @@
           {
             "station": "梅园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦南路口(长平路)",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "体育学校",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "华侨大厦",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "春梅里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "中山公园",
@@ -4974,7 +5092,13 @@
           {
             "station": "外马路西",
             "road": "外马路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "市二医院",
@@ -5139,7 +5263,7 @@
           {
             "station": "汕大附二医院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "天竺园",
@@ -5164,32 +5288,32 @@
           {
             "station": "葵花园",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金禧花园东(金新北路)",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "荷花园",
             "road": "华山北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦北路中",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "百花路口",
@@ -5442,7 +5566,7 @@
           {
             "station": "广厦新城",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           }
         ]
       },
@@ -5530,22 +5654,22 @@
           {
             "station": "体育学校",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦南路口(长平路)",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "梅园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "菊园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "会展中心",
@@ -6077,13 +6201,13 @@
           },
           {
             "station": "君华大酒店",
-            "road": "",
+            "road": "金砂中路",
             "movement": ""
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "东厦中学",
@@ -6108,52 +6232,52 @@
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "荷花园",
             "road": "华山北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "金禧花园东(金新北路)",
             "road": "金新北路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "葵花园",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "天山北路口",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "浮东(金棕苑)",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "红荔园",
             "road": "珠峰南路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "汕大附二医院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "广厦新城",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           }
         ]
       },
@@ -6236,12 +6360,12 @@
           {
             "station": "汕大附二医院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "红荔园",
             "road": "珠峰南路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "浮东",
@@ -6266,7 +6390,7 @@
           {
             "station": "荷花园",
             "road": "华山北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "汇翠时代花园",
@@ -6340,18 +6464,18 @@
           },
           {
             "station": "春梅里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "汕头二中",
@@ -6503,18 +6627,18 @@
           },
           {
             "station": "汕头中旅",
-            "road": "",
+            "road": "汕樟路",
             "movement": ""
           },
           {
             "station": "金砂公园",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "右转"
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "东厦中学",
@@ -6712,12 +6836,12 @@
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "桂花小学(东厦花园)",
@@ -7220,18 +7344,18 @@
           },
           {
             "station": "汕头中旅",
-            "road": "",
+            "road": "汕樟路",
             "movement": ""
           },
           {
             "station": "金砂公园",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "右转"
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "东厦中学",
@@ -7318,38 +7442,38 @@
           },
           {
             "station": "金砂公园",
-            "road": "",
+            "road": "金砂中路",
             "movement": ""
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "君华大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金海湾大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "全球通大厦",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "汕头电脑城(金砂东路)",
             "road": "金砂东路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "世贸花园(金砂东路)",
@@ -7502,22 +7626,22 @@
           {
             "station": "体育学校",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦南路口(长平路)",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "梅园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "菊园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "会展中心(沃尔玛)",
@@ -7590,27 +7714,27 @@
           {
             "station": "汕大附二医院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "红荔园",
             "road": "珠峰南路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "浮东(金棕苑)",
             "road": "金新北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "天山北路口",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "葵花园",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金禧花园东",
@@ -7625,17 +7749,17 @@
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦北路中",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "百花路口",
@@ -7752,18 +7876,24 @@
         "stops": [
           {
             "station": "火车站",
-            "road": "",
+            "road": "火车站",
             "movement": ""
           },
           {
             "station": "客运中心",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "直行"
+              }
+            ]
           },
           {
             "station": "经纬广场",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "庐山花园",
@@ -7828,17 +7958,17 @@
           {
             "station": "天山北路口",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "葵花园",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金禧花园东(金新北路)",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金禧花园南(华山北路)",
@@ -7946,12 +8076,12 @@
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦北路中",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "百花路口",
@@ -8340,12 +8470,12 @@
           {
             "station": "汕大附二医院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "红荔园",
             "road": "珠峰南路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "天山北路口",
@@ -8355,32 +8485,32 @@
           {
             "station": "葵花园",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金禧花园东(金新北路)",
             "road": "金新北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "荷花园",
             "road": "华山北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦北路中",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "百花路口",
@@ -8424,23 +8554,23 @@
           },
           {
             "station": "春梅里",
-            "road": "",
+            "road": "中山路",
             "movement": ""
           },
           {
             "station": "花园里",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "公园头",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "金凤坛",
-            "road": "",
-            "movement": ""
+            "road": "中山路",
+            "movement": "直行"
           },
           {
             "station": "新华书店",
@@ -8821,7 +8951,7 @@
           {
             "station": "菊园",
             "road": "长平路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "会展中心(沃尔玛)",
@@ -8880,13 +9010,19 @@
           },
           {
             "station": "火车站",
-            "road": "",
+            "road": "火车站",
             "movement": ""
           },
           {
             "station": "客运中心",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "直行"
+              }
+            ]
           },
           {
             "station": "陈厝合(辛厝寨)",
@@ -9287,7 +9423,7 @@
           {
             "station": "红荔园",
             "road": "珠峰南路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "嘉顿小镇东(金新北路口)",
@@ -9894,7 +10030,7 @@
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "凤凰山路西",
@@ -10079,7 +10215,7 @@
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "汇翠时代花园",
@@ -10320,17 +10456,17 @@
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "东厦北路中",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "南墩",
@@ -10435,17 +10571,17 @@
           {
             "station": "市福利院",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金墩园",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "荷花园",
             "road": "华山北路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "金禧花园东",
@@ -11008,38 +11144,38 @@
           },
           {
             "station": "全球通大厦",
-            "road": "",
+            "road": "金砂东路",
             "movement": ""
           },
           {
             "station": "金海湾大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "君华大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "汕头中旅",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "左转"
           },
           {
             "station": "东征纪念馆",
@@ -11084,42 +11220,42 @@
           {
             "station": "中心医院",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "汕头中旅",
-            "road": "",
+            "road": "汕樟路",
             "movement": ""
           },
           {
             "station": "金砂公园",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "右转"
           },
           {
             "station": "国际大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金乐大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "君华大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂中路",
+            "movement": "直行"
           },
           {
             "station": "金海湾大酒店",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "全球通大厦",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "直行"
           },
           {
             "station": "汕头电脑城",
