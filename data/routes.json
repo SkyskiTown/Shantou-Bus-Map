@@ -2076,13 +2076,13 @@
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "陵海招待所",
             "road": "中山中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "汕头一中",
@@ -3065,13 +3065,13 @@
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "陵海招待所",
             "road": "中山中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "汕头一中",
@@ -4289,18 +4289,18 @@
           },
           {
             "station": "飞厦西(东厦路)",
-            "road": "东厦路",
+            "road": "东厦南路",
             "movement": ""
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "右转"
           },
           {
             "station": "陵海招待所",
             "road": "中山中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "汕头一中",
@@ -4519,7 +4519,7 @@
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
+            "road": "中山中路",
             "movement": ""
           },
           {
@@ -4673,13 +4673,13 @@
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
+            "road": "中山中路",
             "movement": ""
           },
           {
             "station": "陵海招待所",
             "road": "中山中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "汕头一中",
@@ -4969,7 +4969,7 @@
           },
           {
             "station": "飞厦西(东厦路)",
-            "road": "东厦路",
+            "road": "东厦南路",
             "movement": ""
           },
           {
@@ -5318,7 +5318,7 @@
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
+            "road": "中山中路",
             "movement": ""
           },
           {
@@ -6187,8 +6187,8 @@
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "东方公园",
@@ -7184,7 +7184,7 @@
           },
           {
             "station": "飞厦西(东厦路)",
-            "road": "东厦路",
+            "road": "东厦南路",
             "movement": ""
           },
           {
@@ -8705,18 +8705,18 @@
           },
           {
             "station": "飞厦西(东厦路)",
-            "road": "东厦路",
-            "movement": ""
+            "road": "东厦南路",
+            "movement": "直行"
           },
           {
             "station": "金新路口(中山东路)",
-            "road": "中山东路",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "右转"
           },
           {
             "station": "陵海招待所",
             "road": "中山中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "汕头一中",
@@ -9111,7 +9111,7 @@
           },
           {
             "station": "飞厦西(东厦路)",
-            "road": "东厦路",
+            "road": "东厦南路",
             "movement": ""
           },
           {
