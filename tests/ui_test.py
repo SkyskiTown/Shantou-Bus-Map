@@ -431,7 +431,7 @@ with sync_playwright() as p:
     assert "2 条道路" in multi.locator("#diagram-summary").inner_text()
     assert multi.locator("#diagram-canvas .network-station").count()==2
     # Bidirectional reverse copying preserves list length and all turning steps;
-    # replacing a filled direction requires explicit confirmation.
+    # a filled direction is never overwritten.
     copying=browser.new_context(viewport={"width":390,"height":844}).new_page()
     copying.goto("http://127.0.0.1:8765/")
     assert copying.locator("#outbound-stop-count").input_value()=="2"
@@ -473,19 +473,13 @@ with sync_playwright() as p:
     assert copying.locator("#inbound-stop-count").input_value()=="4"
     assert rev_steps.count()==3
     inbound.nth(0).locator('[data-field=station]').fill("丙站改")
-    rejected=[]
-    def reject_reverse(dialog):
-        rejected.append(dialog.message)
-        dialog.dismiss()
-    copying.on("dialog",reject_reverse)
+    out.nth(0).locator('[data-field=road]').fill("")
     copying.click("#copy-to-outbound")
-    copying.remove_listener("dialog",reject_reverse)
-    assert rejected and "将被替换" in rejected[0]
     assert out.nth(2).locator('[data-field=station]').input_value()=="丙站"
-    copying.once("dialog",lambda dialog:dialog.accept())
-    copying.click("#copy-to-outbound")
-    assert out.nth(2).locator('[data-field=station]').input_value()=="丙站改"
     assert inbound.nth(0).locator('[data-field=station]').input_value()=="丙站改"
+    assert out.nth(0).locator('[data-field=road]').input_value()=="甲路"
+    # Restore the matching station name to test shared geometry below.
+    inbound.nth(0).locator('[data-field=station]').fill("丙站")
     assert [out.nth(1).locator(".travel-step").nth(i).locator('[data-field=movement]').input_value() for i in range(3)]==["左转","右转","直行"]
     copying.screenshot(path="/tmp/shantou-route-reverse-copy-test.png",full_page=True)
     copying.click("#save-route")
@@ -870,7 +864,8 @@ with sync_playwright() as p:
     history.click("#tab-diagram")
     history.click("#diagram-announcement")
     assert history.locator("#announce-station-name").inner_text()=="新站"
-    assert "缺音频" in history.locator("#announce-preview").inner_text()
+    expect(history.locator("#announce-play")).to_be_disabled()
+    assert history.locator("#announce-template .template-row").count()==0
     # Generate a tiny original WAV fixture (no third-party audio).
     buf=io.BytesIO()
     with wave.open(buf,"wb") as wav:
@@ -888,6 +883,14 @@ with sync_playwright() as p:
         expect(history.locator("#audio-upload")).to_be_enabled()
     old_scope=json.dumps(["甲公司","2018年版"],ensure_ascii=False,separators=(",",":"))
     new_scope=json.dumps(["乙公司","改道后"],ensure_ascii=False,separators=(",",":"))
+    # Restore explicitly saved legacy templates (never generate them in production).
+    def restore_test_profiles(page, profiles):
+        backup={"format":"shantou-bus-audio-library","version":3,"profiles":profiles,"clips":[]}
+        expect(page.locator("#format-add")).to_be_enabled()
+        page.once("dialog",lambda d:d.accept())
+        page.locator("#audio-backup-file").set_input_files({"name":"test-profiles.json","mimeType":"application/json","buffer":json.dumps(backup,ensure_ascii=False).encode()})
+        expect(page.locator("#announce-message")).to_have_text("音频库合并完成",timeout=10000)
+    restore_test_profiles(history,[{"scope":s,"template":[{"kind":"station"},{"kind":"prompt","label":"通用提示"}]} for s in [old_scope,new_scope]])
     history.select_option("#announce-profile","profile:"+new_scope)
     assert "乙公司 · 改道后" in history.locator("#announce-profile-label").inner_text()
     assert "乙公司 · 改道后" in history.locator("#audio-profile-label").inner_text()
@@ -1050,6 +1053,11 @@ with sync_playwright() as p:
     scopes=[json.dumps(["route",r["id"],"v3"],ensure_ascii=False,separators=(",",":")) for r in routes]
     shared=json.dumps(["测试公司","2020年版"],ensure_ascii=False,separators=(",",":"))
     multi.click("#tab-announcement")
+    multi.select_option("#announce-route","saved:"+routes[0]["id"])
+    expect(multi.locator("#format-add")).to_be_enabled()
+    expect(multi.locator("#announce-play")).to_be_disabled()
+    assert multi.locator("#announce-template .template-row").count()==0
+    restore_test_profiles(multi,[{"scope":scope,"template":[part for lang in ["zh","teo","en"] for part in [{"kind":"station","lang":lang},{"kind":"prompt","lang":lang,"label":("线路一提示" if i==0 else "线路二提示" if i==1 else "提示语")}]]} for i,scope in enumerate(scopes)])
     def select_route(i):
         multi.select_option("#announce-route","saved:"+routes[i]["id"])
         assert "线路专属" in multi.locator("#announce-profile-label").inner_text()
@@ -1084,7 +1092,12 @@ with sync_playwright() as p:
     assert "线路一提示" not in multi.locator("#announce-preview").inner_text()
     for lang in ["zh","teo","en"]:
         upload(lang,"prompt","线路二提示",lang+"线路二.wav")
-    multi.click("#announce-order-teo")
+    # Manually move the two Chaoshan fragments ahead of Mandarin.
+    def move_to_front(page):
+        for i in [2,1,3,2]:
+            page.locator("#announce-template .template-row").nth(i).locator("[data-template-action=up]").click()
+            expect(page.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    move_to_front(multi)
     expect(multi.locator("#announce-preview .audio-piece").first).to_have_text("潮汕话 · 同名站")
     assert order()==["teo","teo","zh","zh","en","en"]
     assert multi.locator("#announce-preview .audio-piece").first.get_attribute("title")=="公司时期共用音频"
@@ -1197,11 +1210,20 @@ with sync_playwright() as p:
     expect(multi.locator("#announce-message")).to_have_text("已新增报站格式：旧车版")
     first_format=multi.locator("#announce-profile").input_value()[8:]
     assert json.loads(first_format)[:2]==["format",routes[0]["id"]]
-    assert order()==original_order
+    assert order()==[]
+    expect(multi.locator("#announce-play")).to_be_disabled()
+    def add_parts(page,languages,prompt):
+        for lang in languages:
+            page.select_option("#template-new-language",lang)
+            page.click("#announce-add-station")
+            expect(page.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+            page.select_option("#announce-prompt-choice",prompt)
+            page.click("#announce-add-prompt")
+            expect(page.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    add_parts(multi,["zh","teo","en"],"线路一提示")
     assert "缺音频" not in multi.locator("#announce-preview").inner_text()
     assert multi.locator("#announce-preview .audio-piece").nth(2).get_attribute("title")=="线路共用音频"
-    multi.click("#announce-order-teo")
-    expect(multi.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    move_to_front(multi)
     assert order()==["teo","teo","zh","zh","en","en"]
     # Override just this format with its own recording of the same prompt.
     upload("teo","prompt","线路一提示","旧车专属.wav")
@@ -1213,9 +1235,8 @@ with sync_playwright() as p:
     expect(multi.locator("#announce-message")).to_have_text("已新增报站格式：新车版")
     second_format=multi.locator("#announce-profile").input_value()[8:]
     assert first_format!=second_format and json.loads(second_format)[:2]==["format",routes[0]["id"]]
-    assert order()==["teo","teo","zh","zh","en","en"]
-    multi.click("#announce-order-zh")
-    expect(multi.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    assert order()==[]
+    add_parts(multi,["zh","teo","en"],"线路一提示")
     assert order()==original_order
     assert "旧车专属.wav" not in multi.locator("#audio-list").inner_text()
     multi.fill("#format-name","新车普通话版")
@@ -1242,8 +1263,23 @@ with sync_playwright() as p:
     assert "旧车专属.wav" not in multi.locator("#audio-list").inner_text()
     # Create then remove an empty format; it must not delete route/shared assets.
     multi.fill("#format-name","临时测试格式")
+    multi.select_option("#format-kind","special")
     multi.click("#format-add")
     expect(multi.locator("#announce-message")).to_have_text("已新增报站格式：临时测试格式")
+    special_format=multi.locator("#announce-profile").input_value()[8:]
+    assert order()==[]
+    expect(multi.locator("#format-default")).to_be_disabled()
+    multi.select_option("#template-new-language","zh")
+    multi.locator("#announce-add-station").drag_to(multi.locator("#announce-template"))
+    expect(multi.locator("#announce-template .template-row")).to_have_count(1)
+    multi.click("#special-bind")
+    expect(multi.locator("#announce-message")).to_have_text("特别报站绑定已保存")
+    multi.select_option("#announce-profile","auto")
+    assert "特别报站" in multi.locator("#announce-play-template").inner_text()
+    assert multi.locator("#announce-preview .audio-piece").count()==1
+    multi.select_option("#announce-profile","profile:"+special_format)
+    multi.click("#announce-play")
+    expect(multi.locator("#announce-play-state")).to_have_text("播放完毕",timeout=10000)
     multi.once("dialog",lambda d:d.accept())
     multi.click("#format-delete")
     expect(multi.locator("#announce-message")).to_have_text("已删除报站格式")
@@ -1345,7 +1381,11 @@ with sync_playwright() as p:
     sync.click("#tab-announcement")
     sync_id=sync.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0].id")
     sync.select_option("#announce-route","saved:"+sync_id)
-    expect(sync.locator("#announce-play")).to_be_enabled()
+    expect(sync.locator("#format-add")).to_be_enabled()
+    expect(sync.locator("#announce-play")).to_be_disabled()
+    sync.fill("#format-name","手动创建测试")
+    sync.click("#format-add")
+    expect(sync.locator("#announce-message")).to_have_text("已新增报站格式：手动创建测试")
     sync.fill("#audio-label","甲站")
     sync.select_option("#audio-language","zh")
     sync.locator("#audio-file").set_input_files({"name":"test.wav","mimeType":"audio/wav","buffer":fixture})
@@ -1357,8 +1397,11 @@ with sync_playwright() as p:
     assert len(audio_data["clips"])==1 and audio_data["clips"][0]["label"]=="甲站"
     assert git["blobs"][remote_tree()[audio_data["clips"][0]["path"]]]==fixture
     sync.click("#repo-close")
-    sync.click("#announce-order-teo")
+    sync.select_option("#template-new-language","teo")
+    sync.click("#announce-add-station")
     expect(sync.locator("#announce-message")).to_have_text("报站片段顺序已保存")
+    sync.click("#format-default")
+    expect(sync.locator("#announce-message")).to_have_text("已设为本线路默认报站格式")
     sync.click("#repo-sync-open")
     expect(sync.locator("#repo-status")).to_have_text(re.compile("GitHub 已同步"),timeout=15000)
     assert any(v[0].startswith("template:") and v[1][0]["lang"]=="teo" for v in remote_json("data/announcement.json")["settings"])

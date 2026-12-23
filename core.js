@@ -149,6 +149,47 @@ function reverseStopList(stops){
   const skippedOriginSteps=rows.length>0&&(text(rows[0].movement)||(rows[0].via||[]).some(hasStepData))?true:false;
   return {stops:resizeStops(reversed,stops.length),filled:rows.length,pending,skippedOriginSteps};
 }
+// Preserve all target rows and existing values. Match only unique adjacent
+// station pairs in opposite directions; never bridge blank rows or gaps.
+function supplementReverseStops(source,target){
+  const next=target.map(s=>JSON.parse(JSON.stringify(s))),pairs=new Map(),counts=new Map();
+  const name=s=>text(s.station).normalize('NFKC'),pair=(a,b)=>JSON.stringify([name(a),name(b)]);
+  for(let i=1;i<source.length;i++){
+    const a=source[i-1],b=source[i];
+    if(!name(a)||!name(b)||b.gapBefore)continue;
+    const k=pair(b,a),list=pairs.get(k)||[];list.push([a,b]);pairs.set(k,list);
+  }
+  for(let i=1;i<target.length;i++){
+    const a=target[i-1],b=target[i];if(!name(a)||!name(b)||b.gapBefore)continue;
+    const k=pair(a,b);counts.set(k,(counts.get(k)||0)+1);
+  }
+  let filled=0,matched=0;
+  const sameRoad=(a,b)=>text(a).normalize('NFKC')===text(b).normalize('NFKC');
+  const compatible=(existing,incoming)=>!text(existing)||sameRoad(existing,incoming);
+  for(let i=1;i<next.length;i++){
+    const a=next[i-1],b=next[i],k=pair(a,b),c=pairs.get(k);
+    if(!name(a)||!name(b)||b.gapBefore||counts.get(k)!==1||c?.length!==1)continue;
+    const [from,to]=c[0],roads=stopSteps(to);
+    if(!text(from.road)||!text(to.road)||!compatible(a.road,to.road)||!compatible(b.road,from.road))continue;
+    const reversed=reverseStopList([from,to]),back=reversed.stops[1],steps=stopSteps(back);
+    const old=stopSteps(b),oldVia=b.via||[];
+    // Do not expand an already-entered path into a different multi-step path.
+    if(oldVia.length&&old.length!==steps.length)continue;
+    if(!oldVia.length&&steps.length>1&&text(b.movement))continue;
+    if(oldVia.length&&old.some((x,j)=>!compatible(x.road,steps[j].road)||
+      (text(x.movement)&&parseMovement(x.movement,j?old[j-1].road:a.road,x.road).delta!==parseMovement(steps[j].movement,j?steps[j-1].road:to.road,steps[j].road).delta)))continue;
+    if(!oldVia.length&&text(b.movement)&&parseMovement(b.movement,a.road,b.road).delta!==parseMovement(back.movement,to.road,back.road).delta)continue;
+    matched++;
+    const fill=(obj,field,value)=>{if(!text(obj[field])&&text(value)){obj[field]=value;filled++}};
+    fill(a,'road',to.road);fill(b,'road',from.road);
+    if(reversed.pending||roads.some(x=>!text(x.road)))continue;
+    if(steps.length>1){if(!oldVia.length)b.via=steps.slice(0,-1).map(()=>emptyStep());
+      b.via.forEach((x,j)=>{fill(x,'road',steps[j].road);fill(x,'movement',steps[j].movement)});
+    }
+    fill(b,'movement',back.movement);
+  }
+  return {stops:next,filled,matched};
+}
 function ownString(v,label,max=2000){
   if(typeof v!=='string'||v.length>max)throw Error(label+'格式无效或过长');
   return v;
@@ -313,5 +354,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

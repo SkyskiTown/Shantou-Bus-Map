@@ -119,3 +119,10 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 .official-end-tag{display:inline-block;border-radius:4px;background:#e9eef2;color:#405a68;font-weight:650;font-size:12px;padding:4px 8px;white-space:nowrap}
 .diagram-detail-list .official-end-tag{margin-left:6px}
 @media(max-width:760px){.station-start-control{gap:5px}}
+
+/* Manual announcement template builder */
+#announce-template.template-drop-ready{min-height:62px;padding:12px;border:2px dashed var(--border,#c5d6d6);border-radius:10px;transition:background .15s}
+#announce-template.template-drag-over{background:#e1f4f0;border-color:#187b74}
+#announce-template .template-row[draggable=true],#announce-add-station[draggable=true],#announce-add-prompt[draggable=true],.audio-asset[draggable=true]{cursor:grab}
+#special-bindings{margin:12px 0;padding:12px;border:1px solid var(--border,#c5d6d6);border-radius:10px}
+#special-binding-list .borrow-rule{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}

@@ -400,7 +400,7 @@ test('station audio resolves by historical stop name and reuses common prompt cl
   assert.deepEqual(a.map(x=>x.label),['下一站','旧站','请下车']);
   assert.equal(a[0].key,b[0].key);assert.equal(a[2].key,b[2].key);assert.notEqual(a[1].key,b[1].key);
   assert.deepEqual(A.stationList({outbound:{stops:[stop('甲','甲路'),C.emptyRow(),stop('乙','乙路')]}},'outbound').map(s=>s.index),[1,3]);
-  assert.throws(()=>A.validateTemplate([]),/片段/);assert.throws(()=>A.validateTemplate([{kind:'prompt',label:''}]),/无效/);
+  assert.deepEqual(A.validateTemplate([]),[]);assert.deepEqual(A.resolveTemplate([],'甲站'),[]);assert.throws(()=>A.validateTemplate([{kind:'prompt',label:''}]),/无效/);
 });
 
 test('company classification preserves legacy data, independent same-number routes and operator transfers',()=>{
@@ -465,9 +465,8 @@ test('multilingual route identities, distinct language recordings and exact shar
   assert.equal(A.routeScopeForRoute({...base,number:'11',period:'新版'}),s);
   assert.equal(A.routeScopeForRoute({...base,id:''}),shared);
   assert.notEqual(A.routeScopeForRoute(other),A.scopeForRoute(other));
-  const order=A.makeMultilingualTemplate();
+  const order=['zh','teo','en'].flatMap(lang=>[{kind:'station',lang},{kind:'prompt',label:'提示语',lang}]);
   assert.deepEqual(order.map(p=>p.lang),['zh','zh','teo','teo','en','en']);
-  assert.deepEqual(A.reorderLanguages(order,['teo','zh','en']).map(p=>p.lang),['teo','teo','zh','zh','en','en']);
   assert.throws(()=>A.validateTemplate([{kind:'station',lang:'unknown'}]),/语种/);
   const parts=A.resolveTemplate(order,'同名站',s);
   assert.equal(new Set(parts.map(p=>p.key)).size,6);
@@ -487,7 +486,7 @@ test('cross-operator borrowing is explicit, filtered, ordered and direct without
   const shared=A.scopeForRoute({company:'乙公交',period:'2024'});
   const first=A.scopeForRoute({company:'甲公交',period:'2020'});
   const second=A.routeScopeForRoute({id:'source2',company:'丙公交',period:'2017'});
-  const parts=A.resolveTemplate(A.makeMultilingualTemplate(),'同站',target);
+  const parts=A.resolveTemplate(['zh','teo','en'].flatMap(lang=>[{kind:'station',lang},{kind:'prompt',label:'提示语',lang}]),'同站',target);
   const asset=(kind,label,s,lang)=>({key:A.key(kind,label,s,lang),scope:s});
   const a=asset('station','同站',first,'zh'),b=asset('station','同站',second,'zh');
   const t=asset('station','同站',first,'teo'),p=asset('prompt','提示语',first,'zh');
@@ -520,7 +519,7 @@ test('independent named-format scopes retain stable base route and reuse only th
   assert.equal(A.validateDefaultFormat(base,f1),f1);
   assert.equal(A.validateDefaultFormat(base,base),base);
   assert.throws(()=>A.validateDefaultFormat(base,A.formatScope('another','f1')),/关联/);
-  const order=A.makeMultilingualTemplate(),p=A.resolveTemplate(order,'同站',f1)[0];
+  const order=['zh','teo','en'].flatMap(lang=>[{kind:'station',lang},{kind:'prompt',label:'提示语',lang}]),p=A.resolveTemplate(order,'同站',f1)[0];
   const a={key:A.key('station','同站',base,'zh')},b={key:A.key('station','同站',shared,'zh')},c={key:p.key},d={key:A.key('station','同站',f2,'zh')};
   const assets=new Map([[b.key,b],[d.key,d]]);
   assert.equal(A.partAsset(p,f1,shared,assets),b);
@@ -895,4 +894,34 @@ test('formal terminus can precede an optional final stop, with independent rever
   assert.ok(list[1].isEnd);
   assert.equal(A.formalEndIndex(A.stationList({outbound:{stops:original}},'outbound')),2);
   assert.throws(()=>C.validateRoute({...r,outbound:{heading:'',stops:marked.map((s,i)=>i===2?{...s,isStart:true}:s)}}),/正式首站不能位于终点站之后/);
+});
+
+test('reverse supplement keeps distinct target stations, original filled fields and explicit termini',()=>{
+  const src=[stop('甲','甲路'),{...stop('乙','乙路','右转'),via:[{road:'中间路',movement:'左转'}]},stop('丙','丙路','直行'),stop('丁','丁路','左转')];
+  const dst=[{...stop('丁','',''),isStart:true},stop('另一个站','另一路','右转'),stop('丙','',''),stop('乙','',''),{...stop('甲','',''),isEnd:true}];
+  const before=JSON.stringify(dst),sourceBefore=JSON.stringify(src),result=C.supplementReverseStops(src,dst);
+  assert.equal(JSON.stringify(dst),before);assert.equal(JSON.stringify(src),sourceBefore);
+  assert.deepEqual(result.stops.map(s=>s.station),dst.map(s=>s.station));
+  assert.equal(result.stops[0].road,'');assert.deepEqual(result.stops[1],dst[1]);
+  assert.equal(result.stops[2].road,'丙路');assert.equal(result.stops[3].road,'乙路');assert.equal(result.stops[3].movement,'直行');
+  assert.deepEqual(result.stops[4].via,[{road:'中间路',movement:'左转'}]);assert.equal(result.stops[4].movement,'右转');
+  assert.equal(result.stops[0].isStart,true);assert.equal(result.stops[4].isEnd,true);
+  const conflict=[stop('乙','不同道路'),stop('甲','','')];
+  assert.deepEqual(C.supplementReverseStops(src,conflict).stops,conflict);
+  const blank=[stop('乙','',''),C.emptyRow(),stop('甲','','')];
+  assert.deepEqual(C.supplementReverseStops(src,blank).stops,blank);
+  const repeat=[stop('乙','',''),stop('甲','',''),stop('乙','',''),stop('甲','','')];
+  assert.deepEqual(C.supplementReverseStops(src,repeat).stops,repeat);
+});
+test('blank templates and two manual categories with validated directional station bindings',()=>{
+  const A=require('../announcement.js'),base=A.routeScopeForRoute({id:'r'}),format=A.formatScope('r','user-created');
+  assert.deepEqual(A.validateTemplate([]),[]);assert.deepEqual(A.resolveTemplate([],'甲站',base),[]);
+  assert.equal(A.validateFormatKind('standard'),'standard');assert.equal(A.validateFormatKind('special'),'special');
+  assert.throws(()=>A.validateFormatKind('preset'));
+  const row={direction:'outbound',index:2,name:'甲站',format};
+  assert.deepEqual(A.validateSpecialBindings([row],base),[row]);
+  assert.throws(()=>A.validateSpecialBindings([row,row],base));
+  assert.throws(()=>A.validateSpecialBindings([{...row,format:A.formatScope('another','x')}],base));
+  const snapshot={clips:[],settings:[['formatName:'+format,'自行创建'],['formatKind:'+format,'special'],['template:'+format,[]],['specialBindings:'+base,[row]]]};
+  assert.equal(A.validateSyncSnapshot(snapshot),snapshot);
 });

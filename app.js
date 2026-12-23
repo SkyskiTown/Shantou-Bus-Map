@@ -212,7 +212,13 @@ function copyDirection(source){
   const target=source==='outbound'?'inbound':'outbound',from=source==='outbound'?'去程':'回程',to=source==='outbound'?'回程':'去程';
   const result=C.reverseStopList(draft[source].stops),existing=draft[target].stops.filter(C.hasStopData).length;
   if(!result.filled){showToast(from+'没有已填写的站点，暂不能复制');return}
-  if((existing||trim(draft[target].heading))&&!confirm('将'+from+'反向复制到'+to+'？'+to+'现有 '+existing+' 行已填写资料将被替换。已保存线路在点击保存之前不受影响。'))return;
+  if(existing||trim(draft[target].heading)){
+    const supplement=C.supplementReverseStops(draft[source].stops,draft[target].stops);
+    draft[target]={...draft[target],stops:supplement.stops};
+    renderRows(target);persist();
+    const notice='已保留'+to+'全部原有站点及资料，匹配 '+supplement.matched+' 个反向相邻路段，补充 '+supplement.filled+' 项空缺道路或行驶方式。';
+    message(notice,'success');showToast(notice);return;
+  }
   draft[target]={heading:'',stops:result.stops};
   renderRows(target);message('');persist();
   const notice='已将'+from+'反向复制到'+to+'，共 '+result.stops.length+' 行（'+result.filled+' 行有资料）。';
