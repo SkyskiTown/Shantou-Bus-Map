@@ -1086,31 +1086,25 @@ test('route 3 terminal loop shares Minzu and continues through Wai Ma Road West 
     assert.deepEqual(runs.map(x=>x.road),['外马路','升平路','民族路','中山路']);
     const last=out.segments.at(-1).points,dx=last.at(-1).x-last.at(-2).x,dy=last.at(-1).y-last.at(-2).y;
     assert.deepEqual(runs[0].dir,[Math.sign(dx||0),Math.sign(dy||0)],'the departure must continue the arrival heading, never turn around');
+    // Both schematic views must agree on the physical topology.
+    const straight=out.segments.find(s=>s.from==='升平路'&&s.road==='南海路');
+    assert.deepEqual(straight.edgeRoads,['升平路','升平路','南海路']);
+    const [a,b,c,d]=straight.points,ux=b.x-a.x,uy=b.y-a.y,vx=c.x-b.x,vy=c.y-b.y,wx=d.x-c.x,wy=d.y-c.y;
+    assert.ok(Math.abs(ux*vx+uy*vy)<1e-6&&Math.abs(ux*vy-uy*vx)>1e-6,'real route bends within Shengping, not at Minzu or Nanhai');
+    assert.ok(Math.abs(vx*wy-vy*wx)<1e-6&&vx*wx+vy*wy>0,'Shengping and Nanhai join in a straight line');
+    const edges=out.segments.filter(s=>s.stationIndex>out.stations.find(s=>s.name==='金凤坛').index)
+      .flatMap(s=>s.points.slice(1).map((q,i)=>({road:s.edgeRoads[i],dir:[Math.sign(q.x-s.points[i].x),Math.sign(q.y-s.points[i].y)]})));
+    const changes=edges.slice(1).flatMap((e,i)=>e.road===edges[i].road?[]:[[edges[i].road,e.road,edges[i].dir[0]*e.dir[1]-edges[i].dir[1]*e.dir[0]]]);
+    assert.deepEqual(changes,[['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]],'preserve every recorded outbound road change');
+    const sameRoadBends=edges.slice(1).flatMap((e,i)=>e.road===edges[i].road&&e.dir.some((v,j)=>v!==edges[i].dir[j])?[e.road]:[]);
+    assert.deepEqual(sameRoadBends,['升平路'],'the sole bend within an unchanged road is Shengping, never Nanhai Cross Road');
+    for(const st of out.stations.slice(-3)){
+      assert.ok(edgeList.some(e=>e.road===st.road&&[e.a,e.b].some(p=>Math.hypot(p.x-st.point.x,p.y-st.point.y)<1e-6)),'station must be on its recorded road');
+    }
     if(model===overlay){
-      const straight=out.segments.find(s=>s.from==='升平路'&&s.road==='南海路');
-      assert.deepEqual(straight.edgeRoads,['升平路','南海路']);
-      const [a,b,c]=straight.points,ux=b.x-a.x,uy=b.y-a.y,vx=c.x-b.x,vy=c.y-b.y;
-      assert.ok(Math.abs(ux*vy-uy*vx)<1e-6&&ux*vx+uy*vy>0,'Shengping and Nanhai join in a straight line');
-      const guide=D.continuousWestRoadGuide(out),arm=out.segments.find(s=>s.from==='民族路'&&s.road==='升平路');
-      assert.ok(guide,'Shengping has a second road arm at Minzu');
-      const [j,g]=guide.points,other=arm.points.at(-1);
-      assert.deepEqual(j,arm.points.at(-2));
-      assert.ok(Math.abs((g.x-j.x)*(other.x-j.x)+(g.y-j.y)*(other.y-j.y))<1e-6,'the two Shengping arms meet at a right angle');
-      assert.ok(!edgeList.some(e=>e.road==='升平路'&&((e.a.x===g.x&&e.a.y===g.y)||(e.b.x===g.x&&e.b.y===g.y))),'road-only arm must not carry a bus lane');
-      const edges=out.segments.filter(s=>s.stationIndex>out.stations.find(s=>s.name==='金凤坛').index)
-        .flatMap(s=>s.points.slice(1).map((q,i)=>({road:s.edgeRoads[i],dir:[Math.sign(q.x-s.points[i].x),Math.sign(q.y-s.points[i].y)]})));
-      const changes=edges.slice(1).flatMap((e,i)=>e.road===edges[i].road?[]:[[edges[i].road,e.road,edges[i].dir[0]*e.dir[1]-edges[i].dir[1]*e.dir[0]]]);
-      assert.deepEqual(changes,[['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]],'preserve every recorded outbound road change');
-      for(let k=0;k<4;k++){
-        const rotated=D.continuousWestRoadGuide(D.rotateRouteChunk(out,k));
-        assert.deepEqual(rotated.points,guide.points.map(p=>D.rotatePoint(p,k)));
+      for(const key of ['outbound','inbound']){
+        assert.deepEqual(D.buildSingleRoute(r[key],r,key).chunks,overlay.layers.filter(l=>l.direction===key).map(l=>l.chunk),'single-direction view uses the same layout');
       }
-
-    }else{
-      const bend=out.segments.find(s=>s.from==='升平路'&&s.road==='南海路');
-      assert.deepEqual(bend.edgeRoads,['升平路','升平路','南海路']);
-      const [a,b,c]=bend.points,ux=b.x-a.x,uy=b.y-a.y,vx=c.x-b.x,vy=c.y-b.y;
-      assert.ok(Math.abs(ux*vx+uy*vy)<1e-6&&Math.abs(ux*vy-uy*vx)>1e-6);
     }
     const turns=runs.slice(1).map((x,i)=>runs[i].dir[0]*x.dir[1]-runs[i].dir[1]*x.dir[0]);
     assert.deepEqual(turns,[-1,1,1],'all three recorded return turns must be preserved with no additional turn');

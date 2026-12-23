@@ -387,10 +387,12 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
   }
   return best;
 }
-// Route 3's registered road changes are authoritative. The common Shengping
-// arm continues straight into Nanhai; the road's other arm at Minzu is a
-// road-only guide, not an invented bus manoeuvre. Keep terminal through-running.
-function continuousWestLoopArrival(chunk,opposite,network=false){
+// The verified Route 3 terminal circuit uses a right-angle bend within
+// Shengping Road, then goes straight into Nanhai Road. Both directions
+// share the Minzu arm and the portion of Shengping between Minzu and
+// Wai Ma Road. No bend is needed in Nanhai Cross Road, and the terminal
+// is a through stop (arrival and departure headings agree).
+function continuousWestLoopArrival(chunk,opposite){
   const tail=chunk.stations.slice(-4),back=opposite?.stations.slice(0,2);
   if(tail.map(s=>s.name).join('|')!=='金凤坛|总工会|南海横路|外马路西'||
      back?.map(s=>s.name).join('|')!=='外马路西|金凤坛')return null;
@@ -399,31 +401,17 @@ function continuousWestLoopArrival(chunk,opposite,network=false){
   if(JSON.stringify(spec(legs))!==JSON.stringify([['中山路','民族路',-1],['民族路','升平路',-1],['升平路','南海路',0],['南海路','南海横路',1],['南海横路','外马路',1]])||
      JSON.stringify(spec(returns))!==JSON.stringify([['外马路','升平路',-1],['升平路','民族路',1],['民族路','中山路',1]]))return null;
   const [m,z,n,h,w]=legs,heading=z.heading;
-  if(network){
-    // Preserve the established full-network seed and shared station grid.
-    // Only schematic geometry is changed. The named-road corner at Minzu
-    // remains fixed; the return joins the horizontal arm ahead of the stop.
-    const joint=z.points.at(-2),horizontal=advance(joint,heading,216),bend=advance(horizontal,heading,48);
-    const after=mod(heading+1,4),roadChange=advance(bend,after,48),union=advance(roadChange,after,104);
-    const hCorner=advance(union,after,48),cross=advance(hCorner,mod(after+1,4),96);
-    const wCorner=advance(cross,mod(after+1,4),48),terminal=advance(wCorner,mod(after+2,4),128);
-    const patched=[m,segmentShape(z,[...z.points.slice(0,-1),horizontal]),
-      segmentShape(n,[horizontal,bend,roadChange,union],false,['升平路','升平路','南海路']),
-      segmentShape(h,[union,hCorner,cross]),segmentShape(w,[cross,wCorner,terminal])];
-    return {...chunk,continuousWestLoop:true,segments:[...chunk.segments.slice(0,-legs.length),...patched],
-      stations:[...chunk.stations.slice(0,-3),{...tail[1],point:union},{...tail[2],point:cross},{...tail[3],point:terminal}]};
-  }
-  const joint=z.points.at(-2),horizontal=advance(joint,heading,152);
-  const roadChange=advance(horizontal,heading,48),union=advance(roadChange,heading,104);
-  const hCorner=advance(union,heading,48),after=mod(heading+1,4);
-  // Illustrative unpinned bend on the outbound-only cross-street. This is
-  // not a recorded road change or a surveyed location.
-  const crossBend=advance(hCorner,after,160),cross=advance(crossBend,mod(after+1,4),150);
-  const wCorner=advance(cross,mod(after+1,4),48),terminal=advance(wCorner,mod(after+2,4),90);
+  // The illustrative lengths leave the Wai Ma Road intersection strictly
+  // inside the common Shengping arm, and the terminal before that crossing.
+  // In the rotated local frame: Minzu goes north, Shengping west then north,
+  // Nanhai north, Nanhai Cross east, Wai Ma south, return east on Shengping.
+  const joint=z.points.at(-2),horizontal=advance(joint,heading,216),bend=advance(horizontal,heading,48);
+  const after=mod(heading+1,4),roadChange=advance(bend,after,48),union=advance(roadChange,after,104);
+  const hCorner=advance(union,after,48),cross=advance(hCorner,mod(after+1,4),96);
+  const wCorner=advance(cross,mod(after+1,4),48),terminal=advance(wCorner,mod(after+2,4),128);
   const patched=[m,segmentShape(z,[...z.points.slice(0,-1),horizontal]),
-    segmentShape(n,[horizontal,roadChange,union],false,['升平路','南海路']),
-    segmentShape(h,[union,hCorner,crossBend,cross],false,['南海路','南海横路','南海横路']),
-    segmentShape(w,[cross,wCorner,terminal])];
+    segmentShape(n,[horizontal,bend,roadChange,union],false,['升平路','升平路','南海路']),
+    segmentShape(h,[union,hCorner,cross]),segmentShape(w,[cross,wCorner,terminal])];
   return {...chunk,continuousWestLoop:true,segments:[...chunk.segments.slice(0,-legs.length),...patched],
     stations:[...chunk.stations.slice(0,-3),{...tail[1],point:union},{...tail[2],point:cross},{...tail[3],point:terminal}]};
 }
@@ -465,22 +453,6 @@ function fitContinuousWestArrival(raw,aligned,placed,planned){
   }
   if(!best||best.cost>=1e6)return aligned;
   return {...aligned,segments:[...aligned.segments.slice(0,-5),...legs.map((s,i)=>segmentShape(s,best.points[i],false,best.rs[i]))]};
-}
-// The reference map shows Shengping's second arm meeting Minzu at the
-// same corner. It is a perpendicular road extension, not a bus segment.
-// Derive it after layout/rotation, so no geometry or route arrows are added
-// to unrelated services.
-function continuousWestRoadGuide(chunk){
-  if(!chunk.continuousWestLoop)return null;
-  const s=chunk.segments.findLast(s=>s.from==='民族路'&&s.road==='升平路');
-  if(!s)return null;
-  const k=s.edgeRoads.indexOf('升平路');
-  if(k<1)return null;
-  const p=s.points[k-1],q=s.points[k],r=s.points[k+1];
-  const dx=q.x-p.x,dy=q.y-p.y,ux=r.x-q.x,uy=r.y-q.y,len=Math.hypot(dx,dy);
-  if(len<1e-6||Math.hypot(ux,uy)<1e-6||Math.abs(dx*ux+dy*uy)>1e-6)return null;
-  const end={x:q.x+dx/len*84,y:q.y+dy/len*84};
-  return {road:'升平路',points:[q,end]};
 }
 // Reuse the straight, common arm of the explicitly verified curved arrival.
 // The departure must continue in the arrival heading, then take its recorded
@@ -661,13 +633,13 @@ function multiStopTerminalFit(raw,roads,reuse,start,a,b,ai,bi,sh,th,turn){
 // advance, if that is sufficient for a verified curved terminal approach.
 // No stop order, road name, or recorded turn is changed. Only applies to a
 // same-service loop with real intervening stops and a matching common suffix.
-function prepareTerminalLoop(chunk,opposite,network=false){
+function prepareTerminalLoop(chunk,opposite){
   if(chunk.stations.length<3||!opposite||opposite.stations.length<2)return chunk;
   const terminal=chunk.stations.at(-1),first=opposite.stations[0],second=opposite.stations[1];
   if(stationKey(terminal)!==stationKey(first))return chunk;
   const prior=chunk.stations.find(s=>stationKey(s)===stationKey(second));
   if(!prior||prior.index>=chunk.stations.at(-2).index)return chunk;
-  const continuous=continuousWestLoopArrival(chunk,opposite,network);
+  const continuous=continuousWestLoopArrival(chunk,opposite);
   if(continuous)return continuous;
   const back=indexedPath(opposite),lo=back.stations.get(first.index),hi=back.stations.get(second.index);
   const last=chunk.segments.at(-1);
@@ -1000,8 +972,16 @@ function separateCorridors(chunk,placed,planned=[],verifiedRoads=[]){
 function finishChunk(chunk,anchors,placed){
   return separateCorridors(separateStations(chunk,anchors,placed),placed);
 }
-function buildSingleRoute(direction){
+function buildSingleRoute(direction,route=null,key=null){
   const model=buildRoute(direction);
+  // Use the same verified terminal-circuit geometry in all display modes,
+  // rather than showing an unrelated bend when switching to one direction.
+  if(route&&(key==='outbound'||key==='inbound')){
+    const out=key==='outbound'?model:buildRoute(route.outbound),back=key==='inbound'?model:buildRoute(route.inbound);
+    if(out.chunks.some(c=>continuousWestLoopArrival(c,back.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(c.stations.at(-1)||{}))))){
+      return {...model,chunks:buildOverlay(route).layers.filter(l=>l.direction===key).map(l=>l.chunk)};
+    }
+  }
   return {...model,chunks:model.chunks.map(chunk=>{
     const pins=new Map(),counts=new Map();
     for(const st of chunk.stations){const key=stationKey(st);counts.set(key,(counts.get(key)||0)+1)}
@@ -1428,7 +1408,7 @@ function buildNetworkSchematic(routes){
     for(const direction of ['outbound','inbound']){
       const model=models[direction];gaps+=model.gaps;
       for(const raw of model.chunks){
-        const chunk=direction==='outbound'?prepareTerminalLoop(raw,models.inbound.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(raw.stations.at(-1)||{})),true):raw;
+        const chunk=direction==='outbound'?prepareTerminalLoop(raw,models.inbound.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(raw.stations.at(-1)||{}))):raw;
         if(!chunk.stations.length&&!chunk.segments.length)continue;
         chunks.push({routeId:route.id,direction,chunk,order:chunks.length});
         if(chunk.originRoad)roads.add(chunk.originRoad);
@@ -1550,5 +1530,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {continuousWestRoadGuide,stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });
