@@ -11477,12 +11477,8 @@
           "movement": "右转",
           "via": [
             {
-              "road": "外马路",
-              "movement": "左转"
-            },
-            {
               "road": "升平路",
-              "movement": "左转"
+              "movement": "右转"
             },
             {
               "road": "民族路",
