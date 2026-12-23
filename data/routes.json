@@ -11303,13 +11303,13 @@
         },
         {
           "station": "梅园",
-          "road": "",
+          "road": "长平路",
           "movement": "直行"
         },
         {
           "station": "东厦南路口(长平路)",
           "road": "长平路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "体育学校",
