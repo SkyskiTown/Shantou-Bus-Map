@@ -633,7 +633,8 @@
           {
             "station": "万吉工业区",
             "road": "",
-            "movement": ""
+            "movement": "",
+            "isStart": true
           },
           {
             "station": "龟桥北路",
@@ -11771,7 +11772,8 @@
         {
           "station": "万吉工业区",
           "road": "",
-          "movement": ""
+          "movement": "",
+          "isStart": true
         },
         {
           "station": "龟桥北路",
