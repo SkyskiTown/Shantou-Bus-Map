@@ -7,16 +7,32 @@ const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500,DEFAULT_STOPS=2
 const text=v=>typeof v==='string'?v.trim():'';
 const emptyRow=()=>({station:'',road:'',movement:''});
 const hasStepData=s=>!!(text(s.road)||text(s.movement));
-const hasStopData=r=>!!(text(r.station)||hasStepData(r)||(r.via||[]).some(hasStepData)||r.isStart===true);
+const hasStopData=r=>!!(text(r.station)||hasStepData(r)||(r.via||[]).some(hasStepData)||r.isStart===true||r.isEnd===true);
 const hasIncomingSteps=r=>!!(text(r.movement)||(r.via||[]).some(hasStepData));
 // Explicit start follows the station record when rows move; older data defaults to the first row.
 function startStopIndex(stops){
   const i=stops.findIndex(s=>s.isStart===true);
   return i>=0?i:stops.length?0:-1;
 }
+function endStopIndex(stops){
+  const i=stops.findIndex(s=>s.isEnd===true);
+  return i>=0?i:stops.length-1;
+}
 function setStartStop(stops,index){
   if(!Number.isInteger(index)||index<0||index>=stops.length)throw Error('首站位置无效');
+  if(index>endStopIndex(stops))throw Error('正式首站不能位于终点站之后');
   return stops.map((s,i)=>{const next={...s};delete next.isStart;if(i===index)next.isStart=true;return next});
+}
+function setEndStop(stops,index){
+  if(!Number.isInteger(index)||index<0||index>=stops.length)throw Error('终点站位置无效');
+  if(index<startStopIndex(stops))throw Error('正式终点站不能位于首站之前');
+  return stops.map((s,i)=>{const next={...s};delete next.isEnd;if(i===index)next.isEnd=true;return next});
+}
+function reverseTerminals(stop,source){
+  delete stop.isStart;delete stop.isEnd;
+  if(source.isEnd===true)stop.isStart=true;
+  if(source.isStart===true)stop.isEnd=true;
+  return stop;
 }
 // Intermediate steps keep their order. The last step always enters the actual
 // station road, which keeps older single-step records and JSON backups readable.
@@ -27,6 +43,7 @@ function withStopSteps(stop,steps){
   const last=steps[steps.length-1],r={station:stop.station,road:last.road,movement:last.movement};
   if(stop.gapBefore===true)r.gapBefore=true;
   if(stop.isStart===true)r.isStart=true;
+  if(stop.isEnd===true)r.isEnd=true;
   if(steps.length>1)r.via=steps.slice(0,-1).map(x=>({road:x.road,movement:x.movement}));
   return r;
 }
@@ -112,10 +129,10 @@ function reverseStopList(stops){
   for(let i=rows.length-1;i>=0;i--){
     const current=rows[i];
     if(i===rows.length-1){
-      reversed.push({station:current.station,road:current.road,movement:''});
+      reversed.push(reverseTerminals({station:current.station,road:current.road,movement:''},current));
       continue;
     }
-    if(rows[i+1].gapBefore){reversed.push({station:current.station,road:current.road,movement:'',gapBefore:true});pending++;continue}
+    if(rows[i+1].gapBefore){reversed.push(reverseTerminals({station:current.station,road:current.road,movement:'',gapBefore:true},current));pending++;continue}
     const forward=stopSteps(rows[i+1]),backward=[];
     for(let j=forward.length-1;j>=0;j--){
       const from=j===0?current.road:forward[j-1].road;
@@ -125,7 +142,7 @@ function reverseStopList(stops){
       else pending++;
       backward.push({road:from,movement});
     }
-    const reversedStop=withStopSteps(current,backward);delete reversedStop.gapBefore;delete reversedStop.isStart;reversed.push(reversedStop);
+    const reversedStop=withStopSteps(current,backward);delete reversedStop.gapBefore;reversed.push(reverseTerminals(reversedStop,current));
   }
   // Keep the original row count; empty placeholders remain at the end so
   // they do not precede the first stop of the reversed direction.
@@ -139,12 +156,16 @@ function ownString(v,label,max=2000){
 function validateDirection(d,label){
   if(!d||typeof d!=='object'||!Array.isArray(d.stops)||d.stops.length>MAX_STOPS)throw Error(label+'格式无效（每方向最多500站）');
   if(d.stops.filter(r=>r?.isStart===true).length>1)throw Error(label+'只能设置一个正式首站');
+  if(d.stops.filter(r=>r?.isEnd===true).length>1)throw Error(label+'只能设置一个正式终点站');
+  if(startStopIndex(d.stops)>endStopIndex(d.stops))throw Error(label+'正式首站不能位于终点站之后');
   return {heading:ownString(d.heading,label+'起始方向',300),stops:d.stops.map((r,i)=>{
     if(!r||typeof r!=='object')throw Error(label+'第'+(i+1)+'站格式无效');
     const stop={station:ownString(r.station,'站点',300),road:ownString(r.road,'道路',300),movement:ownString(r.movement,'行驶描述')};
     if(r.gapBefore===true)stop.gapBefore=true;
     if(r.isStart!==undefined&&typeof r.isStart!=='boolean')throw Error(label+'第 '+(i+1)+' 站首站标记格式无效');
     if(r.isStart===true)stop.isStart=true;
+    if(r.isEnd!==undefined&&typeof r.isEnd!=='boolean')throw Error(label+'第 '+(i+1)+' 站终点站标记格式无效');
+    if(r.isEnd===true)stop.isEnd=true;
     if(r.via!==undefined){
       if(!Array.isArray(r.via)||r.via.length>=MAX_STEPS)throw Error(label+'第 '+(i+1)+' 站行驶步骤格式无效（最多 '+MAX_STEPS+' 步）');
       if(r.via.length)stop.via=r.via.map((v,j)=>{
@@ -292,5 +313,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,setStartStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

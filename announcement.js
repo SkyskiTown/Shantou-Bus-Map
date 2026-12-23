@@ -128,8 +128,9 @@ function resolveTemplate(template,station,scope=GLOBAL_SCOPE){
   });
 }
 function stationList(route,direction){
-  return (route?.[direction]?.stops||[]).map((s,i)=>({index:i+1,name:String(s.station||'').trim(),road:String(s.road||'').trim(),...(s.isStart===true?{isStart:true}:{})})).filter(s=>s.name);
+  return (route?.[direction]?.stops||[]).map((s,i)=>({index:i+1,name:String(s.station||'').trim(),road:String(s.road||'').trim(),...(s.isStart===true?{isStart:true}:{}),...(s.isEnd===true?{isEnd:true}:{})})).filter(s=>s.name);
 }
+function formalEndIndex(list){const i=list.findIndex(s=>s.isEnd===true);return i>=0?i:list.length-1;}
 const clone=v=>JSON.parse(JSON.stringify(v));
 let deps=null,dbPromise=null,clips=new Map(),templates=new Map(),borrows=new Map(),formats=new Map(),defaultFormats=new Map(),scope=GLOBAL_SCOPE,template=clone(DEFAULT_TEMPLATE),ready=false;
 let audioScope=GLOBAL_SCOPE;
@@ -242,7 +243,7 @@ function renderPlayer(){
   const st=stations[current],next=stations[current+1];
   $('announce-position').textContent=st?(current+1)+' / '+stations.length:'0 / 0';
   $('announce-station-name').textContent=st?.name||'尚无站点';
-  $('announce-next-name').textContent=next?'下一站：'+next.name:st?'终点站':'请先填写站名';
+  $('announce-next-name').textContent=st?.isEnd?'终点站':next?'下一站：'+next.name:st?'终点站':'请先填写站名';
   $('announce-prev').disabled=!st||current===0;$('announce-next').disabled=!next;
   $('announce-play').disabled=!st||busy||!ready;$('announce-stop').disabled=!busy;
   $('audio-use-station').disabled=!st||uploading;
@@ -251,7 +252,7 @@ function renderPlayer(){
     const title=parent?'线路共用音频':common?'公司时期共用音频':borrowed?'借用音频 · '+scopeLabel(clipScope(s.asset)):'';
     return '<span class="audio-piece'+(!s.asset?' missing':borrowed?' borrowed':'')+'"'+(title?' title="'+esc(title)+'"':'')+'>'+esc(partTitle(s))+(s.asset?'':'（缺音频）')+(borrowed?'<small class="borrowed-source">借用：'+esc(scopeLabel(clipScope(s.asset)))+'</small>':'')+'</span>';
   }).join('<span class="piece-plus">＋</span>'):'';
-  $('announce-stations').innerHTML=stations.map((s,i)=>'<button type="button" class="announce-station'+(i===current?' selected':'')+'" data-station-index="'+i+'" aria-pressed="'+(i===current)+'"><b>'+s.index+'</b><span>'+esc(s.name)+(s.isStart?'（首站）':'')+'</span><small>'+esc(s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
+  $('announce-stations').innerHTML=stations.map((s,i)=>'<button type="button" class="announce-station'+(i===current?' selected':'')+'" data-station-index="'+i+'" aria-pressed="'+(i===current)+'"><b>'+s.index+'</b><span>'+esc(s.name)+(s.isStart?'（首站）':'')+(s.isEnd?'（终点站）':'')+'</span><small>'+esc(s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
 }
 function languageOptions(selected){
   return [...LANGUAGE_ORDER,''].map(l=>'<option value="'+l+'"'+(l===selected?' selected':'')+'>'+LANGUAGES[l]+'</option>').join('');
@@ -406,7 +407,7 @@ async function play(){
   const token=++generation;busy=true;setState('准备播放');renderPlayer();msg('');
   try{
     await schedule(parts.map(s=>s.asset),()=>{
-      if($('announce-auto').value==='1'&&current<stations.length-1){
+      if($('announce-auto').value==='1'&&current<formalEndIndex(stations)){
         setState('等待下一站');const sec=Math.max(0,Math.min(120,Number($('announce-interval').value)||0));
         timer=setTimeout(()=>{if(token!==generation)return;current++;renderPlayer();play()},sec*1000);
       }else{busy=false;setState('播放完毕');renderPlayer()}
@@ -589,5 +590,5 @@ async function replaceSyncSnapshot(data){
   hydrate(data);ready=true;
 }
 
-return {init,refresh,select,play,stop,syncSnapshot:getAll,validateSyncSnapshot,replaceSyncSnapshot,key,scopeForRoute,routeScopeForRoute,routeScopeId,formatScope,formatId,baseScope,validateFormatName,validateDefaultFormat,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,makeMultilingualTemplate,reorderLanguages,partAsset,validateBorrowRules,ruleMatches};
+return {init,refresh,select,play,stop,syncSnapshot:getAll,validateSyncSnapshot,replaceSyncSnapshot,key,scopeForRoute,routeScopeForRoute,routeScopeId,formatScope,formatId,baseScope,validateFormatName,validateDefaultFormat,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,formalEndIndex,makeMultilingualTemplate,reorderLanguages,partAsset,validateBorrowRules,ruleMatches};
 });

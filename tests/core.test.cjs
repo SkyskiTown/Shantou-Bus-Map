@@ -864,3 +864,35 @@ test('formal start keeps known preceding connections but does not invent unrecor
   const group=D.buildNetworkSchematic([r]).components[0];
   assert.ok(group.stations.find(s=>s.name==='首站').refs[0].isStart);
 });
+
+test('formal terminus can precede an optional final stop, with independent reversible endpoint flags',()=>{
+  const original=[stop('外马路西','外马路'),stop('万吉工业区','工业路','右转'),stop('矢崎（班次进入）','')];
+  const marked=C.setEndStop(original,1);
+  assert.equal(C.endStopIndex(original),2);
+  assert.equal(C.endStopIndex(marked),1);
+  assert.equal(marked[1].isEnd,true);
+  assert.equal(marked[2].station,'矢崎（班次进入）');
+  assert.deepEqual(marked.map(({isEnd,...x})=>x),original);
+  assert.equal(C.withStopSteps(marked[1],C.stopSteps(marked[1])).isEnd,true);
+  assert.equal(C.endStopIndex(C.insertStop(marked,0)),2);
+  const reverse=C.reverseStopList(marked).stops;
+  assert.equal(C.startStopIndex(reverse),1);
+  assert.equal(reverse[1].station,'万吉工业区');
+  assert.equal(reverse[1].isStart,true);
+  assert.throws(()=>C.setStartStop(marked,2),/不能位于终点站之后/);
+  const r=route('end-flex','3',{heading:'',stops:marked});
+  assert.equal(C.validateProject(JSON.parse(JSON.stringify(proj(r)))).routes[0].outbound.stops[1].isEnd,true);
+  const m=D.buildSingleRoute(r.outbound);
+  assert.equal(m.records.length,3);
+  assert.ok(m.records[1].isEnd);
+  assert.equal(m.chunks[0].stations.length,2);
+  assert.ok(m.chunks[0].stations[1].isEnd);
+  assert.ok(D.buildOverlay(r).layers[0].chunk.stations[1].isEnd);
+  const net=D.buildNetworkSchematic([r]);assert.ok(net.components[0].stations.find(s=>s.name==='万吉工业区').refs[0].isEnd);
+  const A=require('../announcement.js'),list=A.stationList(r,'outbound');
+  assert.equal(A.formalEndIndex(list),1);
+  assert.equal(list.length,3);
+  assert.ok(list[1].isEnd);
+  assert.equal(A.formalEndIndex(A.stationList({outbound:{stops:original}},'outbound')),2);
+  assert.throws(()=>C.validateRoute({...r,outbound:{heading:'',stops:marked.map((s,i)=>i===2?{...s,isStart:true}:s)}}),/正式首站不能位于终点站之后/);
+});

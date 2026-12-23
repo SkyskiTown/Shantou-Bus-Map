@@ -113,3 +113,9 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 .set-start-btn:hover{background:#e8f4f2}
 .diagram-detail-list .official-start-tag{margin-left:6px}
 @media(max-width:760px){.set-start-btn{min-height:32px;padding:5px 9px}.station-start-control{margin-top:6px}}
+
+/* Optional endpoint after or before the official service. */
+.station-start-control{gap:5px;flex-wrap:wrap}
+.official-end-tag{display:inline-block;border-radius:4px;background:#e9eef2;color:#405a68;font-weight:650;font-size:12px;padding:4px 8px;white-space:nowrap}
+.diagram-detail-list .official-end-tag{margin-left:6px}
+@media(max-width:760px){.station-start-control{gap:5px}}

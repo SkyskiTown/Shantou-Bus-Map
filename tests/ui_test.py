@@ -1428,6 +1428,25 @@ with sync_playwright() as p:
     flex_rows.nth(0).locator("[data-action=set-start]").click()
     assert flex_rows.nth(0).locator("[data-official-start=true]").count()==1
     assert flexible.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    # The matching formal terminus may precede the optional last stop.
+    flexible.click("#copy-to-inbound")
+    flex_back=flexible.locator("#inbound-rows .station-row")
+    assert flex_back.count()==3
+    flex_back.nth(1).locator("[data-action=set-end]").click()
+    assert flex_back.nth(1).locator("[data-official-end=true]").count()==1
+    assert flex_back.nth(2).locator("[data-action=set-end]").count()==1
+    assert flex_back.nth(2).locator("[data-field=station]").input_value()=="矢崎(班次进入)"
+    flexible.click("#save-route")
+    flexible.reload()
+    assert flex_back.nth(1).locator("[data-official-end=true]").count()==1
+    flexible.click("#tab-announcement")
+    flexible.select_option("#announce-direction","inbound")
+    flexible.click("#announce-next")
+    assert flexible.locator("#announce-station-name").inner_text()=="万吉工业区"
+    assert flexible.locator("#announce-next-name").inner_text()=="终点站"
+    flexible.click("#announce-next")
+    assert flexible.locator("#announce-station-name").inner_text()=="矢崎(班次进入)"
+    assert flexible.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     flexible.close()
     browser.close()
 print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, atomic mocked GitHub save and recovery, mobile layout")
