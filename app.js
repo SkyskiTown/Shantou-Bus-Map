@@ -503,7 +503,8 @@ function lineChunkSvg(chunk,i,color,routeId,services,virtuals=[]){
 function overlaySvg(model,color,routeId,services,virtuals=[]){
   const layers=model.layers.map(l=>({...l,chunk:D.rotateRouteChunk(l.chunk,diagramRotation.line)}));
   const name=k=>k==='outbound'?'去程':'回程';
-  const all=layers.flatMap(l=>l.chunk.segments.flatMap(s=>s.points).concat(l.chunk.stations.map(s=>s.point)));
+  const guides=layers.map(l=>D.continuousWestRoadGuide(l.chunk)).filter(Boolean);
+  const all=layers.flatMap(l=>l.chunk.segments.flatMap(s=>s.points).concat(l.chunk.stations.map(s=>s.point))).concat(guides.flatMap(g=>g.points));
   const bounds=all.reduce((b,p)=>[Math.min(b[0],p.x),Math.min(b[1],p.y),Math.max(b[2],p.x),Math.max(b[3],p.y)],[0,0,0,0]);
   const minX=bounds[0]-225,minY=bounds[1]-130,w=Math.max(450,bounds[2]-minX+225),h=Math.max(260,bounds[3]-minY+130);
   const groups=new Map(),occupied=[],labels=[];
@@ -550,8 +551,12 @@ function overlaySvg(model,color,routeId,services,virtuals=[]){
     return '<g class="overlay-direction overlay-lines" data-direction="'+l.direction+'">'+pieces+'</g>';
   }).join('');
   const virtual=layers.map(l=>virtualMarkerSvg(l.chunk,virtuals.filter(v=>v.direction===l.direction),color,place)).join('');
-  const roads=displayRoads(layers,[...groups.values()]),roadText=roadLabelSvg(roads.labels,roads.edges,occupied,{x:minX,y:minY,w,h},'overlay-road-label');
-  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+virtual+labels.join('')+roadText)+'</div>';
+  const roads=displayRoads(layers,[...groups.values()]);
+  const guideEdges=guides.map(g=>({road:g.road,a:g.points[0],b:g.points[1],lanes:[]}));
+  const guideLabels=guideEdges.map(e=>({...e,required:true,candidates:[{a:e.a,b:e.b,point:{x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2}}]}));
+  const roadText=roadLabelSvg([...roads.labels,...guideLabels],[...roads.edges,...guideEdges],occupied,{x:minX,y:minY,w,h},'overlay-road-label');
+  const guidePaths=guides.map(g=>'<g class="road-only-guide" data-road="'+esc(g.road)+'"><title>'+esc(g.road+'的另一臂（道路示意，非本线路行车段）')+'</title><polyline points="'+pointString(g.points)+'" fill="none" stroke="#839499" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 4"/></g>').join('');
+  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',guidePaths+paths+arrowLayers.join('')+stations+virtual+labels.join('')+roadText)+'</div>';
 }
 function diagramRecordList(model,direction,services,virtuals=[]){
   const markers=(r,side)=>virtuals.filter(v=>v.index===r.index&&v.anchorName===r.station&&v.side===side).map(v=>'<li class="entry-virtual" data-virtual-id="'+esc(v.id)+'"><strong>虚拟站</strong> '+esc(v.name)+'</li>').join('');
@@ -562,6 +567,7 @@ function renderOverlay(r,color){
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+' · 去程 '+a.stations+' 站 / 回程 '+b.stations+' 站 · '+(a.stepCount+b.stepCount)+' 个行驶步骤'+(a.gaps+b.gaps?' · '+(a.gaps+b.gaps)+' 处断开':'');
   $('diagram-legend').innerHTML=diagramKey('去程（实线）','arrow',color)+diagramKey('回程（虚线）','dashed',color)+diagramKey('公交站点（去/回序号）','dot',color)+serviceLegend();
   $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。双向行驶步骤分别绘制；相同道路上的重合区段贴合，进出站时不同的弯折及走向保留，不强制原路返回。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'')+(a.incomplete+b.incomplete?' '+(a.incomplete+b.incomplete)+' 个站点尚缺道路或站名，已列于下方，不推测位置。':'');
+  if(model.layers.some(l=>D.continuousWestRoadGuide(l.chunk)))$('diagram-note').textContent+=' 升平路灰色细虚线为道路另一臂，不代表公交行驶或掉头。南海横路局部弯折为排版示意，非新增录入转向。';
   $('diagram-note').textContent+=' '+serviceNote;
   if(!model.layers.length)diagramEmpty('暂无可绘制的道路资料。已录站名仍可在下方站点列表查看，并可报站。补录道路与行驶方式后将生成道路示意图。');
   else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft',services,diagramVirtualRows(r));
