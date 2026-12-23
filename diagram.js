@@ -1194,7 +1194,7 @@ function layoutNetworkSchematic(components,turns=0){
     const bounds=points.reduce((b,p)=>[Math.min(b[0],p.x),Math.min(b[1],p.y),Math.max(b[2],p.x),Math.max(b[3],p.y)],[Infinity,Infinity,-Infinity,-Infinity]);
     const marginX=225,marginY=130,w=Math.max(360,bounds[2]-bounds[0]+2*marginX),h=Math.max(180,bounds[3]-bounds[1]+2*marginY);
     const move=p=>{const q=rotate(p);return {x:q.x-bounds[0]+marginX,y:q.y-bounds[1]+marginY+y}};
-    const result={...c,edges:c.edges.map(e=>({...e,a:move(e.a),b:move(e.b)})),stations:c.stations.map(s=>({...s,point:move(s.point)})),labels:c.labels.map(l=>({...l,point:move(l.point),...(l.a?{a:move(l.a),b:move(l.b)}:{}),candidates:l.candidates.map(q=>({...q,point:move(q.point),...(q.a?{a:move(q.a),b:move(q.b)}:{})})),heading:mod(l.heading+turns,4)})),bounds:{x:0,y,width:w,height:h}};
+    const result={...c,layers:(c.layers||[]).map(l=>({...l,chunk:{...l.chunk,stations:l.chunk.stations.map(s=>({...s,point:move(s.point)})),segments:l.chunk.segments.map(s=>({...s,points:s.points.map(move),label:move(s.label)}))}})),edges:c.edges.map(e=>({...e,a:move(e.a),b:move(e.b)})),stations:c.stations.map(s=>({...s,point:move(s.point)})),labels:c.labels.map(l=>({...l,point:move(l.point),...(l.a?{a:move(l.a),b:move(l.b)}:{}),candidates:l.candidates.map(q=>({...q,point:move(q.point),...(q.a?{a:move(q.a),b:move(q.b)}:{})})),heading:mod(l.heading+turns,4)})),bounds:{x:0,y,width:w,height:h}};
     width=Math.max(width,w);y+=h+28;return result;
   });
   return {groups,width:Math.ceil(width||360),height:Math.ceil(Math.max(180,y-28))};

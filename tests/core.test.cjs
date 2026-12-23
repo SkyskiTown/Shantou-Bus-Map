@@ -925,3 +925,32 @@ test('blank templates and two manual categories with validated directional stati
   const snapshot={clips:[],settings:[['formatName:'+format,'自行创建'],['formatKind:'+format,'special'],['template:'+format,[]],['specialBindings:'+base,[row]]]};
   assert.equal(A.validateSyncSnapshot(snapshot),snapshot);
 });
+
+test('virtual announcement points have independent manual/automatic show and play flags, without modifying real stops',()=>{
+  const A=require('../announcement.js'),base=A.routeScopeForRoute({id:'r'}),format=A.formatScope('r','reminder');
+  const a={id:'v1',direction:'outbound',index:1,anchorName:'甲站',side:'after',name:'提醒甲',format,manualShow:true,manualPlay:false,autoShow:false,autoPlay:true};
+  const b={...a,id:'v2',index:2,anchorName:'乙站',side:'before',name:'提醒乙',manualShow:false,manualPlay:false,autoShow:true,autoPlay:false};
+  const c={...a,id:'v3',direction:'inbound'},stops=[{index:1,name:'甲站',isStart:true},{index:2,name:'乙站',isEnd:true},{index:3,name:'丙站'}],original=JSON.stringify(stops);
+  const rows=A.validateVirtualStops([a,b,c],base);
+  assert.deepEqual(rows,[a,b,c]);assert.equal(A.validateFormatKind('reminder'),'reminder');
+  const manual=A.buildPlaybackSequence(stops,rows,'outbound',false);
+  assert.deepEqual(manual.map(s=>s.name),['甲站','提醒甲','乙站','丙站']);
+  assert.equal(manual[1].playable,false);assert.equal(manual[1].visible,true);
+  const auto=A.buildPlaybackSequence(stops,rows,'outbound',true);
+  assert.deepEqual(auto.map(s=>s.name),['甲站','提醒甲','提醒乙','乙站','丙站']);
+  assert.equal(auto[1].visible,false);assert.equal(auto[1].playable,true);assert.equal(auto[2].playable,false);assert.equal(A.formalEndIndex(auto),3);
+  assert.deepEqual(A.buildPlaybackSequence(stops,rows,'outbound',false,false).map(s=>s.name),['甲站','乙站','丙站']);
+  assert.deepEqual(A.buildPlaybackSequence(stops,rows,'outbound',true,false).map(s=>s.name),['甲站','提醒甲','乙站','丙站']);
+  const tail={...a,id:'tail',index:2,anchorName:'乙站',side:'after'},head={...a,id:'head',side:'before'};
+  const end=A.buildPlaybackSequence(stops,[head,tail],'outbound',true);
+  assert.equal(A.startPlaybackIndex(end),0);assert.equal(A.formalEndIndex(end),3);
+  assert.deepEqual(A.buildPlaybackSequence(stops,[{...a,anchorName:'改名前'}],'outbound',true),stops);
+  assert.equal(JSON.stringify(stops),original);
+  assert.throws(()=>A.validateVirtualStops([a,a],base));
+  assert.throws(()=>A.validateVirtualStops([{...a,autoShow:'yes'}],base));
+  assert.throws(()=>A.validateVirtualStops([{...a,format:A.formatScope('other','bad')}],base));
+  assert.equal(A.virtualTemplateAllowed('reminder',[{kind:'prompt',label:'提醒'}]),true);
+  assert.equal(A.virtualTemplateAllowed('reminder',[{kind:'station'}]),false);
+  const snapshot={clips:[],settings:[['formatName:'+format,'转弯提醒'],['formatKind:'+format,'reminder'],['template:'+format,[{kind:'prompt',label:'提醒'}]],['virtualStops:'+base,[a,b,c]]]};
+  assert.equal(A.validateSyncSnapshot(snapshot),snapshot);assert.throws(()=>A.validateSyncSnapshot({clips:[],settings:[['virtualStops:'+base,[a]]]}),/模板/);
+});

@@ -37,7 +37,7 @@ function renderList(){
   $('route-count').textContent=new Set(subset.map(C.versionGroup)).size;
   const s=$('search').value.trim().toLowerCase();
   const rs=subset.filter(r=>[r.number,r.start,r.end,C.periodLabel(r),C.companyLabel(r),...r.outbound.stops.flatMap(x=>[x.station,...C.stopSteps(x).map(step=>step.road)]),...r.inbound.stops.flatMap(x=>[x.station,...C.stopSteps(x).map(step=>step.road)])].some(v=>v.toLowerCase().includes(s)));
-  $('route-list').innerHTML=rs.length?C.groupCompanies(rs).map(g=>'<section class="company-group"><h3 class="company-heading">'+esc(g.label)+'</h3><div class="company-routes">'+g.routes.map(r=>'<button class="route-item'+(r.id===draft.id?' selected':'')+'" data-id="'+esc(r.id)+'"><span class="route-number">'+esc(r.number)+'</span><span class="route-text"><span class="route-title">'+esc(r.start)+' → '+esc(r.end)+'</span><span class="route-period">'+esc(C.periodLabel(r))+'</span><span class="route-sub">去程 '+r.outbound.stops.length+' 站 · 回程 '+r.inbound.stops.length+' 站</span></span></button>').join('')+'</div></section>').join(''):'<div class="list-empty">'+(project.routes.length?'没有符合搜索条件或公司的线路。':'暂无线路，点击「新增线路」开始。')+'</div>';
+  $('route-list').innerHTML=rs.length?C.groupCompanies(rs).map(g=>'<section class="company-group"><h3 class="company-heading">'+esc(g.label)+'</h3><div class="company-routes">'+g.routes.map(r=>'<button class="route-item'+(r.id===draft.id?' selected':'')+'" data-id="'+esc(r.id)+'"><span class="route-number">'+esc(r.number)+'</span><span class="route-text"><span class="route-title">'+esc(r.start)+' → '+esc(r.end)+'</span><span class="route-period">'+esc(C.periodLabel(r))+'</span><span class="route-sub">去程 '+r.outbound.stops.length+' 站 · 回程 '+r.inbound.stops.length+' 站'+($('sidebar-show-virtual').checked&&Announce.virtualRowsForRoute(r).length?' · 虚拟 '+Announce.virtualRowsForRoute(r).length+' 个':'')+'</span></span></button>').join('')+'</div></section>').join(''):'<div class="list-empty">'+(project.routes.length?'没有符合搜索条件或公司的线路。':'暂无线路，点击「新增线路」开始。')+'</div>';
   $('direction-badge').textContent=new Set(project.routes.map(C.versionGroup)).size;
 }
 function stepMarkup(step,prefix,stationIndex,j,length,officialStart){
@@ -93,10 +93,26 @@ function restoreDirectionFolds(){
     $(key+'-fold').addEventListener('click',()=>setDirectionFold(key,!directionFolded[key]));
   }
 }
+function renderVirtualEntryRows(key){
+  const host=$(key+'-rows');host.querySelectorAll('.entry-virtual').forEach(el=>el.remove());
+  if(!$(key+'-show-virtual').checked)return;
+  const virtuals=Announce.virtualRowsForRoute(draft,key),rows=draft[key].stops;
+  for(let i=0;i<rows.length;i++){
+    const real=host.querySelector('.station-row[data-index="'+i+'"]');if(!real)continue;
+    const entries=virtuals.filter(v=>v.index===i+1&&v.anchorName===trim(rows[i].station));
+    for(const side of ['before','after']){
+      const group=entries.filter(v=>v.side===side);if(!group.length)continue;
+      const html=group.map(v=>'<div class="entry-virtual" data-virtual-id="'+esc(v.id)+'"><strong>虚拟站</strong><span>'+esc(v.name)+'</span><span class="field-note">乘客提醒 · '+esc(v.anchorName+(v.side==='before'?'之前':'之后'))+'</span></div>').join('');
+      real.insertAdjacentHTML(side==='before'?'beforebegin':'afterend',html);
+    }
+  }
+  const stale=virtuals.filter(v=>!rows[v.index-1]||trim(rows[v.index-1].station)!==v.anchorName);
+  if(stale.length)host.insertAdjacentHTML('beforeend','<div class="entry-virtual">有 '+stale.length+' 个虚拟站的参照站已变更，请到报站器重新绑定。</div>');
+}
 function renderRows(key,{syncCount=true}={}){
   const rs=draft[key].stops;
   const start=C.startStopIndex(rs),end=C.endStopIndex(rs);
-  $(key+'-rows').innerHTML=rs.map((r,i)=>insertGapMarkup(key,i,rs.length)+rowMarkup(r,key,i,rs.length,start,end)).join('');
+  $(key+'-rows').innerHTML=rs.map((r,i)=>insertGapMarkup(key,i,rs.length)+rowMarkup(r,key,i,rs.length,start,end)).join('');renderVirtualEntryRows(key);
   if(syncCount)$(key+'-stop-count').value=rs.length;
   countFeedback(key);
   document.querySelectorAll('.add-row[data-direction="'+key+'"]').forEach(btn=>btn.disabled=rs.length>=C.MAX_STOPS);
@@ -154,7 +170,7 @@ function setView(v){
   }
   $('workspace').classList.toggle('network-view',network);
   $('route-sidebar').hidden=network;
-  if(v==='analysis')renderAnalysis();
+  if(v==='analysis')renderAnalysis();if(v==='entry')for(const k of ['outbound','inbound'])renderVirtualEntryRows(k);
   // The top-level views own their own sections. Reuse a single drawing
   // workspace so camera/rotation controls and their event listeners stay intact.
   if(drawing){
@@ -409,7 +425,37 @@ function displayRoads(layers,stations){
   const edges=D.networkCorridors(layers.map(l=>({...l,routeId:l.routeId||'active'})));
   return {edges,labels:D.roadLabels(edges,stations)};
 }
-function lineChunkSvg(chunk,i,color,routeId,services){
+// Virtual markers annotate existing geometry; they never create or modify road edges.
+function virtualMarkerPoints(chunk,rows){
+  const result=[],groups=new Map();
+  for(const v of rows){
+    const anchor=chunk.stations.find(s=>s.index===v.index&&s.name===v.anchorName);if(!anchor)continue;
+    const k=v.index+':'+v.side,group=groups.get(k)||[];group.push({v,anchor});groups.set(k,group);
+  }
+  for(const entries of groups.values())entries.forEach(({v,anchor},i)=>{
+    const other=v.side==='before'?chunk.stations.filter(s=>s.index<anchor.index).at(-1):chunk.stations.find(s=>s.index>anchor.index);
+    const legIndex=v.side==='before'?anchor.index:other?.index,segments=other?chunk.segments.filter(s=>s.stationIndex===legIndex):[];
+    const edges=segments.flatMap(s=>s.points.slice(1).map((b,j)=>({a:s.points[j],b,len:Math.hypot(b.x-s.points[j].x,b.y-s.points[j].y)}))).filter(e=>e.len>0);
+    const length=edges.reduce((n,e)=>n+e.len,0);
+    // Only use a connected leg with both real endpoints in this chunk; otherwise
+    // show the event as an annotation attached to its known real station.
+    if(length){const fraction=(v.side==='before'?.56:.17)+.27*(i+1)/(entries.length+1);let distance=length*fraction;
+      for(const e of edges){if(distance<=e.len){const t=distance/e.len;result.push({v,point:{x:e.a.x+(e.b.x-e.a.x)*t,y:e.a.y+(e.b.y-e.a.y)*t}});return}distance-=e.len}
+    }
+    result.push({v,point:{x:anchor.point.x+(v.side==='before'?-1:1)*(30+20*i),y:anchor.point.y+24},anchor:anchor.point});
+  });
+  return result;
+}
+function virtualMarkerSvg(chunk,rows,color,place){
+  return virtualMarkerPoints(chunk,rows).map(({v,point:p,anchor})=>{
+    const label=(v.direction==='outbound'?'去程':'回程')+' · 虚拟 · '+v.name;
+    place(p,label,12,[[0,24],[0,-24],[72,0],[-72,0],[0,45],[0,-45]],color,true,'network-virtual-label');
+    return '<g class="diagram-virtual-station" data-virtual-id="'+esc(v.id)+'" data-direction="'+v.direction+'"><title>'+esc(label+' · '+v.anchorName+(v.side==='before'?'之前':'之后'))+'</title>'+(anchor?'<line x1="'+anchor.x+'" y1="'+anchor.y+'" x2="'+p.x+'" y2="'+p.y+'" stroke="'+color+'" stroke-width="1.5" stroke-dasharray="4 3"/>':'')+'<circle cx="'+p.x+'" cy="'+p.y+'" r="8" fill="white" stroke="'+color+'" stroke-width="2.4" stroke-dasharray="3 3"/><circle cx="'+p.x+'" cy="'+p.y+'" r="2" fill="'+color+'"/></g>';
+  }).join('');
+}
+const diagramVirtualRows=(r,key)=>$('diagram-show-virtual').checked?Announce.virtualRowsForRoute(r,key):[];
+const virtualLegend=()=> $('diagram-show-virtual').checked?'<span class="legend-item"><span class="virtual-key"></span> 虚拟站（示意提醒点）</span>':'';
+function lineChunkSvg(chunk,i,color,routeId,services,virtuals=[]){
   chunk=D.rotateRouteChunk(chunk,diagramRotation.line);
   const all=chunk.segments.flatMap(s=>s.points).concat(chunk.stations.map(s=>s.point),[{x:0,y:0}]);
   const bounds=all.reduce((b,p)=>[Math.min(b[0],p.x),Math.min(b[1],p.y),Math.max(b[2],p.x),Math.max(b[3],p.y)],[0,0,0,0]);
@@ -448,12 +494,13 @@ function lineChunkSvg(chunk,i,color,routeId,services){
   }).join('');
   for(const s of stations){const r=singleStop(services[s.index])?19:15;occupied.push({x:s.point.x-r,y:s.point.y-r,w:2*r,h:2*r})}
   for(const s of stations){const status=services[s.index],single=singleStop(status);place(s.point,(s.isStart?'首站 · ':'')+(s.isEnd?'终点站 · ':'')+(single?serviceShort(status)+' · ':'')+s.name,14,[[0,-30],[0,30],[0,-49],[0,49]],'#20363c')}
+  const virtual=virtualMarkerSvg(chunk,virtuals,color,place);
   const roads=displayRoads([{chunk,direction:'outbound'}],stations);
   const roadText=roadLabelSvg(roads.labels,roads.edges,occupied,{x:minX,y:minY,w,h},'line-road-label');
   const origin=chunk.stations.some(s=>s.point.x===0&&s.point.y===0)?'':'<circle cx="0" cy="0" r="5" fill="white" stroke="#829b9e" stroke-width="2"/>';
-  return '<div class="diagram-block">'+(chunk.note?'<h4>'+esc(chunk.note)+'</h4>':'')+diagramSvg(w,h,[minX,minY,w,h].join(' '),'线路片段 '+(i+1),paths+origin+points+labels.join('')+roadText)+'</div>';
+  return '<div class="diagram-block">'+(chunk.note?'<h4>'+esc(chunk.note)+'</h4>':'')+diagramSvg(w,h,[minX,minY,w,h].join(' '),'线路片段 '+(i+1),paths+origin+points+virtual+labels.join('')+roadText)+'</div>';
 }
-function overlaySvg(model,color,routeId,services){
+function overlaySvg(model,color,routeId,services,virtuals=[]){
   const layers=model.layers.map(l=>({...l,chunk:D.rotateRouteChunk(l.chunk,diagramRotation.line)}));
   const name=k=>k==='outbound'?'去程':'回程';
   const all=layers.flatMap(l=>l.chunk.segments.flatMap(s=>s.points).concat(l.chunk.stations.map(s=>s.point)));
@@ -502,11 +549,13 @@ function overlaySvg(model,color,routeId,services){
     arrowLayers.push('<g class="overlay-direction overlay-arrows" data-direction="'+l.direction+'">'+arrows.join('')+'</g>');
     return '<g class="overlay-direction overlay-lines" data-direction="'+l.direction+'">'+pieces+'</g>';
   }).join('');
+  const virtual=layers.map(l=>virtualMarkerSvg(l.chunk,virtuals.filter(v=>v.direction===l.direction),color,place)).join('');
   const roads=displayRoads(layers,[...groups.values()]),roadText=roadLabelSvg(roads.labels,roads.edges,occupied,{x:minX,y:minY,w,h},'overlay-road-label');
-  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+labels.join('')+roadText)+'</div>';
+  return '<div class="diagram-block" data-overlay="true">'+diagramSvg(w,h,[minX,minY,w,h].join(' '),'去程与回程叠加示意图',paths+arrowLayers.join('')+stations+virtual+labels.join('')+roadText)+'</div>';
 }
-function diagramRecordList(model,direction,services){
-  return '<ol class="diagram-detail-list">'+model.records.map(r=>'<li><strong>'+r.index+' · '+esc(r.station)+'</strong>'+(r.isStart?'<span class="official-start-tag" data-official-start="true">首站</span>':'')+(r.isEnd?'<span class="official-end-tag" data-official-end="true">终点站</span>':'')+(singleStop(services[r.index])?'<span class="single-stop-tag" data-stop-service="'+services[r.index]+'">'+esc(serviceLabel(services[r.index]))+'</span>':'')+'<button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road||'未填写')+'</p>'+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点，未连接。</p>':'')+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>').join('')+'</ol>';
+function diagramRecordList(model,direction,services,virtuals=[]){
+  const markers=(r,side)=>virtuals.filter(v=>v.index===r.index&&v.anchorName===r.station&&v.side===side).map(v=>'<li class="entry-virtual" data-virtual-id="'+esc(v.id)+'"><strong>虚拟站</strong> '+esc(v.name)+'</li>').join('');
+  return '<ol class="diagram-detail-list">'+model.records.map(r=>markers(r,'before')+'<li><strong>'+r.index+' · '+esc(r.station)+'</strong>'+(r.isStart?'<span class="official-start-tag" data-official-start="true">首站</span>':'')+(r.isEnd?'<span class="official-end-tag" data-official-end="true">终点站</span>':'')+(singleStop(services[r.index])?'<span class="single-stop-tag" data-stop-service="'+services[r.index]+'">'+esc(serviceLabel(services[r.index]))+'</span>':'')+'<button type="button" class="station-announce small" data-announce-direction="'+direction+'" data-announce-index="'+r.index+'">报站</button><p>所在道路：'+esc(r.road||'未填写')+'</p>'+(r.gapBefore?'<p class="field-note">原资料在本站前省略了站点，未连接。</p>':'')+(r.steps.length?'<p class="step-chain">'+r.steps.map(s=>esc((s.movement||'转向待核对')+'进入'+(s.road||'未填道路'))).join(' → ')+'</p>':'')+'</li>'+markers(r,'after')).join('')+'</ol>';
 }
 function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound,services=D.stopServices(r);
@@ -515,9 +564,9 @@ function renderOverlay(r,color){
   $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。双向行驶步骤分别绘制；相同道路上的重合区段贴合，进出站时不同的弯折及走向保留，不强制原路返回。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' 去程暂无完整站点。':'')+(!b.stations?' 回程暂无完整站点。':'')+(a.incomplete+b.incomplete?' '+(a.incomplete+b.incomplete)+' 个站点尚缺道路或站名，已列于下方，不推测位置。':'');
   $('diagram-note').textContent+=' '+serviceNote;
   if(!model.layers.length)diagramEmpty('暂无可绘制的道路资料。已录站名仍可在下方站点列表查看，并可报站。补录道路与行驶方式后将生成道路示意图。');
-  else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft',services);
+  else $('diagram-stage').innerHTML=overlaySvg(model,color,r.id||'draft',services,diagramVirtualRows(r));
   $('diagram-details').hidden=!a.records.length&&!b.records.length;
-  $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+[['去程',a],['回程',b]].map(([n,m])=>'<section class="overlay-detail"><h4>'+n+' · '+m.stations+' 站</h4>'+(m.records.length?diagramRecordList(m,n==='去程'?'outbound':'inbound',services[n==='去程'?'outbound':'inbound']):'<p class="field-note">暂无完整站点</p>')+'</section>').join('');
+  $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+[['去程',a],['回程',b]].map(([n,m])=>'<section class="overlay-detail"><h4>'+n+' · '+m.stations+' 站</h4>'+(m.records.length?diagramRecordList(m,n==='去程'?'outbound':'inbound',services[n==='去程'?'outbound':'inbound'],diagramVirtualRows(r,n==='去程'?'outbound':'inbound')):'<p class="field-note">暂无完整站点</p>')+'</section>').join('');
 }
 function networkSvg(components,colors,routeList,serviceByRoute){
   const map=D.layoutNetworkSchematic(components,diagramRotation.network);
@@ -571,8 +620,9 @@ function networkSvg(components,colors,routeList,serviceByRoute){
       const refs=s.refs.map(ref=>routeName(ref.routeId)+' '+(ref.direction==='outbound'?'去':'回')+ref.index+(ref.isStart?'（首站）':'')+(ref.isEnd?'（终点站）':'')).join('；');
       return '<g class="network-station diagram-station" data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+' · '+s.road+' · '+refs+(single.length?'；单向停靠：'+single.map(v=>routeName(v.routeId)+' '+serviceLabel(v.status)).join('；'):''))+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(single.length?serviceRing(x,y,r):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
     }).join('');
+    const virtual=(c.layers||[]).map(l=>virtualMarkerSvg(l.chunk,diagramVirtualRows({id:l.routeId},l.direction),colors.get(l.routeId)||'#176d73',place)).join('');
     const roadText=roadLabelSvg(c.labels,c.edges,occupied,{x:c.bounds.x,y:c.bounds.y,w:c.bounds.width,h:c.bounds.height},'network-road-label');
-    return '<g class="network-fragment" data-fragment="'+index+'" data-grid="'+Boolean(c.grid)+'">'+edges+laneArrows.join('')+stations+labels.join('')+roadText+'</g>';
+    return '<g class="network-fragment" data-fragment="'+index+'" data-grid="'+Boolean(c.grid)+'">'+edges+laneArrows.join('')+stations+virtual+labels.join('')+roadText+'</g>';
   }).join('');
   return '<div class="diagram-block" data-network-schematic="true">'+diagramSvg(map.width,map.height,'0 0 '+map.width+' '+map.height,'全网线路示意图',content)+'</div>';
 }
@@ -687,9 +737,9 @@ function renderLineDiagram(){
   $('diagram-note').textContent='不同站点自动错开；路名的细引线指向对应道路。图中起始方向为示意方向，距离不按比例。未明确的转向会断开显示，不推断实际路口；线段相交也不代表实际道路相交。';
   $('diagram-note').textContent+=' '+serviceNote;
   if(!model.chunks.length)diagramEmpty('该方向暂无可绘制的道路资料。已录站名仍显示在下方，补录道路与行驶方式后可绘图。');
-  else $('diagram-stage').innerHTML=model.chunks.map((c,i)=>lineChunkSvg(c,i,color,r.id||'draft',services)).join('');
+  else $('diagram-stage').innerHTML=model.chunks.map((c,i)=>lineChunkSvg(c,i,color,r.id||'draft',services,diagramVirtualRows(r,key))).join('');
   $('diagram-details').hidden=!model.records.length;
-  $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+diagramRecordList(model,key,services);
+  $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+diagramRecordList(model,key,services,diagramVirtualRows(r,key));
 }
 function renderNetworkDiagram(rebuild=true){
   const selection=$('network-route').value,rs=selection==='all'?C.selectVersions(C.filterCompanies(project.routes,companySelection('network-company')),periodSelection('network-period')):project.routes.filter(r=>'saved:'+r.id===selection);
@@ -713,6 +763,7 @@ function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
   const line=diagramMode==='line';
   $('line-controls').hidden=!line;$('network-controls').hidden=line;$('diagram-fit').textContent=line?'适应宽度':'适应画布';
   if(line)renderLineDiagram();else renderNetworkDiagram(rebuild);
+  $('diagram-legend').insertAdjacentHTML('beforeend',virtualLegend());if($('diagram-show-virtual').checked)$('diagram-note').textContent+=' 虚拟站为示意提醒点，不代表真实停靠位置。';
   $('diagram-angle').textContent=diagramRotation[diagramMode]*90+'°';
   $('diagram-canvas').classList.toggle('empty',!hasDiagram());
   if(!line&&!keepZoom&&hasDiagram())fitDiagram();else resetDiagramCamera(keepZoom?diagramZoom:1);
@@ -804,6 +855,8 @@ function init(){
   $('tab-diagram').onclick=()=>setView('diagram');$('tab-network').onclick=()=>setView('network');$('tab-announcement').onclick=()=>setView('announcement');
   $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound')};$('open-diagram').onclick=()=>setView('network');
   for(const id of ['diagram-route','diagram-direction','network-route'])$(id).onchange=()=>renderDiagram();
+  $('diagram-show-virtual').onchange=()=>renderDiagram({rebuild:false,keepZoom:true});$('sidebar-show-virtual').onchange=renderList;
+  for(const k of ['outbound','inbound']){$(k+'-show-virtual').onchange=()=>renderVirtualEntryRows(k);$(k+'-manage-virtual').onclick=()=>{if(!draft.id){showToast('请先保存线路，再设置虚拟站');return}setView('announcement');Announce.select('draft',k)}}
   $('network-component').onchange=()=>renderDiagram({rebuild:false});
   $('diagram-details').onclick=e=>{const b=e.target.closest('[data-announce-index]');if(!b)return;const route=$('diagram-route').value;setView('announcement');Announce.select(route,b.dataset.announceDirection,Number(b.dataset.announceIndex));Announce.play()};
   $('diagram-plus').onclick=()=>setDiagramZoom(diagramZoom*1.25);$('diagram-minus').onclick=()=>setDiagramZoom(diagramZoom/1.25);
@@ -811,7 +864,7 @@ function init(){
   $('diagram-fit').onclick=fitDiagram;bindDiagramGestures();
   $('save-route').onclick=$('save-bottom').onclick=()=>saveRoute();$('save-new').onclick=()=>saveRoute(true);
   $('delete-route').onclick=deleteRoute;$('discard-draft').onclick=()=>{if(dirty()&&!confirm('清空当前草稿？已保存的线路不受影响。'))return;openNew({force:true})};
-  Announce.init({routes:()=>project.routes,draft:()=>draft,routeText,companyRouteOptions,toast:showToast,saved:()=>RepoSync.changed('data')});
+  Announce.init({routes:()=>project.routes,draft:()=>draft,routeText,companyRouteOptions,toast:showToast,saved:()=>RepoSync.changed('data'),virtualChanged:()=>{renderList();for(const k of ['outbound','inbound'])renderVirtualEntryRows(k);if(view==='diagram'||view==='network')renderDiagram({rebuild:false,keepZoom:true})}});
   RepoSync.init({
     routes:includeDraft=>C.validateProject({...clone(project),...(includeDraft?{draft:clone(draft)}:{})}),
     audio:Announce.syncSnapshot,

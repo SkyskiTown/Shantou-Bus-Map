@@ -103,7 +103,39 @@ const formatStorageKey=scope=>'formatName:'+scope;
 const defaultFormatKey=scope=>'defaultFormat:'+scope;
 const templateStorageKey=scope=>scope?'template:'+scope:'template';
 const clipScope=c=>c.scope||GLOBAL_SCOPE;
-const FORMAT_KINDS={standard:'标准格式',special:'特别报站'};
+const FORMAT_KINDS={standard:'标准格式',special:'特别报站',reminder:'乘客提醒'};
+const VIRTUAL_FLAGS=['manualShow','manualPlay','autoShow','autoPlay'];
+const virtualKey=base=>'virtualStops:'+base;
+function validateVirtualStops(value,base){
+  validScope(base);
+  if(!routeScopeId(base)||formatId(base)||!Array.isArray(value)||value.length>1000)throw Error('虚拟站列表无效');
+  const seen=new Set();
+  return value.map(v=>{
+    const {id,direction,index,anchorName,side,name,format}=v||{};
+    if(typeof id!=='string'||!id||id.length>100||seen.has(id)||!['outbound','inbound'].includes(direction)||!Number.isInteger(index)||index<1||index>500||
+       typeof anchorName!=='string'||!clean(anchorName)||anchorName.length>300||!['before','after'].includes(side)||typeof name!=='string'||!clean(name)||name.length>100||
+       !formatId(validScope(format))||baseScope(format)!==base||VIRTUAL_FLAGS.some(k=>typeof v[k]!=='boolean'))throw Error('虚拟站记录无效');
+    seen.add(id);return {id,direction,index,anchorName,side,name:clean(name),format,...Object.fromEntries(VIRTUAL_FLAGS.map(k=>[k,v[k]]))};
+  });
+}
+function virtualFlags(v,automatic){return {visible:automatic?v.autoShow:v.manualShow,playable:automatic?v.autoPlay:v.manualPlay}}
+function buildPlaybackSequence(stops,virtuals,direction,automatic,showVirtual=true){
+  const result=[];
+  for(const stop of stops){
+    const placed=side=>virtuals.filter(v=>v.direction===direction&&v.index===stop.index&&v.anchorName===stop.name&&v.side===side).map(v=>{const flags=virtualFlags(v,automatic);return {...v,...flags,visible:flags.visible&&showVirtual,virtual:true}}).filter(v=>v.visible||v.playable);
+    result.push(...placed('before'),stop,...placed('after'));
+  }
+  return result;
+}
+function startPlaybackIndex(list){
+  const first=list.findIndex(s=>!s.virtual&&s.isStart),i=first>=0?first:list.findIndex(s=>!s.virtual);
+  if(i<0)return 0;
+  let start=i;while(start>0&&list[start-1].virtual&&list[start-1].side==='before'&&list[start-1].index===list[i].index)start--;
+  return start;
+}
+function samePlaybackEntry(a,b){return !!a&&!!b&&(a.virtual||b.virtual?a.virtual===true&&b.virtual===true&&a.id===b.id:a.index===b.index&&a.name===b.name)}
+function virtualTemplateAllowed(kind,parts){return (kind==='reminder'||kind==='special')&&parts.length>0&&parts.every(p=>p.kind==='prompt')}
+
 const validateFormatKind=k=>{if(!Object.hasOwn(FORMAT_KINDS,k))throw Error('报站模板类别无效');return k};
 const formatKindKey=s=>'formatKind:'+s;
 const bindingKey=s=>'specialBindings:'+s;
@@ -126,9 +158,9 @@ function resolveTemplate(template,station,scope=GLOBAL_SCOPE){
 function stationList(route,direction){
   return (route?.[direction]?.stops||[]).map((s,i)=>({index:i+1,name:String(s.station||'').trim(),road:String(s.road||'').trim(),...(s.isStart===true?{isStart:true}:{}),...(s.isEnd===true?{isEnd:true}:{})})).filter(s=>s.name);
 }
-function formalEndIndex(list){const i=list.findIndex(s=>s.isEnd===true);return i>=0?i:list.length-1;}
+function formalEndIndex(list){let i=list.findIndex(s=>!s.virtual&&s.isEnd===true);if(i<0)return list.length-1;const terminal=list[i];while(list[i+1]?.virtual&&list[i+1].side==='after'&&list[i+1].index===terminal.index)i++;return i;}
 const clone=v=>JSON.parse(JSON.stringify(v));
-let deps=null,dbPromise=null,clips=new Map(),templates=new Map(),borrows=new Map(),formats=new Map(),formatKinds=new Map(),bindings=new Map(),defaultFormats=new Map(),scope=GLOBAL_SCOPE,template=[],ready=false;
+let deps=null,dbPromise=null,clips=new Map(),templates=new Map(),borrows=new Map(),formats=new Map(),formatKinds=new Map(),bindings=new Map(),virtualStops=new Map(),defaultFormats=new Map(),scope=GLOBAL_SCOPE,template=[],ready=false;
 let audioScope=GLOBAL_SCOPE;
 function sharedForScope(s){
   const id=routeScopeId(s),r=id&&(deps.routes().find(r=>r.id===id)||(deps.draft().id===id?deps.draft():null));
@@ -146,7 +178,8 @@ function validateSpecialBindings(value,base){
   const seen=new Set();return value.map(v=>{const {direction,index,name,format}=v||{};if(!['outbound','inbound'].includes(direction)||!Number.isInteger(index)||index<1||index>500||typeof name!=='string'||!clean(name)||name.length>300||!formatId(validScope(format))||baseScope(format)!==base)throw Error('特别报站绑定无效');const k=direction+':'+index;if(seen.has(k))throw Error('同一站点存在重复特别报站绑定');seen.add(k);return {direction,index,name,format}});
 }
 function boundFormat(base,direction,station,values=bindings.get(base)||[]){const b=values.find(v=>v.direction===direction&&v.index===station?.index&&v.name===station?.name);return b&&formats.has(b.format)&&kindOf(b.format)==='special'?b.format:null;}
-function playerScope(){return $('announce-profile').value==='auto'?boundFormat(selectedRouteBase(),$('announce-direction').value,stations[current])||defaultForBase(selectedRouteBase()):scope;}
+function automaticMode(){return $('announce-auto').value==='1'}
+function playerScope(){const st=stations[current],base=selectedRouteBase();if(st?.virtual)return st.format;return $('announce-profile').value==='auto'||kindOf(scope)==='reminder'?boundFormat(base,$('announce-direction').value,st)||defaultForBase(base):scope;}
 function validateDefaultFormat(target,selected){
   validScope(target);validScope(selected);
   if(!routeScopeId(target)||formatId(target)||baseScope(selected)!==target)throw Error('默认报站格式关联无效');
@@ -159,7 +192,7 @@ function knownScopes(){
 }
 const partTitle=p=>p.lang?LANGUAGES[p.lang]+' · '+p.label:p.label;
 
-let current=0,stations=[],ctx=null,sources=[],generation=0,timer=null,busy=false,uploading=false;
+let current=0,stations=[],sequenceContext='',sequenceStart='',ctx=null,sources=[],generation=0,timer=null,busy=false,uploading=false;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const option=(v,s)=>'<option value="'+esc(v)+'">'+esc(s)+'</option>';
@@ -211,7 +244,7 @@ function profileOptions(reset=false){
   if((priorAudio!==audioScope||priorScope!==scope)&&!uploading)clearAudioEntry();
   $('announce-profile-label').textContent='当前报站方案：'+(hasTemplate(scope)?scopeLabel(scope):'未创建模板 · '+scopeLabel(scope));
   $('audio-profile-label').textContent='素材保存到：'+scopeLabel(audioScope);
-  $('announce-profile-note').textContent=routeScopeId(base)?'请创建空白模板并手动选取、拖拽片段。自动模式使用已指定的默认标准格式及站点绑定的特别报站。':'请先保存线路，再创建该线路的模板。';
+  $('announce-profile-note').textContent=routeScopeId(base)?'请创建空白模板并手动选取、拖拽片段。自动方案使用默认标准格式及站点绑定的特别报站；乘客提醒独立播放。':'请先保存线路，再创建该线路的模板。';
 }
 function clearAudioEntry(){
   $('audio-file').value='';$('audio-label').value='';if($('audio-search'))$('audio-search').value='';
@@ -228,36 +261,44 @@ function refresh(){
 }
 function refreshStations(reset=true){
   if(reset)stop();
-  const next=stationList(route(),$('announce-direction').value);
-  const start=next.findIndex(s=>s.isStart);
-  const prior=stations.findIndex(s=>s.isStart);
-  if(reset||!stations.length||start!==prior)current=Math.max(0,start);
+  const prior=stations[current],direction=$('announce-direction').value,base=selectedRouteBase(),physical=stationList(route(),direction),first=physical.find(s=>s.isStart)||physical[0],context=base+'|'+direction,start=JSON.stringify([first?.index,first?.name]);
+  reset=reset||sequenceContext!==context||sequenceStart!==start;sequenceContext=context;sequenceStart=start;
+  const next=buildPlaybackSequence(physical,virtualStops.get(base)||[],direction,automaticMode(),$('announce-show-virtual').checked);
+  const exact=next.findIndex(s=>samePlaybackEntry(s,prior)),anchor=prior?.virtual?next.findIndex(s=>!s.virtual&&s.index===prior.index&&s.name===prior.anchorName):-1;
+  current=reset?startPlaybackIndex(next):exact>=0?exact:anchor>=0?anchor:startPlaybackIndex(next);
   stations=next;
-  current=Math.max(0,Math.min(current,stations.length-1));renderPlayer();
+  current=Math.max(0,Math.min(current,stations.length-1));renderPlayer();renderVirtualManager();
 }
 function select(routeValue,direction,index){
   stop();if([...$('announce-route').options].some(o=>o.value===routeValue))$('announce-route').value=routeValue;
   $('announce-direction').value=direction==='inbound'?'inbound':'outbound';
   current=0;profileOptions(true);refreshStations(true);renderLibrary();
-  if(index!==undefined){const at=stations.findIndex(s=>s.index===index);if(at>=0)current=at}
+  if(index!==undefined){const at=stations.findIndex(s=>!s.virtual&&s.index===index);if(at>=0)current=at}
   renderPlayer();
 }
 function setState(s){$('announce-play-state').textContent=s}
 function renderPlayer(){
-  const st=stations[current],next=stations[current+1],playScope=playerScope(),playTemplate=getTemplate(playScope);
-  $('announce-position').textContent=st?(current+1)+' / '+stations.length:'0 / 0';
-  $('announce-station-name').textContent=st?.name||'尚无站点';
-  $('announce-next-name').textContent=st?.isEnd?'终点站':next?'下一站：'+next.name:st?'终点站':'请先填写站名';
-  $('announce-prev').disabled=!st||current===0;$('announce-next').disabled=!next;
-  $('announce-play').disabled=!st||busy||!ready||!playTemplate.length;$('announce-play-template').textContent=hasTemplate(playScope)?'本次报站：'+FORMAT_KINDS[kindOf(playScope)]+' · '+(formats.get(playScope)||scopeLabel(playScope)):'尚未选择或创建报站模板';$('announce-stop').disabled=!busy;
-  $('audio-use-station').disabled=!st||uploading;
-  $('announce-preview').innerHTML=st?resolveAssets(playTemplate,st.name,playScope).map(s=>{
+  const st=stations[current],hidden=st?.virtual&&!st.visible,shown=hidden?stations.slice(0,current).findLast(s=>!s.virtual||s.visible):st;
+  const visible=stations.filter(s=>!s.virtual||s.visible),next=stations.slice(current+1).find(s=>!s.virtual||s.visible),playScope=playerScope(),playTemplate=getTemplate(playScope);
+  const canPlay=st?.virtual?(st.playable?virtualTemplateAllowed(kindOf(playScope),playTemplate):automaticMode()):playTemplate.length>0;
+  $('announce-position').textContent=(shown?visible.indexOf(shown)+1:0)+' / '+visible.length;
+  $('announce-station-name').textContent=shown?(shown.name+(shown.virtual?'（虚拟站）':'')):st?'准备发车':'尚无站点';
+  $('announce-next-name').textContent=next?'下一站：'+next.name+(next.virtual?'（虚拟站）':''):shown?'终点站':'请先填写站名';
+  if(shown?.isEnd&&!st?.virtual)$('announce-next-name').textContent='终点站';
+  $('announce-prev').disabled=!st||!stations.slice(0,current).some(s=>!s.virtual||s.visible);
+  $('announce-next').disabled=!stations[current+1];$('announce-play').disabled=!st||busy||!ready||!canPlay;
+  $('announce-play').textContent=st?.virtual&&!st.playable?'继续连续报站':st?.virtual?'播放提醒':'播放本站报站';
+  $('announce-play-template').textContent=hidden?'隐藏虚拟站 · 仅播报提醒':st?.virtual&&!st.playable?'仅显示虚拟站 · 不播放音频':hasTemplate(playScope)?'本次报站：'+FORMAT_KINDS[kindOf(playScope)]+' · '+(formats.get(playScope)||scopeLabel(playScope)):'尚未选择或创建报站模板';
+  $('announce-stop').disabled=!busy;
+  $('audio-use-station').disabled=!st||!!st.virtual||uploading;
+  $('announce-preview').innerHTML=st&&(!st.virtual||st.visible&&st.playable)?resolveAssets(playTemplate,st.name,playScope).map(s=>{
     const other=s.asset&&clipScope(s.asset)!==playScope,common=other&&!!sharedForScope(playScope)&&clipScope(s.asset)===sharedForScope(playScope),parent=other&&!!formatId(playScope)&&clipScope(s.asset)===baseScope(playScope),borrowed=other&&!common&&!parent;
     const title=parent?'线路共用音频':common?'公司时期共用音频':borrowed?'借用音频 · '+scopeLabel(clipScope(s.asset)):'';
     return '<span class="audio-piece'+(!s.asset?' missing':borrowed?' borrowed':'')+'"'+(title?' title="'+esc(title)+'"':'')+'>'+esc(partTitle(s))+(s.asset?'':'（缺音频）')+(borrowed?'<small class="borrowed-source">借用：'+esc(scopeLabel(clipScope(s.asset)))+'</small>':'')+'</span>';
   }).join('<span class="piece-plus">＋</span>'):'';
   if($('format-manager')&&!$('format-manager').hidden)renderBindings();
-  $('announce-stations').innerHTML=stations.map((s,i)=>'<button type="button" class="announce-station'+(i===current?' selected':'')+'" data-station-index="'+i+'" aria-pressed="'+(i===current)+'"><b>'+s.index+'</b><span>'+esc(s.name)+(s.isStart?'（首站）':'')+(s.isEnd?'（终点站）':'')+'</span><small>'+esc(s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
+  $('announce-stations').innerHTML=stations.map((s,i)=>s.virtual&&!s.visible?'':'<button type="button" class="announce-station'+(s.virtual?' virtual-station':'')+(s===shown?' selected':'')+'" data-station-index="'+i+'" '+(s.virtual?'data-virtual-id="'+esc(s.id)+'" ':'')+'aria-pressed="'+(s===shown)+'"><b>'+(s.virtual?'虚':s.index)+'</b><span>'+esc(s.name)+(s.virtual?'（虚拟站）':s.isStart?'（首站）':s.isEnd?'（终点站）':'')+'</span><small>'+esc(s.virtual?(s.playable?'播放提醒':'仅显示'):s.road||'')+'</small></button>').join('')||'<p class="field-note">该方向暂无已填写站点。</p>';
+  renderReminderControls();
 }
 function languageOptions(selected){
   return [...LANGUAGE_ORDER,''].map(l=>'<option value="'+l+'"'+(l===selected?' selected':'')+'>'+LANGUAGES[l]+'</option>').join('');
@@ -274,16 +315,17 @@ function renderLibrary(){
   const pick=$('announce-prompt-choice'),old=pick.value,lang=$('template-new-language').value;
   pick.innerHTML=option('','选择已上传的提示语')+promptOptions('',lang);if([...pick.options].some(o=>o.value===old))pick.value=old;
   $('announce-template').innerHTML=template.map((s,i)=>'<div class="template-row" draggable="true" data-template-index="'+i+'"><span class="template-order">'+(i+1)+'</span><div class="template-segment"><label><span class="sr-only">片段语种</span><select data-template-language>'+languageOptions(s.lang||'')+'</select></label>'+(s.kind==='station'?'<strong>本站站名</strong>':'<label><span class="sr-only">提示语片段</span><select data-template-prompt>'+promptOptions(s.label,s.lang||'')+'</select></label>')+'</div><div class="template-actions"><button type="button" class="small" data-template-action="up" '+(i===0?'disabled':'')+' aria-label="上移片段">↑</button><button type="button" class="small" data-template-action="down" '+(i===template.length-1?'disabled':'')+' aria-label="下移片段">↓</button><button type="button" class="small" data-template-action="delete" '+''+'>删除</button></div></div>').join('');
-  if(!template.length)$('announce-template').innerHTML='<p class="field-note">'+(hasTemplate(scope)?'空白模板 · 拖拽或点击下方片段添加':'请先创建标准格式或特别报站模板')+'</p>';
+  if(!template.length)$('announce-template').innerHTML='<p class="field-note">'+(hasTemplate(scope)?'空白模板 · 拖拽或点击下方片段添加':'请先创建标准格式、特别报站或乘客提醒模板')+'</p>';
   $('announce-template').classList.toggle('template-drop-ready',hasTemplate(scope));
   for(const id of ['announce-add-station','announce-add-prompt','template-new-language','announce-prompt-choice'])$(id).disabled=!ready||!hasTemplate(scope);
   $('announce-add-prompt').disabled||=!pick.value;
+  $('announce-add-station').disabled||=kindOf(scope)==='reminder'||(virtualStops.get(baseScope(scope))||[]).some(v=>v.format===scope);
   const list=scopedClips(audioScope).sort((a,b)=>clipLang(a).localeCompare(clipLang(b))||a.kind.localeCompare(b.kind)||a.label.localeCompare(b.label,'zh-CN'));
   const query=clean($('audio-search')?.value).toLowerCase(),filter=$('audio-filter-language').value,filtered=list.filter(c=>c.label.toLowerCase().includes(query)&&(filter==='all'||clipLang(c)===filter));
   $('audio-list').innerHTML=filtered.map(c=>'<div class="audio-asset"'+(c.kind==='prompt'?' draggable="true" data-drag-audio="'+esc(c.key)+'"':'')+'><span><strong>'+esc(c.label)+'</strong><small>'+LANGUAGES[clipLang(c)]+' · '+(c.kind==='station'?'站名':'提示语')+' · '+esc(c.filename)+' · '+Math.round(c.blob.size/1024)+' KB</small></span><button type="button" class="small" data-audio-action="play" data-audio-key="'+esc(c.key)+'">试听</button><button type="button" class="small" data-audio-action="delete" data-audio-key="'+esc(c.key)+'">删除</button></div>').join('')||'<p class="field-note">'+(list.length?'没有匹配片段':'暂未上传任何音频片段')+'</p>';
   renderBorrow();
   renderFormatManager();
-  renderPlayer();
+  renderPlayer();renderVirtualManager();
 }
 let lastFormatContext='';
 function renderFormatManager(){
@@ -296,7 +338,7 @@ function renderFormatManager(){
   $('format-default-label').textContent='本线路默认：'+(activeDefault===base?(hasTemplate(base)?'原有格式':'未设置'):formats.get(activeDefault));
   $('format-add').disabled=!ready;
   $('format-rename').disabled=!ready||!variant;
-  $('format-default').disabled=!ready||!own||!hasTemplate(scope)||!template.length||kindOf(scope)==='special'||scope===activeDefault;
+  $('format-default').disabled=!ready||!own||!hasTemplate(scope)||!template.length||kindOf(scope)!=='standard'||scope===activeDefault;
   $('format-delete').disabled=!ready||!variant;
   renderBindings();
 }
@@ -326,6 +368,7 @@ async function formatAction(action){
       await write((_,settings)=>settings.put(currentScope,defaultFormatKey(base)));
       defaultFormats.set(base,currentScope);showScope(currentScope);msg('已设为本线路默认报站格式');
     }else if(action==='delete'&&own&&formatId(currentScope)){
+      if((virtualStops.get(base)||[]).some(v=>v.format===currentScope))throw Error('此模板已被虚拟站引用，请先解除虚拟站关联');
       if(scopedClips(currentScope).length)throw Error('此格式有专属音频，请先备份、处理专属音频后再删除');
       if([...borrows].some(([s,rules])=>s!==currentScope&&rules.some(r=>r.source===currentScope)))throw Error('其他方案仍引用此格式，请先移除对应备用来源');
       if(!confirm('删除报站格式「'+formats.get(currentScope)+'」及其片段顺序、站点绑定和专属备用规则？线路和共用音频不会删除。'))return;
@@ -337,7 +380,7 @@ async function formatAction(action){
   }catch(e){msg('无法调整报站格式：'+e.message);renderFormatManager()}
 }
 function renderBindings(){
-  const base=selectedRouteBase(),special=baseScope(scope)===base&&formats.has(scope)&&kindOf(scope)==='special',st=stations[current],direction=$('announce-direction').value;
+  const base=selectedRouteBase(),special=baseScope(scope)===base&&formats.has(scope)&&kindOf(scope)==='special',st=stations[current]?.virtual?null:stations[current],direction=$('announce-direction').value;
   $('special-bindings').hidden=!routeScopeId(base);
   const values=bindings.get(base)||[],match=values.find(v=>v.direction===direction&&v.index===st?.index&&v.name===st?.name);
   $('special-bind').disabled=!ready||!special||!st||!template.length;
@@ -345,7 +388,7 @@ function renderBindings(){
   $('special-binding-list').innerHTML=values.map((v,i)=>'<div class="borrow-rule"><span>'+esc((v.direction==='outbound'?'去程':'回程')+' '+v.index+' · '+v.name+' → '+(formats.get(v.format)||'模板不存在'))+'</span><button class="small" type="button" data-unbind="'+i+'">解除</button></div>').join('')||'<p class="field-note">尚未绑定特别报站。</p>';
 }
 async function changeBinding(remove){
-  const base=selectedRouteBase(),st=stations[current],direction=$('announce-direction').value,old=bindings.get(base)||[];
+  const base=selectedRouteBase(),st=stations[current]?.virtual?null:stations[current],direction=$('announce-direction').value,old=bindings.get(base)||[];
   if(!ready)return;
   let next;
   if(Number.isInteger(remove)){next=old.filter((_,i)=>i!==remove)}
@@ -356,6 +399,87 @@ async function changeBinding(remove){
     next=[...old.filter(v=>v.direction!==direction||v.index!==st.index),{direction,index:st.index,name:st.name,format:scope}];
   }
   try{next=validateSpecialBindings(next,base);await write((_,settings)=>settings.put(next,bindingKey(base)));bindings.set(base,next);renderPlayer();msg('特别报站绑定已保存') }catch(e){msg('无法保存绑定：'+e.message)}
+}
+function virtualRowsForRoute(r,direction){
+  return clone((virtualStops.get(routeScopeForRoute(r))||[]).filter(v=>!direction||v.direction===direction));
+}
+const virtualFieldIds={manualShow:'virtual-manual-show',manualPlay:'virtual-manual-play',autoShow:'virtual-auto-show',autoPlay:'virtual-auto-play'};
+const readFlags=()=>Object.fromEntries(VIRTUAL_FLAGS.map(k=>[k,$(virtualFieldIds[k]).checked]));
+function templateChoices(base,kind){
+  return [...formats].filter(([s])=>baseScope(s)===base&&(kind==='reminder'?kindOf(s)==='reminder'&&virtualTemplateAllowed('reminder',getTemplate(s)):virtualTemplateAllowed(kindOf(s),getTemplate(s))));
+}
+function renderReminderControls(){
+  const base=selectedRouteBase(),select=$('reminder-choice'),old=select.value,choices=templateChoices(base,'reminder');
+  select.innerHTML=option('','选择已创建的乘客提醒')+choices.map(([s,n])=>option(s,n)).join('');
+  if(choices.some(([s])=>s===old))select.value=old;
+  else if(choices.some(([s])=>s===scope))select.value=scope;
+  $('reminder-play').disabled=!ready||!select.value;
+}
+let editingVirtual='',virtualContext='';
+function resetVirtualForm(){
+  editingVirtual='';$('virtual-name').value='';$('virtual-anchor').value='';$('virtual-side').value='after';$('virtual-format').value='';
+  for(const k of VIRTUAL_FLAGS)$(virtualFieldIds[k]).checked=true;
+}
+function renderVirtualManager(){
+  const base=selectedRouteBase(),direction=$('announce-direction').value,allowed=!!routeScopeId(base),context=base+'|'+direction;
+  $('virtual-manager').hidden=!allowed;
+  if(!allowed)return;
+  if(context!==virtualContext){resetVirtualForm();virtualContext=context}
+  const physical=stationList(route(),direction),rows=(virtualStops.get(base)||[]).filter(v=>v.direction===direction),anchor=$('virtual-anchor'),oldAnchor=anchor.value,format=$('virtual-format'),oldFormat=format.value,choices=templateChoices(base,'virtual');
+  anchor.innerHTML=option('','选择实体站点')+physical.map(st=>option(String(st.index),st.index+' · '+st.name)).join('');
+  if([...anchor.options].some(o=>o.value===oldAnchor))anchor.value=oldAnchor;
+  format.innerHTML=option('','选择已创建的提醒或纯提示语特别报站')+choices.map(([s,n])=>option(s,FORMAT_KINDS[kindOf(s)]+' · '+n)).join('');
+  if(choices.some(([s])=>s===oldFormat))format.value=oldFormat;
+  $('virtual-save').disabled=!ready||!physical.length||!choices.length;
+  $('virtual-save').textContent=editingVirtual?'保存虚拟站修改':'＋ 添加虚拟站';
+  $('virtual-cancel').hidden=!editingVirtual;
+  $('virtual-bulk-apply').disabled=!ready||!(virtualStops.get(base)||[]).length;
+  const all=virtualStops.get(base)||[];
+  $('virtual-list').innerHTML=rows.slice().sort((a,b)=>a.index-b.index||(a.side===b.side?0:a.side==='before'?-1:1)).map(v=>{
+    const anchorValid=physical.some(st=>st.index===v.index&&st.name===v.anchorName),valid=virtualTemplateAllowed(kindOf(v.format),getTemplate(v.format))&&formats.has(v.format),position=all.indexOf(v),same=other=>other.direction===direction&&other.index===v.index&&other.anchorName===v.anchorName&&other.side===v.side;
+    const flags=(mode,show,play)=>mode+'：'+(show?'显示':'隐藏')+' / '+(play?'播报':'不播报');
+    return '<div class="virtual-config-row" data-virtual-config="'+esc(v.id)+'"><div><strong>'+esc(v.name)+'</strong><small>'+esc(v.anchorName+'（'+(v.side==='before'?'之前':'之后')+'） · '+(formats.get(v.format)||'模板不存在'))+'</small><small>'+esc(flags('手动',v.manualShow,v.manualPlay)+'；'+flags('自动',v.autoShow,v.autoPlay))+'</small>'+(!anchorValid||!valid?'<small class="virtual-warning">站点或模板已变更，请重新绑定</small>':'')+'</div><div class="template-actions"><button type="button" class="small" data-virtual-action="up" '+(!all.slice(0,position).some(same)?'disabled':'')+' aria-label="虚拟站上移">↑</button><button type="button" class="small" data-virtual-action="down" '+(!all.slice(position+1).some(same)?'disabled':'')+' aria-label="虚拟站下移">↓</button><button type="button" class="small" data-virtual-action="edit">编辑</button><button type="button" class="small" data-virtual-action="delete">删除</button></div></div>';
+  }).join('')||'<p class="field-note">此方向尚未创建虚拟站。</p>';
+}
+async function saveVirtualRows(base,rows){
+  const checked=validateVirtualStops(rows,base);
+  await write((_,settings)=>settings.put(checked,virtualKey(base)));
+  virtualStops.set(base,checked);stop();refreshStations(false);deps.virtualChanged?.();msg('虚拟站设置已保存');
+}
+async function virtualAction(action,id){
+  const base=selectedRouteBase(),direction=$('announce-direction').value,old=virtualStops.get(base)||[];
+  if(!ready||!routeScopeId(base))return;
+  try{
+    if(action==='cancel'){resetVirtualForm();renderVirtualManager();return}
+    if(action==='save'){
+      const index=Number($('virtual-anchor').value),anchor=stationList(route(),direction).find(s=>s.index===index),name=validateFormatName($('virtual-name').value),format=$('virtual-format').value;
+      if(!anchor||!formats.has(format)||baseScope(format)!==base||!virtualTemplateAllowed(kindOf(format),getTemplate(format)))throw Error('请选择实体站点及有效的乘客提醒或特别报站模板');
+      const id=editingVirtual||(typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+      const v={id,direction,index,anchorName:anchor.name,side:$('virtual-side').value,name,format,...readFlags()},next=editingVirtual?old.map(x=>x.id===id?v:x):[...old,v];
+      await saveVirtualRows(base,next);resetVirtualForm();renderVirtualManager();return;
+    }
+    if(action==='bulk'){
+      const both=$('virtual-bulk-scope').value==='both',flags=readFlags(),count=old.filter(v=>both||v.direction===direction).length;
+      if(!count)return;
+      if(!confirm('将当前四项勾选设置统一应用到 '+count+' 个虚拟站？站名、位置及模板不变。'))return;
+      await saveVirtualRows(base,old.map(v=>both||v.direction===direction?{...v,...flags}:v));return;
+    }
+    const i=old.findIndex(v=>v.id===id&&v.direction===direction);if(i<0)return;const v=old[i];
+    if(action==='edit'){
+      editingVirtual=v.id;$('virtual-name').value=v.name;$('virtual-anchor').value=stationList(route(),direction).some(s=>s.index===v.index&&s.name===v.anchorName)?String(v.index):'';$('virtual-side').value=v.side;$('virtual-format').value=v.format;
+      for(const k of VIRTUAL_FLAGS)$(virtualFieldIds[k]).checked=v[k];
+      renderVirtualManager();return;
+    }
+    if(action==='delete'){
+      if(!confirm('删除虚拟站「'+v.name+'」？音频、实际站点和模板均保留。'))return;
+      await saveVirtualRows(base,old.filter(x=>x.id!==id));if(editingVirtual===id){resetVirtualForm();renderVirtualManager()}return;
+    }
+    if(action==='up'||action==='down'){
+      const same=x=>x.direction===v.direction&&x.index===v.index&&x.anchorName===v.anchorName&&x.side===v.side;
+      let j=i+(action==='up'?-1:1);while(j>=0&&j<old.length&&!same(old[j]))j+=action==='up'?-1:1;
+      if(j>=0&&j<old.length){const next=old.slice();[next[i],next[j]]=[next[j],next[i]];await saveVirtualRows(base,next)}
+    }
+  }catch(e){msg('无法保存虚拟站：'+e.message)}
 }
 function borrowTarget(){
   const v=$('borrow-target').value;return v==='company'?sharedForScope(scope)||scope:v==='route'?baseScope(scope):scope;
@@ -396,7 +520,7 @@ function borrowAction(index,action){
 async function changeTemplate(next){
   stop();if(!ready||!hasTemplate(scope)){msg('请先创建或选择报站模板');return}
   try{
-    const checked=validateTemplate(next),target=scope;msg('正在保存报站片段顺序…');
+    const checked=validateTemplate(next),target=scope;if(kindOf(target)==='reminder'&&checked.some(p=>p.kind!=='prompt'))throw Error('乘客提醒只使用提示语音频，不含站名变量');if((virtualStops.get(baseScope(target))||[]).some(v=>v.format===target)&&!virtualTemplateAllowed(kindOf(target),checked))throw Error('此模板已关联虚拟站，请保留至少一个提示语片段且不要加入站名变量');msg('正在保存报站片段顺序…');
     await write((_,s)=>s.put(checked,templateStorageKey(target)));
     templates.set(target,checked);if(scope===target){template=checked;renderLibrary();msg('报站片段顺序已保存')}
   }catch(e){msg('无法保存报站顺序：'+e.message);renderLibrary()}
@@ -431,22 +555,45 @@ async function schedule(assets,onDone,token){
   });
   setState('播放中');
 }
+function finishAnnouncement(token,continuous){
+  if(token!==generation)return;
+  if(continuous&&current<formalEndIndex(stations)){
+    setState('等待下一站');const sec=Math.max(0,Math.min(120,Number($('announce-interval').value)||0));
+    timer=setTimeout(()=>{if(token!==generation)return;current++;renderPlayer();play()},sec*1000);
+  }else{busy=false;setState('播放完毕');renderPlayer()}
+}
 async function play(){
   stop();const st=stations[current];if(!st||!ready){msg('请先选择有效站点并加载音频库');return}
-  const playScope=playerScope(),parts=resolveAssets(getTemplate(playScope),st.name,playScope),missing=parts.filter(s=>!s.asset);
+  const playScope=playerScope(),partsTemplate=getTemplate(playScope),continuous=automaticMode()&&(st.virtual||$('announce-profile').value==='auto'||kindOf(scope)!=='special');
+  if(st.virtual&&!st.playable){
+    if(continuous){const token=++generation;busy=true;renderPlayer();msg('此虚拟站仅显示，不播放音频');try{await audioContext().resume()}catch(_){}finishAnnouncement(token,true)}
+    else msg('此虚拟站在手动模式中仅显示，不播放音频');
+    return;
+  }
+  if(st.virtual&&!virtualTemplateAllowed(kindOf(playScope),partsTemplate)){msg('虚拟站的提醒模板缺失或无有效提示语，请在虚拟站设置中重新关联');return}
+  const parts=resolveAssets(partsTemplate,st.name,playScope),missing=parts.filter(s=>!s.asset);
   if(!parts.length){msg('请先创建并选择包含片段的报站模板');return}
   if(missing.length){msg('缺少音频片段：'+missing.map(partTitle).join('、')+'。请上传缺失录音、调整报站顺序或指定备用音频来源。');return}
   const token=++generation;busy=true;setState('准备播放');renderPlayer();msg('');
-  try{
-    await schedule(parts.map(s=>s.asset),()=>{
-      if($('announce-auto').value==='1'&&($('announce-profile').value==='auto'||kindOf(playScope)!=='special')&&current<formalEndIndex(stations)){
-        setState('等待下一站');const sec=Math.max(0,Math.min(120,Number($('announce-interval').value)||0));
-        timer=setTimeout(()=>{if(token!==generation)return;current++;renderPlayer();play()},sec*1000);
-      }else{busy=false;setState('播放完毕');renderPlayer()}
-    },token);
-  }catch(e){if(token===generation){stop();msg('播放失败：'+(e.message||'无法解码音频'))}}
+  try{await schedule(parts.map(s=>s.asset),()=>finishAnnouncement(token,continuous),token)}
+  catch(e){if(token===generation){stop();msg('播放失败：'+(e.message||'无法解码音频'))}}
 }
-function move(delta,autoPlay=false){stop();current=Math.max(0,Math.min(stations.length-1,current+delta));renderPlayer();if(autoPlay)play()}
+function move(delta,autoPlay=false){
+  stop();let next=current+delta;
+  while(delta<0&&next>=0&&stations[next]?.virtual&&!stations[next].visible)next--;
+  if(next<0||next>=stations.length)return;
+  current=next;renderPlayer();
+  const st=stations[current];if(autoPlay||delta>0&&!automaticMode()&&st.virtual&&!st.visible&&st.playable)play();
+}
+async function playReminder(target){
+  if(!ready||kindOf(target)!=='reminder'||baseScope(target)!==selectedRouteBase())return;
+  const partsTemplate=getTemplate(target);if(!virtualTemplateAllowed('reminder',partsTemplate)){msg('请先为提醒模板添加提示语片段');return}
+  const parts=resolveAssets(partsTemplate,'',target),missing=parts.filter(p=>!p.asset);
+  if(missing.length){msg('提醒缺少音频：'+missing.map(partTitle).join('、'));return}
+  stop();const token=++generation;busy=true;setState('准备播放提醒');renderPlayer();msg('播放乘客提醒：'+formats.get(target)+'（原报站位置保留）');
+  try{await schedule(parts.map(p=>p.asset),()=>{busy=false;setState('提醒播放完毕');renderPlayer();msg('提醒已经播放完毕；可继续原报站')},token)}
+  catch(e){if(token===generation){stop();msg('提醒播放失败：'+e.message)}}
+}
 async function previewClip(c){
   stop();const token=++generation;busy=true;setState('准备试听');renderPlayer();
   try{await schedule([c],()=>{busy=false;setState('试听完毕');renderPlayer()},token)}
@@ -470,7 +617,7 @@ async function addClip(){
     await write(store=>store.put(c));clips.set(k,c);
     $('audio-file').value='';renderLibrary();msg('音频片段已保存在本机：'+label);
   }catch(e){msg('无法保存音频，请检查文件格式、浏览器支持及存储空间：'+(e.message||'音频无法解码'))}
-  finally{uploading=false;for(const id of ['audio-kind','audio-language','audio-scope','audio-label','audio-file','audio-upload'])$(id).disabled=false;$('audio-use-station').disabled=!stations[current]}
+  finally{uploading=false;for(const id of ['audio-kind','audio-language','audio-scope','audio-label','audio-file','audio-upload'])$(id).disabled=false;renderPlayer()}
 }
 async function deleteClip(c){
   if(!confirm('删除「'+scopeLabel(clipScope(c))+'」中的「'+c.label+'」音频？借用此音频的线路将无法继续使用该片段，请先确认已有备份。'))return;
@@ -484,7 +631,7 @@ async function exportAudio(){
     const profiles=[...templates].map(([scope,template])=>({scope,template}));
     const fallbackRules=[...borrows].map(([scope,rules])=>({scope,rules}));
     const formatNames=[...formats].map(([scope,name])=>({scope,name,kind:kindOf(scope)})),formatDefaults=[...defaultFormats].map(([scope,format])=>({scope,format}));
-    const blob=new Blob([JSON.stringify({format:'shantou-bus-audio-library',version:5,profiles,clips:items,fallbackRules,formatNames,formatDefaults,specialBindings:[...bindings].map(([scope,bindings])=>({scope,bindings}))})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    const blob=new Blob([JSON.stringify({format:'shantou-bus-audio-library',version:5,profiles,clips:items,fallbackRules,formatNames,formatDefaults,specialBindings:[...bindings].map(([scope,bindings])=>({scope,bindings})),virtualStops:[...virtualStops].map(([scope,stops])=>({scope,stops}))})],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
     a.href=url;a.download='汕头公交报站音频库.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);msg('已导出所有音频、报站顺序及备用来源规则备份');
   }catch(e){msg('无法导出音频备份：'+e.message)}
 }
@@ -494,7 +641,7 @@ async function importAudio(file){
   try{
     const p=JSON.parse(await file.text());
     if(p?.format!=='shantou-bus-audio-library'||![1,2,3,4,5].includes(p.version)||!Array.isArray(p.clips)||p.clips.length>10000)throw Error('不是有效的报站音频库备份');
-    const nextTemplates=new Map(templates),restored=new Map(),next=new Map(clips),nextBorrows=new Map(borrows),restoredBorrows=new Map(),nextFormats=new Map(formats),nextDefaults=new Map(defaultFormats),restoredFormats=new Map(),restoredDefaults=new Map(),nextKinds=new Map(formatKinds),restoredKinds=new Map(),nextBindings=new Map(bindings),restoredBindings=new Map();
+    const nextTemplates=new Map(templates),restored=new Map(),next=new Map(clips),nextBorrows=new Map(borrows),restoredBorrows=new Map(),nextFormats=new Map(formats),nextDefaults=new Map(defaultFormats),restoredFormats=new Map(),restoredDefaults=new Map(),nextKinds=new Map(formatKinds),restoredKinds=new Map(),nextBindings=new Map(bindings),restoredBindings=new Map(),nextVirtuals=new Map(virtualStops),restoredVirtuals=new Map();
     if(p.version===1)restored.set(GLOBAL_SCOPE,validateTemplate(p.template));
     else{
       if(!Array.isArray(p.profiles)||p.profiles.length>10000)throw Error('报站方案列表无效');
@@ -520,6 +667,8 @@ async function importAudio(file){
       }
     }
     if(p.specialBindings!==undefined){if(!Array.isArray(p.specialBindings)||p.specialBindings.length>10000)throw Error('特别报站绑定列表无效');for(const v of p.specialBindings){const b=validScope(v.scope),rows=validateSpecialBindings(v.bindings,b);if(restoredBindings.has(b)||rows.some(r=>!nextFormats.has(r.format)||nextKinds.get(r.format)!=='special'))throw Error('特别报站模板不存在');restoredBindings.set(b,rows);nextBindings.set(b,rows)}}
+    if(p.virtualStops!==undefined){if(!Array.isArray(p.virtualStops)||p.virtualStops.length>10000)throw Error('虚拟站列表无效');for(const v of p.virtualStops){const b=validScope(v.scope);if(restoredVirtuals.has(b))throw Error('备份包含重复虚拟站线路');const rows=validateVirtualStops(v.stops,b);restoredVirtuals.set(b,rows);nextVirtuals.set(b,rows)}}
+    validateVirtualReferences(nextVirtuals,nextFormats,nextKinds,nextTemplates);
     for(const c of p.clips){
       if(!['station','prompt'].includes(c?.kind)||typeof c.label!=='string'||!clean(c.label)||c.label.length>300||typeof c.data!=='string'||!/^data:[^,]*;base64,/.test(c.data))throw Error('音频片段格式无效');
       // Parse the base64 without interpreting the backup as executable content.
@@ -530,9 +679,9 @@ async function importAudio(file){
       next.set(k,{key:k,scope:target,lang,kind:c.kind,label,filename:String(c.filename||'音频').slice(0,300),blob});
       if(totalSize(next.values())>MAX_TOTAL)throw Error('合并后的音频库超过 100 MB');
     }
-    if(!confirm('合并 '+p.clips.length+' 个音频片段和 '+restored.size+' 个报站方案？仅同方案同语种的同名音频及对应顺序、备用来源规则及同标识格式名称、默认设置会被覆盖，其他方案资料保留。'))return;
-    stop();await write((store,settings)=>{for(const c of next.values())store.put(c);for(const [s,t] of restored)settings.put(t,templateStorageKey(s));for(const [s,r] of restoredBorrows)settings.put(r,borrowStorageKey(s));for(const [s,n] of restoredFormats)settings.put(n,formatStorageKey(s));for(const [s,f] of restoredDefaults)settings.put(f,defaultFormatKey(s));for(const [s,k] of restoredKinds)settings.put(k,formatKindKey(s));for(const [s,b] of restoredBindings)settings.put(b,bindingKey(s))});
-    clips=next;templates=nextTemplates;borrows=nextBorrows;formats=nextFormats;formatKinds=nextKinds;bindings=nextBindings;defaultFormats=nextDefaults;profileOptions();renderLibrary();msg('音频库合并完成');
+    if(!confirm('合并 '+p.clips.length+' 个音频片段和 '+restored.size+' 个报站方案？仅同方案同语种的同名音频及对应顺序、备用来源规则及同标识格式名称、默认设置、特别报站绑定和虚拟站设置会被覆盖，其他方案资料保留。'))return;
+    stop();await write((store,settings)=>{for(const c of next.values())store.put(c);for(const [s,t] of restored)settings.put(t,templateStorageKey(s));for(const [s,r] of restoredBorrows)settings.put(r,borrowStorageKey(s));for(const [s,n] of restoredFormats)settings.put(n,formatStorageKey(s));for(const [s,f] of restoredDefaults)settings.put(f,defaultFormatKey(s));for(const [s,k] of restoredKinds)settings.put(k,formatKindKey(s));for(const [s,b] of restoredBindings)settings.put(b,bindingKey(s));for(const [s,v] of restoredVirtuals)settings.put(v,virtualKey(s))});
+    clips=next;templates=nextTemplates;borrows=nextBorrows;formats=nextFormats;formatKinds=nextKinds;bindings=nextBindings;virtualStops=nextVirtuals;defaultFormats=nextDefaults;profileOptions();refreshStations(false);renderLibrary();deps.virtualChanged?.();msg('音频库合并完成');
   }catch(e){msg('导入失败，原音频库未变更：'+e.message)}
   finally{$('audio-backup-file').value=''}
 }
@@ -542,9 +691,10 @@ function init(options){
   $('announce-profile').onchange=()=>chooseProfile();
   for(const action of ['add','rename','default','delete'])$('format-'+action).onclick=()=>formatAction(action);
   $('announce-direction').onchange=()=>refreshStations();
+  $('announce-auto').onchange=$('announce-show-virtual').onchange=()=>{stop();refreshStations(false)};
   $('announce-prev').onclick=()=>move(-1);$('announce-next').onclick=()=>move(1);
   $('announce-play').onclick=play;$('announce-stop').onclick=stop;
-  $('announce-stations').onclick=e=>{const b=e.target.closest('[data-station-index]');if(!b)return;stop();current=Number(b.dataset.stationIndex);renderPlayer();play()};
+  $('announce-stations').onclick=e=>{const b=e.target.closest('[data-station-index]');if(!b)return;stop();current=Number(b.dataset.stationIndex);renderPlayer();if(!stations[current]?.virtual||stations[current].playable||automaticMode())play()};
   $('announce-template').onclick=e=>{const b=e.target.closest('[data-template-action]');if(b)templateAction(Number(b.closest('[data-template-index]').dataset.templateIndex),b.dataset.templateAction)};
   $('announce-template').onchange=e=>{
     const t=clone(template),i=Number(e.target.closest('[data-template-index]')?.dataset.templateIndex);
@@ -579,6 +729,10 @@ function init(options){
     }catch(_){msg('无法识别拖入的报站片段')}
   };
   $('special-bind').onclick=()=>changeBinding();
+  $('reminder-choice').onchange=()=>{$('reminder-play').disabled=!ready||!$('reminder-choice').value};
+  $('reminder-play').onclick=()=>playReminder($('reminder-choice').value);
+  $('virtual-save').onclick=()=>virtualAction('save');$('virtual-cancel').onclick=()=>virtualAction('cancel');$('virtual-bulk-apply').onclick=()=>virtualAction('bulk');
+  $('virtual-list').onclick=e=>{const b=e.target.closest('[data-virtual-action]');if(b)virtualAction(b.dataset.virtualAction,b.closest('[data-virtual-config]').dataset.virtualConfig)};
   $('special-binding-list').onclick=e=>{const b=e.target.closest('[data-unbind]');if(b)changeBinding(Number(b.dataset.unbind))};
   $('borrow-target').onchange=renderBorrow;
   $('borrow-source').onchange=()=>{$('borrow-add').disabled=!ready||!$('borrow-source').value};
@@ -590,28 +744,33 @@ function init(options){
   $('borrow-list').onclick=e=>{const b=e.target.closest('[data-borrow-action]');if(b)borrowAction(Number(b.closest('[data-borrow-index]').dataset.borrowIndex),b.dataset.borrowAction)};
   $('audio-scope').onchange=()=>{audioScope=$('audio-scope').value;clearAudioEntry();$('audio-profile-label').textContent='素材保存到：'+scopeLabel(audioScope);renderLibrary()};
   $('audio-filter-language').onchange=renderLibrary;
-  $('audio-use-station').onclick=()=>{const st=stations[current];if(st){$('audio-kind').value='station';$('audio-label').value=st.name}};
+  $('audio-use-station').onclick=()=>{const st=stations[current];if(st&&!st.virtual){$('audio-kind').value='station';$('audio-label').value=st.name}};
   $('audio-upload').onclick=addClip;$('audio-export').onclick=exportAudio;$('audio-import').onclick=()=>$('audio-backup-file').click();
   $('audio-backup-file').onchange=e=>importAudio(e.target.files[0]);
   $('audio-list').onclick=e=>{const b=e.target.closest('[data-audio-action]'),c=b&&clips.get(b.dataset.audioKey);if(c){if(b.dataset.audioAction==='play')previewClip(c);else deleteClip(c)}};
   if($('audio-search'))$('audio-search').oninput=renderLibrary;
-  refresh();getAll().then(data=>{hydrate(data);ready=true;profileOptions();renderLibrary()}).catch(e=>{msg('无法读取本机音频库：'+e.message);setState('不可用')});
+  refresh();getAll().then(data=>{hydrate(data);ready=true;profileOptions();refreshStations(false);renderLibrary();deps.virtualChanged?.()}).catch(e=>{msg('无法读取本机音频库：'+e.message);setState('不可用')});
 }
 function hydrate(data){
-  clips=new Map(data.clips.map(c=>[c.key,c]));templates=new Map();formats=new Map();formatKinds=new Map();bindings=new Map();defaultFormats=new Map();borrows=new Map();
+  clips=new Map(data.clips.map(c=>[c.key,c]));templates=new Map();formats=new Map();formatKinds=new Map();bindings=new Map();virtualStops=new Map();defaultFormats=new Map();borrows=new Map();
   for(const [k,v] of data.settings){
     if(k==='template')templates.set(GLOBAL_SCOPE,validateTemplate(v));
     else if(typeof k==='string'&&k.startsWith('template:'))templates.set(validScope(k.slice(9)),validateTemplate(v));
     else if(typeof k==='string'&&k.startsWith('formatName:')){const s=validScope(k.slice(11));if(formatId(s))formats.set(s,validateFormatName(v))}
     else if(typeof k==='string'&&k.startsWith('formatKind:')){const s=validScope(k.slice(11));if(formatId(s))formatKinds.set(s,validateFormatKind(v))}
     else if(typeof k==='string'&&k.startsWith('specialBindings:')){const s=validScope(k.slice(16));bindings.set(s,validateSpecialBindings(v,s))}
+    else if(typeof k==='string'&&k.startsWith('virtualStops:')){const s=validScope(k.slice(13));virtualStops.set(s,validateVirtualStops(v,s))}
     else if(typeof k==='string'&&k.startsWith('defaultFormat:')){const s=validScope(k.slice(14));defaultFormats.set(s,validateDefaultFormat(s,v))}
     else if(typeof k==='string'&&k.startsWith('borrow:')){const target=validScope(k.slice(7));borrows.set(target,validateBorrowRules(v,target))}
   }
 }
+function validateVirtualReferences(rows,formatNames,kinds,parts){
+  for(const [scope,kind] of kinds)if(kind==='reminder'&&(parts.get(scope)||[]).some(p=>p.kind!=='prompt'))throw Error('乘客提醒模板不得包含站名变量');
+  for(const [base,vs] of rows)for(const v of vs)if(baseScope(v.format)!==base||!formatNames.has(v.format)||!virtualTemplateAllowed(kinds.get(v.format)||'standard',parts.get(v.format)||[]))throw Error('虚拟站引用的提醒模板不存在或无有效提示语');
+}
 function validateSyncSnapshot(data){
   if(!data||!Array.isArray(data.clips)||!Array.isArray(data.settings)||data.clips.length>10000||data.settings.length>50000)throw Error('音频仓库快照格式无效');
-  const keys=new Set(),settingsKeys=new Set();
+  const keys=new Set(),settingsKeys=new Set(),vs=new Map(),fs=new Map(),ks=new Map(),ts=new Map();
   for(const c of data.clips){
     const s=validScope(clipScope(c)),lang=normalizeLanguage(c.lang);
     if(!['station','prompt'].includes(c.kind)||typeof c.label!=='string'||!clean(c.label)||c.label.length>300||typeof c.filename!=='string'||c.filename.length>300||!(c.blob instanceof Blob)||c.blob.size<=0||c.blob.size>MAX_CLIP||c.key!==key(c.kind,c.label,s,lang)||keys.has(c.key))throw Error('音频仓库片段无效');
@@ -623,22 +782,23 @@ function validateSyncSnapshot(data){
     const [k,v]=row;if(typeof k!=='string'||settingsKeys.has(k))throw Error('报站设置标识无效');
     settingsKeys.add(k);
     if(k==='template')validateTemplate(v);
-    else if(k.startsWith('template:')){validScope(k.slice(9));validateTemplate(v)}
-    else if(k.startsWith('formatName:')){if(!formatId(validScope(k.slice(11))))throw Error('报站格式标识无效');validateFormatName(v)}
-    else if(k.startsWith('formatKind:')){if(!formatId(validScope(k.slice(11))))throw Error('报站格式标识无效');validateFormatKind(v)}
+    else if(k.startsWith('template:')){const s=validScope(k.slice(9));ts.set(s,validateTemplate(v))}
+    else if(k.startsWith('formatName:')){const s=validScope(k.slice(11));if(!formatId(s))throw Error('报站格式标识无效');fs.set(s,validateFormatName(v))}
+    else if(k.startsWith('formatKind:')){const s=validScope(k.slice(11));if(!formatId(s))throw Error('报站格式标识无效');ks.set(s,validateFormatKind(v))}
     else if(k.startsWith('specialBindings:'))validateSpecialBindings(v,validScope(k.slice(16)));
+    else if(k.startsWith('virtualStops:')){const s=validScope(k.slice(13));vs.set(s,validateVirtualStops(v,s))}
     else if(k.startsWith('defaultFormat:'))validateDefaultFormat(validScope(k.slice(14)),v);
     else if(k.startsWith('borrow:'))validateBorrowRules(v,validScope(k.slice(7)));
     else throw Error('未知报站设置，请更新程序后再恢复');
   }
-  return data;
+  validateVirtualReferences(vs,fs,ks,ts);return data;
 }
 async function replaceSyncSnapshot(data){
   if(uploading)throw Error('音频仍在保存，请稍后恢复');
   validateSyncSnapshot(data);stop();
   await write((store,prefs)=>{store.clear();prefs.clear();for(const c of data.clips)store.put(c);for(const [k,v] of data.settings)prefs.put(v,k)},false);
-  hydrate(data);ready=true;
+  hydrate(data);ready=true;refreshStations(false);deps.virtualChanged?.();
 }
 
-return {init,refresh,select,play,stop,syncSnapshot:getAll,validateSyncSnapshot,replaceSyncSnapshot,key,scopeForRoute,routeScopeForRoute,routeScopeId,formatScope,formatId,baseScope,validateFormatName,validateFormatKind,validateSpecialBindings,validateDefaultFormat,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,formalEndIndex,partAsset,validateBorrowRules,ruleMatches};
+return {init,refresh,select,play,stop,syncSnapshot:getAll,validateSyncSnapshot,replaceSyncSnapshot,key,scopeForRoute,routeScopeForRoute,routeScopeId,formatScope,formatId,baseScope,validateFormatName,validateFormatKind,validateSpecialBindings,validateVirtualStops,virtualFlags,buildPlaybackSequence,startPlaybackIndex,virtualRowsForRoute,virtualTemplateAllowed,validateDefaultFormat,scopeLabel,validScope,resolveTemplate,validateTemplate,stationList,formalEndIndex,partAsset,validateBorrowRules,ruleMatches};
 });
