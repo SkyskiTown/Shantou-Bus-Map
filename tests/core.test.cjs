@@ -1057,3 +1057,39 @@ test('corroborated adjacent Shanzhang Road stops align existing corridors withou
     assert.notEqual(result.a.point.x,result.b.point.x,variant);
   }
 });
+
+test('route 3 terminal loop shares Minzu and bent Shengping even with extra stops in one direction',()=>{
+  const outbound=[stop('公园头','中山路'),stop('金凤坛','中山路','直行'),{...stop('总工会','南海路','直行'),via:[
+    {road:'民族路',movement:'左转'},{road:'升平路',movement:'左转'}]},stop('南海横路','南海横路','右转'),stop('外马路西','外马路','右转')];
+  const inbound=[stop('外马路西','外马路'),{...stop('金凤坛','中山路','右转'),via:[
+    {road:'升平路',movement:'左转'},{road:'民族路',movement:'右转'}]},stop('公园头','中山路','直行')];
+  const r=route('shantou3','3',{heading:'',stops:outbound},{heading:'',stops:inbound}),before=JSON.stringify(r);
+  const overlay=D.buildOverlay(r),net=D.buildNetworkSchematic([r]).components[0];
+  for(const model of [overlay,net]){
+    assertDistinctMarkers(model.layers.map(l=>l.chunk));
+    const out=model.layers.find(l=>l.direction==='outbound').chunk,back=model.layers.find(l=>l.direction==='inbound').chunk;
+    assert.deepEqual(out.stations.map(s=>s.name),outbound.map(s=>s.station));
+    assert.deepEqual(back.stations.map(s=>s.name),inbound.map(s=>s.station));
+    assert.deepEqual(back.segments.filter(s=>s.stationIndex===2).map(s=>[s.road,s.delta]),[['升平路',-1],['民族路',1],['中山路',1]]);
+    const edgeList=model.edges||D.networkCorridors(model.layers.map(l=>({...l,routeId:r.id})));
+    const minzu=edgeList.filter(e=>e.road==='民族路'),shengping=edgeList.filter(e=>e.road==='升平路');
+    assert.ok(minzu.length&&minzu.every(e=>e.lanes[0].directions.length===2),'all common Minzu Road must use one centerline');
+    assert.ok(shengping.some(e=>e.lanes[0].directions.length===2),'common Shengping arm must overlap');
+    assert.ok(shengping.some(e=>e.lanes[0].directions.length===1),'separate Shengping approach must remain visible');
+    const runs=[];
+    for(const s of back.segments.filter(s=>s.stationIndex===2))for(let i=1;i<s.points.length;i++){
+      const p=s.points[i-1],q=s.points[i],dx=q.x-p.x,dy=q.y-p.y;
+      assert.ok(Math.abs(dx)<1e-6||Math.abs(dy)<1e-6,'no diagonal distortion');
+      const dir=[Math.abs(dx)<1e-6?0:Math.sign(dx),Math.abs(dy)<1e-6?0:Math.sign(dy)],road=s.edgeRoads[i-1];
+      if(!runs.length||runs.at(-1).road!==road||runs.at(-1).dir.some((v,j)=>v!==dir[j]))runs.push({road,dir});
+    }
+    assert.deepEqual(runs.map(x=>x.road),['外马路','升平路','升平路','民族路','中山路']);
+    const turns=runs.slice(1).map((x,i)=>runs[i].dir[0]*x.dir[1]-runs[i].dir[1]*x.dir[0]);
+    assert.deepEqual(turns,[-1,-1,1,1],'the additional turn is a road bend, not a fabricated inter-road movement');
+    assert.ok(edgeList.filter(e=>['南海路','南海横路'].includes(e.road)).every(e=>e.lanes[0].directions.length===1));
+    checkRoadLabels(edgeList,D.roadLabels(edgeList));
+  }
+  assert.equal(JSON.stringify(r),before,'drawing must not edit recorded stops or movements');
+  const separate=D.buildNetworkSchematic([route('a','3',{heading:'',stops:outbound}),route('b','4',{heading:'',stops:inbound})]);
+  assert.ok(separate.components[0].edges.filter(e=>['升平路','民族路'].includes(e.road)).every(e=>e.lanes.length===1),'a different service is not proof of a terminal loop');
+});

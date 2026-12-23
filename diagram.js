@@ -213,7 +213,7 @@ function sharedSpan(placed,first,last,signature,context,terminalDeparture=false)
       // A confirmed terminal loop can have additional roads in one direction.
       // Consider its common approach separately; never match an arbitrary
       // same-name street elsewhere in the network.
-      const terminalLoop=!exact&&!partial&&sameService&&terminalDeparture&&i>j&&a===l.chunk.stations.at(-1)&&b===l.chunk.stations.at(-2);
+      const terminalLoop=!exact&&!partial&&sameService&&terminalDeparture&&i>j&&a===l.chunk.stations.at(-1);
       if(!exact&&!partial&&!terminalLoop)continue;
       const points=i<j?path.points.slice(i,j+1):path.points.slice(j,i+1).reverse();
       const edgeRoads=i<j?path.edgeRoads.slice(i,j):path.edgeRoads.slice(j,i).reverse();
@@ -221,7 +221,7 @@ function sharedSpan(placed,first,last,signature,context,terminalDeparture=false)
       const reuse={points,edgeRoads};
       if(exact)return reuse;
       if(partial&&!fallback)fallback={...reuse,partial:true};
-      if(terminalLoop&&!loop)loop={...reuse,terminalLoop:true};
+      if(terminalLoop&&!loop)loop={...reuse,terminalLoop:true,extraStops:l.chunk.stations.filter(s=>s.index>b.index&&s.index<a.index).length};
     }
   }
   return fallback||loop;
@@ -413,10 +413,17 @@ function terminalLoopFit(path,lo,hi,reuse,start,end){
   while(ai>=0&&bi>=0&&a[ai].road===b[bi].road&&straight(sh,a[ai])&&straight(th,b[bi])&&mod(sh[a[ai].start]+turn,4)===th[b[bi].start]){
     count++;ai--;bi--;
   }
+  // With intervening stops, the first common run can itself be the
+  // curved junction road. Reserve it for the bend/merge rather than
+  // consuming it as part of the straight common suffix.
+  if(reuse.extraStops&&count>=3&&(ai<1||bi<1||a[ai]?.road!==b[bi]?.road)){ai++;bi++;count--}
   if(count<2||ai<1||bi<1||a[ai].road!==b[bi].road||!straight(sh,a[ai]))return null;
   // There must actually be a different road sequence before that junction.
   if(JSON.stringify(a.slice(0,ai+1).map(r=>r.road))===JSON.stringify(b.slice(0,bi+1).map(r=>r.road)))return null;
   const split=a[ai+1].start,targetSplit=b[bi+1].start;
+  if(reuse.extraStops){
+    return multiStopTerminalFit(raw,roads,reuse,start,a,b,ai,bi,sh,th,turn);
+  }
   const initial=mod(th[0]+2-sh[0],4),bend=mod(turn-initial,4);
   if(bend!==1&&bend!==3)return null; // no invented U-turn or multi-bend loop
   const join=reuse.points[targetSplit],prefix=[],owner=[];
@@ -450,6 +457,94 @@ function terminalLoopFit(path,lo,hi,reuse,start,end){
     }
   }
   return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
+}
+// Fit a terminal loop when the arriving direction contains additional real
+// stops. Join the common road at its first existing vertex, including the
+// junction road itself, rather than forcing the entire loop to be a reversal.
+// The terminal may have two departure approaches; a reverse-facing platform
+// is permitted only when the first recorded road genuinely overlaps.
+function multiStopTerminalFit(raw,roads,reuse,start,a,b,ai,bi,sh,th,turn){
+  const joint=a[ai],targetJoint=b[bi],bendAt=joint.end-1;
+  if(!th.slice(targetJoint.start,targetJoint.end).every(h=>h===th[targetJoint.start])||
+     mod(sh[bendAt]+turn,4)!==th[targetJoint.start])return null;
+  const bendPoint=reuse.points[targetJoint.start],target=pathMetrics(reuse.points),src=pathMetrics(raw);
+  for(const reverseFacing of [false,true]){
+    const initial=mod(th[0]+(reverseFacing?0:2)-sh[0],4),bend=mod(turn-initial,4);
+    if(bend!==1&&bend!==3)continue;
+    let pos={...start};const prefix=[pos];
+    for(let i=0;i<=bendAt;i++){
+      const length=Math.hypot(raw[i+1].x-raw[i].x,raw[i+1].y-raw[i].y);
+      pos=advance(pos,mod(sh[i]+initial,4),i===bendAt?length*.5:length);
+      prefix.push(pos);
+    }
+    const fit=fitOrthogonalSpan(prefix,start,bendPoint);
+    if(fit.jog)continue;
+    const shapes=roads.map(()=>[]),flags=roads.map(()=>[]);
+    let valid=true,firstOverlap=0;
+    // Split the approach at previously drawn edge boundaries. Flag only
+    // verified same-road overlaps; never cover an unrelated road by name.
+    function append(index,p,q){
+      const ranges=[],cuts=[0,1];
+      for(let j=0;j<reuse.edgeRoads.length;j++){
+        const c=edgeCoverage(p,q,reuse.points[j],reuse.points[j+1]);
+        if(!c||c.overlap<=1e-5)continue;
+        const matching=reuse.edgeRoads[j]===roads[index]&&(
+          index<a[0].end&&j<b[0].end||index>=joint.start&&index<joint.end&&j>=targetJoint.start&&j<targetJoint.end);
+        if(!matching){valid=false;return}
+        const lo=Math.max(0,c.lo/c.len),hi=Math.min(1,c.hi/c.len);
+        ranges.push([lo,hi]);cuts.push(lo,hi);
+        if(index<a[0].end)firstOverlap+=c.overlap;
+      }
+      cuts.sort((a,b)=>a-b);const ordered=cuts.filter((x,i)=>!i||x-cuts[i-1]>1e-8);
+      if(!shapes[index].length)shapes[index].push(p);
+      for(let i=1;i<ordered.length;i++){
+        const t=ordered[i],mid=(ordered[i-1]+t)/2;
+        shapes[index].push({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
+        flags[index].push(ranges.some(([lo,hi])=>mid>=lo-1e-8&&mid<=hi+1e-8));
+      }
+    }
+    for(let i=0;i<fit.shapes.length&&valid;i++)for(let j=1;j<fit.shapes[i].length&&valid;j++)append(i,fit.shapes[i][j-1],fit.shapes[i][j]);
+    if(!valid||reverseFacing&&firstOverlap<1e-5)continue;
+    // The curve's second arm follows the already drawn junction road in
+    // exact reverse geometry, using the existing labeled edge boundaries.
+    const arm=target.slice(target.lengths[targetJoint.start],target.lengths[targetJoint.end]);
+    shapes[bendAt].push(...arm.slice(1));flags[bendAt].push(...arm.slice(1).map(()=>true));
+    for(let k=ai+1,j=bi+1;k<a.length;k++,j++){
+      const u=a[k],v=b[j],from=src.lengths[u.start],span=src.lengths[u.end]-from;
+      const map=i=>target.lengths[v.start]+(target.lengths[v.end]-target.lengths[v.start])*(src.lengths[i]-from)/span;
+      for(let i=u.start;i<u.end;i++){
+        shapes[i]=target.slice(map(i),map(i+1));flags[i]=shapes[i].slice(1).map(()=>true);
+      }
+    }
+    if(shapes.some(s=>s.length<2))continue;
+    return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
+  }
+  return null;
+}
+// Illustrative distances along an unpinned final road may be extended in
+// advance, if that is sufficient for a verified curved terminal approach.
+// No stop order, road name, or recorded turn is changed. Only applies to a
+// same-service loop with real intervening stops and a matching common suffix.
+function prepareTerminalLoop(chunk,opposite){
+  if(chunk.stations.length<3||!opposite||opposite.stations.length<2)return chunk;
+  const terminal=chunk.stations.at(-1),first=opposite.stations[0],second=opposite.stations[1];
+  if(stationKey(terminal)!==stationKey(first))return chunk;
+  const prior=chunk.stations.find(s=>stationKey(s)===stationKey(second));
+  if(!prior||prior.index>=chunk.stations.at(-2).index)return chunk;
+  const back=indexedPath(opposite),lo=back.stations.get(first.index),hi=back.stations.get(second.index);
+  const last=chunk.segments.at(-1);
+  if(!last||last.stationIndex!==terminal.index||last.edgeRoads.at(-1)!==terminal.road)return chunk;
+  const p=last.points.at(-2),q=last.points.at(-1),length=Math.hypot(q.x-p.x,q.y-p.y);
+  if(length<1e-6)return chunk;
+  for(const extension of [0,48,96,152,216]){
+    const end={x:q.x+(q.x-p.x)*extension/length,y:q.y+(q.y-p.y)*extension/length};
+    if(extension&&chunk.stations.slice(0,-1).some(s=>pointSegmentDistance(s.point,q,end)<STATION_CLEARANCE))continue;
+    const candidate=extension?{...chunk,stations:[...chunk.stations.slice(0,-1),{...terminal,point:end}],segments:[...chunk.segments.slice(0,-1),segmentShape(last,[...last.points.slice(0,-1),end])]}:chunk;
+    const path=indexedPath(candidate),i=path.stations.get(terminal.index),j=path.stations.get(prior.index);
+    const reuse={points:path.points.slice(j,i+1).reverse(),edgeRoads:path.edgeRoads.slice(j,i).reverse(),extraStops:chunk.stations.filter(s=>s.index>prior.index&&s.index<terminal.index).length};
+    if(terminalLoopFit(back,lo,hi,reuse,end,prior.point))return candidate;
+  }
+  return chunk;
 }
 function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(),context=null){
   const path=indexedPath(chunk);if(!path.points.length)return chunk;
@@ -825,7 +920,7 @@ function buildOverlay(route){
     remember(finishChunk(moved,anchors,placed),direction,!!matches.length);
     return !!matches.length;
   }
-  outbound.chunks.forEach(c=>place(c,'outbound'));
+  outbound.chunks.forEach(c=>place(prepareTerminalLoop(c,inbound.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(c.stations.at(-1)||{}))),'outbound'));
   for(const c of inbound.chunks){
     const reverse=outbound.chunks.length===1&&inbound.chunks.length===1?reverseGeometry(layers[0].chunk,c):null;
     if(reverse){remember(reverse,'inbound',true);exactReverse=true;anchored++;continue}
@@ -1190,14 +1285,18 @@ function buildNetworkSchematic(routes){
   const chunks=[],roads=new Set(),routeList=routes.map((r,index)=>({id:r.id,number:r.number,company:C.companyKey(r),index}));
   let gaps=0;
   const roadHints=adjacentRoadHints(routes);
-  for(const route of routes)for(const direction of ['outbound','inbound']){
-    const model=buildRoute(route[direction]);gaps+=model.gaps;
-    for(const chunk of model.chunks){
-      if(!chunk.stations.length&&!chunk.segments.length)continue;
-      chunks.push({routeId:route.id,direction,chunk,order:chunks.length});
-      if(chunk.originRoad)roads.add(chunk.originRoad);
-      for(const s of chunk.stations)roads.add(s.road);
-      for(const s of chunk.segments){if(s.from)roads.add(s.from);if(s.road)roads.add(s.road)}
+  for(const route of routes){
+    const models={outbound:buildRoute(route.outbound),inbound:buildRoute(route.inbound)};
+    for(const direction of ['outbound','inbound']){
+      const model=models[direction];gaps+=model.gaps;
+      for(const raw of model.chunks){
+        const chunk=direction==='outbound'?prepareTerminalLoop(raw,models.inbound.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(raw.stations.at(-1)||{}))):raw;
+        if(!chunk.stations.length&&!chunk.segments.length)continue;
+        chunks.push({routeId:route.id,direction,chunk,order:chunks.length});
+        if(chunk.originRoad)roads.add(chunk.originRoad);
+        for(const s of chunk.stations)roads.add(s.road);
+        for(const s of chunk.segments){if(s.from)roads.add(s.from);if(s.road)roads.add(s.road)}
+      }
     }
   }
   // Group only through a proven shared stop; missing movements never create
