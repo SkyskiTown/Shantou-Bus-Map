@@ -11323,8 +11323,8 @@
         },
         {
           "station": "东征纪念馆",
-          "road": "",
-          "movement": ""
+          "road": "汕樟路",
+          "movement": "左转"
         },
         {
           "station": "新兴路",
