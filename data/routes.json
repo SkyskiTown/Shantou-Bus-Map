@@ -11228,13 +11228,13 @@
         },
         {
           "station": "汕大附二医院",
-          "road": "",
-          "movement": ""
+          "road": "东厦北路",
+          "movement": "直行"
         },
         {
           "station": "红荔园",
           "road": "",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "浮东(金棕苑)",
