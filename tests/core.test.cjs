@@ -784,3 +784,36 @@ test('a terminal approach shares only overlapping street sections and preserves 
   const both=D.buildNetworkSchematic([route('a','1',{heading:'',stops:out}),other]);
   assert.ok(both.components[0].edges.every(e=>e.lanes.length===1));
 });
+
+test('route 2 terminal loop shares Minzu Road and keeps Shengping Road as a right-angle bend',()=>{
+  const out=[stop('公园头','中山路'),stop('金凤坛','中山路','直行'),{...stop('小公园','国平路','右转'),via:[
+    {road:'民族路',movement:'左转'},{road:'升平路',movement:'左转'},{road:'外马路',movement:'右转'}]}];
+  const back=[stop('小公园','国平路'),{...stop('金凤坛','中山路','右转'),via:[
+    {road:'升平路',movement:'右转'},{road:'民族路',movement:'左转'}]},stop('公园头','中山路','直行')];
+  const r=route('shantou2','2',{heading:'',stops:out},{heading:'',stops:back}),before=JSON.stringify(r);
+  const overlay=D.buildOverlay(r),network=D.buildNetworkSchematic([r]).components[0];
+  for(const model of [overlay,network]){
+    assertDistinctMarkers(model.layers.map(l=>l.chunk));
+    const departure=model.layers.find(l=>l.direction==='inbound').chunk.segments.filter(s=>s.stationIndex===2);
+    const arriving=model.layers.find(l=>l.direction==='outbound').chunk.segments.at(-1);
+    const edges=model.edges||D.networkCorridors(model.layers.map(l=>({...l,routeId:r.id})));
+    const vec=(p,q)=>[Math.sign(Math.abs(q.x-p.x)<1e-6?0:q.x-p.x),Math.sign(Math.abs(q.y-p.y)<1e-6?0:q.y-p.y)];
+    const travel=[];
+    for(const s of departure)for(let i=1;i<s.points.length;i++){
+      const [p,q]=[s.points[i-1],s.points[i]],dir=vec(p,q),road=s.edgeRoads[i-1];
+      assert.ok(dir[0]===0||dir[1]===0,'no invented diagonal');
+      if(!travel.length||travel.at(-1).road!==road||travel.at(-1).dir.some((v,j)=>v!==dir[j]))travel.push({road,dir});
+    }
+    assert.deepEqual(travel.map(x=>x.road),['国平路','升平路','升平路','民族路','中山路']);
+    assert.deepEqual(travel[0].dir,vec(arriving.points.at(-2),arriving.points.at(-1)),'continue without turning around');
+    assert.deepEqual(travel.slice(1).map((x,i)=>travel[i].dir[0]*x.dir[1]-travel[i].dir[1]*x.dir[0]),[1,1,-1,1]);
+    assert.ok(edges.filter(e=>e.road==='民族路').every(e=>e.lanes[0].directions.length===2),'the entire common road must overlap');
+    assert.ok(edges.some(e=>e.road==='民族路'));
+    assert.ok(edges.filter(e=>e.road==='外马路').every(e=>e.lanes[0].directions.length===1),'outbound-only road stays separate');
+    assert.ok(edges.filter(e=>e.road==='升平路').every(e=>e.lanes[0].directions.length===1));
+  }
+  assert.equal(JSON.stringify(r),before);
+  const different=route('another','3',{heading:'',stops:back});
+  const other=D.buildNetworkSchematic([route('out','2',{heading:'',stops:out}),different]).components[0];
+  assert.ok(other.edges.filter(e=>e.road==='民族路').every(e=>e.lanes.length===1),'same name alone does not prove shared roads');
+});

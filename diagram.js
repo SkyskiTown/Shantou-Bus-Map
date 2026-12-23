@@ -199,8 +199,8 @@ function bendOmissionCompatible(a,b){
   }
   return omitted;
 }
-function sharedSpan(placed,first,last,signature,context){
-  let fallback=null;
+function sharedSpan(placed,first,last,signature,context,terminalDeparture=false){
+  let fallback=null,loop=null;
   for(const l of placed){
     const path=l.path,starts=l.chunk.stations.filter(s=>stationKey(s)===first),ends=l.chunk.stations.filter(s=>stationKey(s)===last);
     for(const a of starts)for(const b of ends){
@@ -208,16 +208,22 @@ function sharedSpan(placed,first,last,signature,context){
       if(i===j)continue;
       const candidate=spanSignature(path,i,j),exact=candidate===signature;
       const sameService=!!context&&l.routeId===context.routeId&&l.direction!==context.direction;
-      if(!exact&&(!sameService||!bendOmissionCompatible(signature,candidate)))continue;
+      const partial=!exact&&sameService&&bendOmissionCompatible(signature,candidate);
+      // A confirmed terminal loop can have additional roads in one direction.
+      // Consider its common approach separately; never match an arbitrary
+      // same-name street elsewhere in the network.
+      const terminalLoop=!exact&&!partial&&sameService&&terminalDeparture&&i>j&&a===l.chunk.stations.at(-1)&&b===l.chunk.stations.at(-2);
+      if(!exact&&!partial&&!terminalLoop)continue;
       const points=i<j?path.points.slice(i,j+1):path.points.slice(j,i+1).reverse();
       const edgeRoads=i<j?path.edgeRoads.slice(i,j):path.edgeRoads.slice(j,i).reverse();
       if(pathMetrics(points).total<=0)continue;
       const reuse={points,edgeRoads};
       if(exact)return reuse;
-      if(!fallback)fallback={...reuse,partial:true};
+      if(partial&&!fallback)fallback={...reuse,partial:true};
+      if(terminalLoop&&!loop)loop={...reuse,terminalLoop:true};
     }
   }
-  return fallback;
+  return fallback||loop;
 }
 function roadRuns(roads){
   const runs=[];
@@ -380,6 +386,70 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
   }
   return best;
 }
+// Fit a diverging terminal loop to its proven common trailing approach.
+// Only a same-service, adjacent-terminal span is eligible. Match road runs
+// from the common downstream station, requiring identical turn geometry for
+// the shared suffix and the same junction road immediately before it.
+// If continuing through the terminal needs one omitted quarter-turn on that
+// junction road, draw that bend locally, never reverse the whole loop.
+function terminalLoopFit(path,lo,hi,reuse,start,end){
+  const raw=path.points.slice(lo,hi+1),roads=path.edgeRoads.slice(lo,hi);
+  const a=roadRuns(roads),b=roadRuns(reuse.edgeRoads);
+  if(a.length<4||b.length<4||a.length===b.length||a[0].road!==b[0].road)return null;
+  const heading=(p,q)=>{
+    const dx=q.x-p.x,dy=q.y-p.y;
+    if(Math.hypot(dx,dy)<1e-7||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6)return null;
+    return mod(Math.round(Math.atan2(dy,dx)/(Math.PI/2)),4);
+  };
+  const headings=pts=>pts.slice(1).map((p,i)=>heading(pts[i],p));
+  const sh=headings(raw),th=headings(reuse.points);
+  if(sh.includes(null)||th.includes(null)||!near(start,reuse.points[0])||!near(end,reuse.points.at(-1)))return null;
+  // Restrict to straight road runs at the shared junction. Existing explicit
+  // same-road curves must not be overwritten by this local inference.
+  const straight=(hs,r)=>hs.slice(r.start,r.end).every(h=>h===hs[r.start]);
+  let ai=a.length-1,bi=b.length-1,count=0;
+  const turn=mod(th.at(-1)-sh.at(-1),4);
+  while(ai>=0&&bi>=0&&a[ai].road===b[bi].road&&straight(sh,a[ai])&&straight(th,b[bi])&&mod(sh[a[ai].start]+turn,4)===th[b[bi].start]){
+    count++;ai--;bi--;
+  }
+  if(count<2||ai<1||bi<1||a[ai].road!==b[bi].road||!straight(sh,a[ai]))return null;
+  // There must actually be a different road sequence before that junction.
+  if(JSON.stringify(a.slice(0,ai+1).map(r=>r.road))===JSON.stringify(b.slice(0,bi+1).map(r=>r.road)))return null;
+  const split=a[ai+1].start,targetSplit=b[bi+1].start;
+  const initial=mod(th[0]+2-sh[0],4),bend=mod(turn-initial,4);
+  if(bend!==1&&bend!==3)return null; // no invented U-turn or multi-bend loop
+  const join=reuse.points[targetSplit],prefix=[],owner=[];
+  // Preserve every recorded turn. Insert one 90-degree bend inside the
+  // last non-shared road (before its already-recorded turn at the junction).
+  const bendAt=a[ai].end-1;
+  let pos={...start};prefix.push(pos);
+  for(let i=0;i<split;i++){
+    const len=Math.hypot(raw[i+1].x-raw[i].x,raw[i+1].y-raw[i].y);
+    if(i===bendAt){
+      pos=advance(pos,mod(sh[i]+initial,4),Math.max(48,len*.5));prefix.push(pos);owner.push(i);
+      pos=advance(pos,mod(sh[i]+turn,4),Math.max(96,len*.5));prefix.push(pos);owner.push(i);
+    }else{
+      pos=advance(pos,mod(sh[i]+initial,4),i===0?Math.max(104,len):len);prefix.push(pos);owner.push(i);
+    }
+  }
+  const fit=fitOrthogonalSpan(prefix,start,join);
+  if(fit.jog)return null;
+  const shapes=roads.map(()=>[]),flags=roads.map(()=>[]);
+  for(let i=0;i<owner.length;i++){
+    const k=owner[i],piece=fit.shapes[i];
+    if(!shapes[k].length)shapes[k].push(piece[0]);
+    shapes[k].push(...piece.slice(1));flags[k].push(...piece.slice(1).map(()=>false));
+  }
+  const src=pathMetrics(raw),target=pathMetrics(reuse.points);
+  for(let k=ai+1,j=bi+1;k<a.length;k++,j++){
+    const u=a[k],v=b[j],from=src.lengths[u.start],span=src.lengths[u.end]-from;
+    const map=i=>target.lengths[v.start]+(target.lengths[v.end]-target.lengths[v.start])*(src.lengths[i]-from)/span;
+    for(let i=u.start;i<u.end;i++){
+      shapes[i]=target.slice(map(i),map(i+1));flags[i]=shapes[i].slice(1).map(()=>true);
+    }
+  }
+  return {vertices:[start,...shapes.map(s=>s.at(-1))],shapes,flags};
+}
 function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(),context=null){
   const path=indexedPath(chunk);if(!path.points.length)return chunk;
   const pins=[];
@@ -395,8 +465,11 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const a=pins[k-1],b=pins[k],lo=a.at,hi=b.at;
     if(lo===hi)continue;
     const source=path.points.slice(lo,hi+1),metric=pathMetrics(source);
-    const reuse=roadMatchedReuse(path,lo,hi,terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi),context));
-    const partial=reuse?.partial&&!chunk.stations.some(s=>{const i=path.stations.get(s.index);return i>lo&&i<hi})?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null;
+    const terminalDeparture=lo===path.stations.get(chunk.stations[0]?.index)&&hi===path.stations.get(chunk.stations[1]?.index);
+    const candidate=terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi),context,terminalDeparture);
+    const reuse=candidate?.terminalLoop?null:roadMatchedReuse(path,lo,hi,candidate);
+    const noInner=!chunk.stations.some(s=>{const i=path.stations.get(s.index);return i>lo&&i<hi});
+    const partial=noInner?(candidate?.terminalLoop?terminalLoopFit(path,lo,hi,candidate,a.point,b.point):reuse?.partial?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null):null;
     if(partial){
       for(let i=lo;i<=hi;i++)mapped[i]=partial.vertices[i-lo];
       for(const seg of path.segments)if(seg.start>=lo&&seg.end<=hi){
