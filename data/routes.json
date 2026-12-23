@@ -754,7 +754,7 @@
           {
             "station": "金新路口(中山东路)",
             "road": "中山中路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "陵海招待所",
@@ -869,7 +869,7 @@
           {
             "station": "飞厦西(东厦路)",
             "road": "东厦南路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "汕大附一医院",
@@ -12009,7 +12009,7 @@
         {
           "station": "飞厦西(东厦路)",
           "road": "东厦南路",
-          "movement": ""
+          "movement": "左转"
         },
         {
           "station": "汕大附一医院",
