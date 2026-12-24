@@ -18674,13 +18674,13 @@
         },
         {
           "station": "华山北路",
-          "road": "",
+          "road": "华山南路",
           "movement": "左转"
         },
         {
           "station": "龙湖村西(华山路)",
           "road": "华山路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "金珠园(华山路)",
