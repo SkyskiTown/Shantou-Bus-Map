@@ -12569,13 +12569,13 @@
         },
         {
           "station": "陈厝合西",
-          "road": "",
-          "movement": ""
+          "road": "嵩山南路",
+          "movement": "直行"
         },
         {
           "station": "长江路中",
           "road": "",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "紫云庄",
