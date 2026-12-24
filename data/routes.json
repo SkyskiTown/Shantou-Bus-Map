@@ -12634,8 +12634,8 @@
         },
         {
           "station": "金新路南",
-          "road": "",
-          "movement": ""
+          "road": "金新南路",
+          "movement": "直行"
         },
         {
           "station": "陵海招待所",
