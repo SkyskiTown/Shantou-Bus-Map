@@ -18786,141 +18786,149 @@
     }
   ],
   "draft": {
-    "id": "import-20130504-12",
-    "number": "12",
-    "start": "广场轮渡",
-    "end": "火车站",
+    "id": "import-20130504-13",
+    "number": "13",
+    "start": "华新城",
+    "end": "西堤码头",
     "outbound": {
       "heading": "",
       "stops": [
         {
-          "station": "广场轮渡",
-          "road": "同益路",
+          "station": "华新城",
+          "road": "揭阳路",
           "movement": ""
         },
         {
-          "station": "工人文化宫",
-          "road": "跃进路",
+          "station": "邮电技工学校",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "万年青制药公司",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "万丰热电厂",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "东风印刷",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "金环西路",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "中岐(潮汕路)",
+          "road": "潮汕路",
+          "movement": ""
+        },
+        {
+          "station": "下岐(潮汕路)",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "农业科技园",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "光华路口",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车总站北",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
           "movement": "左转"
         },
         {
-          "station": "总工会",
-          "road": "南海路",
+          "station": "大华路中",
+          "road": "大华路",
           "movement": "右转"
         },
         {
-          "station": "新华",
-          "road": "外马路",
-          "movement": "右转"
-        },
-        {
-          "station": "市政府",
-          "road": "外马路",
-          "movement": "直行"
-        },
-        {
-          "station": "新兴路",
-          "road": "外马路",
-          "movement": "直行"
+          "station": "共和路口",
+          "road": "",
+          "movement": ""
         },
         {
           "station": "东征纪念馆",
           "road": "外马路",
-          "movement": "直行"
+          "movement": ""
         },
         {
-          "station": "中心医院",
-          "road": "汕樟路",
-          "movement": "左转"
+          "station": "大华路南",
+          "road": "大华路",
+          "movement": ""
         },
         {
-          "station": "华侨大厦",
-          "road": "长平路",
-          "movement": "右转"
+          "station": "科技馆(迎宾馆)",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "体育学校",
-          "road": "长平路",
-          "movement": "直行"
+          "station": "人民广场",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "东厦南路口(长平路)",
-          "road": "长平路",
-          "movement": "直行"
+          "station": "人民广场(体育馆)",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "梅园",
-          "road": "长平路",
-          "movement": "直行"
+          "station": "工人文宫",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "菊园",
-          "road": "长平路",
-          "movement": "直行"
+          "station": "利安路",
+          "road": "利安路",
+          "movement": ""
         },
         {
-          "station": "会展中心(沃尔玛)",
-          "road": "长平东路",
-          "movement": "直行"
+          "station": "市二医院",
+          "road": "外马路",
+          "movement": ""
         },
         {
-          "station": "丹霞庄(长平路)",
-          "road": "长平东路",
-          "movement": "直行"
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": ""
         },
         {
-          "station": "国新花园",
-          "road": "长平东路",
-          "movement": "直行"
-        },
-        {
-          "station": "新城市广场",
-          "road": "长平东路",
-          "movement": "直行"
-        },
-        {
-          "station": "丰泽庄西(嵩山路)",
-          "road": "嵩山南路",
-          "movement": "左转"
-        },
-        {
-          "station": "丰泽花园(金砂东路)",
-          "road": "金砂东路",
-          "movement": "右转"
-        },
-        {
-          "station": "广兴村南(金砂东路)",
-          "road": "金砂东路",
-          "movement": "直行"
-        },
-        {
-          "station": "广兴村东(黄山路)",
-          "road": "黄山路",
-          "movement": "左转"
-        },
-        {
-          "station": "黄山路中",
-          "road": "黄山路",
-          "movement": "直行"
-        },
-        {
-          "station": "经纬广场",
-          "road": "珠江路",
-          "movement": "右转"
-        },
-        {
-          "station": "客运中心",
-          "road": "珠江路",
-          "movement": "直行"
-        },
-        {
-          "station": "火车站",
-          "road": "火车站",
-          "movement": "直行",
+          "station": "西堤",
+          "road": "至平路",
+          "movement": "左转",
           "via": [
             {
-              "road": "火车站",
+              "road": "海滨路",
               "movement": "右转"
+            },
+            {
+              "road": "至平路",
+              "movement": "右转"
+            },
+            {
+              "road": "至平路",
+              "movement": "左转"
             }
           ]
         }
@@ -18930,142 +18938,145 @@
       "heading": "",
       "stops": [
         {
-          "station": "火车站",
-          "road": "火车站",
+          "station": "西堤",
+          "road": "至平路",
           "movement": ""
         },
         {
-          "station": "客运中心",
-          "road": "珠江路",
+          "station": "外马路西",
+          "road": "外马路",
           "movement": "左转",
           "via": [
             {
-              "road": "火车站",
-              "movement": "直行"
-            }
-          ]
-        },
-        {
-          "station": "经纬广场",
-          "road": "珠江路",
-          "movement": "直行"
-        },
-        {
-          "station": "黄山路中",
-          "road": "黄山路",
-          "movement": "左转"
-        },
-        {
-          "station": "广兴村东(黄山路)",
-          "road": "黄山路",
-          "movement": "直行"
-        },
-        {
-          "station": "广兴村南(金砂东路)",
-          "road": "金砂东路",
-          "movement": "右转"
-        },
-        {
-          "station": "丰泽花园(金砂东路)",
-          "road": "金砂东路",
-          "movement": "直行"
-        },
-        {
-          "station": "丰泽庄西(嵩山路)",
-          "road": "嵩山南路",
-          "movement": "左转"
-        },
-        {
-          "station": "新城市广场",
-          "road": "长平东路",
-          "movement": "右转"
-        },
-        {
-          "station": "国新花园",
-          "road": "长平东路",
-          "movement": "直行"
-        },
-        {
-          "station": "丹霞庄(长平路)",
-          "road": "长平东路",
-          "movement": "直行"
-        },
-        {
-          "station": "会展中心(沃尔玛)",
-          "road": "长平东路",
-          "movement": "直行"
-        },
-        {
-          "station": "菊园",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "梅园",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "东厦南路口(长平路)",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "体育学校",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "华侨大厦",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "东征纪念馆",
-          "road": "外马路",
-          "movement": "右转",
-          "via": [
-            {
-              "road": "汕樟路",
+              "road": "海滨路",
               "movement": "左转"
             }
           ]
         },
         {
-          "station": "新兴路",
+          "station": "市二医院",
           "road": "外马路",
-          "movement": "直行"
+          "movement": ""
         },
         {
-          "station": "市政府",
-          "road": "外马路",
-          "movement": "直行"
-        },
-        {
-          "station": "新华",
-          "road": "外马路",
-          "movement": "直行"
-        },
-        {
-          "station": "总工会",
-          "road": "南海路",
-          "movement": "左转"
+          "station": "利安路",
+          "road": "利安路",
+          "movement": ""
         },
         {
           "station": "工人文化宫",
           "road": "跃进路",
-          "movement": "左转"
+          "movement": ""
+        },
+        {
+          "station": "人民广场(体育馆)",
+          "road": "",
+          "movement": ""
         },
         {
           "station": "广场轮渡",
           "road": "同益路",
+          "movement": ""
+        },
+        {
+          "station": "人民广场",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "科技馆(迎宾馆)",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "大华路南",
+          "road": "大华路",
+          "movement": ""
+        },
+        {
+          "station": "东征纪念馆",
+          "road": "外马路",
+          "movement": ""
+        },
+        {
+          "station": "共和路口",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": ""
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": "左转"
+        },
+        {
+          "station": "汽车总站北",
+          "road": "潮汕路",
           "movement": "右转"
+        },
+        {
+          "station": "光华路口",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "农业科学园",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "下岐",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "中岐",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "金环西路",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "东风印刷",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "万丰热电厂",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "万年青制药公司",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "邮电技工学校",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "华新城",
+          "road": "揭阳路",
+          "movement": ""
         }
       ]
     },
     "period": "2013年资料",
-    "inboundProvisional": true,
     "company": "公交总公司",
-    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文附注：\n回程中心医院站不停 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。按DOC回程不停中心医院。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。"
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 用户根据DOC中路况不佳暂不停靠的备注确认复原：华新城→邮电技工学校→万年青制药公司→万丰热电厂→东风印刷→金环西路；回程按相反次序恢复，新增站点道路及转向待补。 用户确认大华路施工暂时取消的人民广场、科技馆(迎宾馆)、大华路南三站也补回；去程按大华路南→科技馆(迎宾馆)→人民广场、回程反向列入，东征纪念馆按用户要求暂保留待校对，未确认的邻接和行驶步骤不补画。"
   }
 }
