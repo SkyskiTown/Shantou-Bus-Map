@@ -12313,13 +12313,13 @@
         },
         {
           "station": "汽车总站北",
-          "road": "",
-          "movement": ""
+          "road": "潮汕路",
+          "movement": "直行"
         },
         {
           "station": "汽车总站",
-          "road": "",
-          "movement": ""
+          "road": "x'h'l",
+          "movement": "左转"
         },
         {
           "station": "大华路中",
