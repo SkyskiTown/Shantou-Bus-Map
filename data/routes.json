@@ -19130,11 +19130,15 @@
         },
         {
           "station": "光华路西",
-          "road": "tong'ji路",
-          "movement": "直行",
+          "road": "",
+          "movement": "",
           "via": [
             {
               "road": "同济桥",
+              "movement": "直行"
+            },
+            {
+              "road": "同济直路",
               "movement": "直行"
             }
           ]
