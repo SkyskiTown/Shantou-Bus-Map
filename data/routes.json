@@ -19238,13 +19238,13 @@
         },
         {
           "station": "龙湖宾馆",
-          "road": "jin'huan",
+          "road": "金环南路",
           "movement": "左转"
         },
         {
           "station": "长江路西",
           "road": "长江路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "长江通讯城",
