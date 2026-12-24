@@ -12739,8 +12739,14 @@
         },
         {
           "station": "大华路南",
-          "road": "",
-          "movement": ""
+          "road": "大华路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "外马路",
+              "movement": "右转"
+            }
+          ]
         },
         {
           "station": "科技馆",
