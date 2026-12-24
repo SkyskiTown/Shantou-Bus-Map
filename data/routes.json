@@ -11908,13 +11908,13 @@
       "stops": [
         {
           "station": "渔洲",
-          "road": "054县道",
+          "road": "X054",
           "movement": ""
         },
         {
           "station": "陈厝寨",
           "road": "",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "水果批发市场",
