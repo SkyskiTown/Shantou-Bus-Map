@@ -19085,7 +19085,13 @@
         {
           "station": "轮渡码头",
           "road": "",
-          "movement": "右转"
+          "movement": "",
+          "via": [
+            {
+              "road": "礐石渡口路",
+              "movement": "右转"
+            }
+          ]
         },
         {
           "station": "汽车渡口",
