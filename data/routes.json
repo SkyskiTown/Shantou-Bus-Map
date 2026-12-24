@@ -12626,157 +12626,171 @@
     }
   ],
   "draft": {
-    "id": "import-20130504-9",
-    "number": "9",
-    "start": "花园宾馆",
-    "end": "总工会",
+    "id": "import-20130504-8",
+    "number": "8",
+    "start": "火车站",
+    "end": "达濠西园头",
     "outbound": {
       "heading": "",
       "stops": [
         {
-          "station": "花园宾馆",
-          "road": "衡山路",
+          "station": "火车站",
+          "road": "火车站",
           "movement": ""
         },
         {
-          "station": "琪雅路口",
-          "road": "衡山路",
-          "movement": "直行"
-        },
-        {
-          "station": "衡山北路",
-          "road": "衡山路",
-          "movement": "直行"
-        },
-        {
-          "station": "中电商城",
-          "road": "黄河路",
+          "station": "客运中心(北)",
+          "road": "珠江路",
           "movement": "左转"
         },
         {
-          "station": "陈厝合(嵩山路)",
-          "road": "嵩山南路",
-          "movement": "右转"
-        },
-        {
-          "station": "陈厝合西",
-          "road": "嵩山南路",
+          "station": "经纬广场",
+          "road": "珠江路",
           "movement": "直行"
         },
         {
-          "station": "长江路中",
-          "road": "长江路",
-          "movement": "右转"
-        },
-        {
-          "station": "紫云庄",
-          "road": "长江路",
-          "movement": "直行"
-        },
-        {
-          "station": "龙湖村北",
-          "road": "长江路",
-          "movement": "直行"
-        },
-        {
-          "station": "长江通讯城",
-          "road": "长江路",
-          "movement": "直行"
-        },
-        {
-          "station": "长江路西",
-          "road": "长江路",
-          "movement": "直行"
-        },
-        {
-          "station": "玫瑰园",
-          "road": "金湖路",
-          "movement": "直行"
-        },
-        {
-          "station": "芙蓉园",
-          "road": "金湖路",
-          "movement": "直行"
-        },
-        {
-          "station": "金湖路中",
-          "road": "金湖路",
-          "movement": "直行"
-        },
-        {
-          "station": "金新路北",
-          "road": "金新南路",
+          "station": "黄山路中",
+          "road": "黄山路",
           "movement": "左转"
         },
         {
-          "station": "汕头日报社",
-          "road": "金新南路",
+          "station": "广兴村东",
+          "road": "黄山路",
           "movement": "直行"
         },
         {
-          "station": "技工学校",
-          "road": "金新南路",
+          "station": "帝豪酒店",
+          "road": "黄山路",
           "movement": "直行"
         },
         {
-          "station": "金砂公园(金新南路)",
-          "road": "金新南路",
+          "station": "万泰花园(黄山路)",
+          "road": "黄山路",
           "movement": "直行"
         },
         {
-          "station": "金新路南",
-          "road": "金新南路",
-          "movement": "直行"
-        },
-        {
-          "station": "陵海招待所",
-          "road": "中山中路",
-          "movement": "右转"
-        },
-        {
-          "station": "汕头一中",
-          "road": "中山中路",
-          "movement": "直行"
-        },
-        {
-          "station": "中心医院",
-          "road": "汕樟路",
+          "station": "阳光海岸(韩江路)",
+          "road": "韩江路",
           "movement": "左转"
         },
         {
-          "station": "大华路南",
-          "road": "大华路",
-          "movement": "左转",
+          "station": "中泰运动场北(泰山路)",
+          "road": "泰山南路",
+          "movement": "右转"
+        },
+        {
+          "station": "澳头",
+          "road": "南滨路",
+          "movement": "右转",
           "via": [
             {
-              "road": "外马路",
+              "road": "G15",
+              "movement": "直行"
+            },
+            {
+              "road": "西澳路",
               "movement": "右转"
             }
           ]
         },
         {
-          "station": "科技馆",
-          "road": "海滨路",
+          "station": "澳头村",
+          "road": "澳头路",
           "movement": "右转"
         },
         {
-          "station": "广场轮渡",
-          "road": "同益路",
-          "movement": "右转"
+          "station": "华能电厂",
+          "road": "北山湾路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "X053",
+              "movement": "右转"
+            },
+            {
+              "road": "X053",
+              "movement": "左转"
+            }
+          ]
         },
         {
-          "station": "工人文化宫",
-          "road": "跃进路",
-          "movement": "左转"
-        },
-        {
-          "station": "跃进路",
-          "road": "跃进路",
+          "station": "汕头迎宾花园",
+          "road": "北山湾路",
           "movement": "直行"
         },
         {
-          "station": "总工会",
-          "road": "南海路",
+          "station": "北山湾泳场",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "职业技术学院",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "东湖村",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "东湖游乐场",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "广达路",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "濠江埭头",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "广澳中学",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "青州",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "青云岩",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "红桥路(磊广大道)",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "南天大酒店",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "濠江区政府",
+          "road": "磊广大道",
+          "movement": "左转"
+        },
+        {
+          "station": "海旁路",
+          "road": "海旁路",
+          "movement": "左转"
+        },
+        {
+          "station": "海旁路中",
+          "road": "海旁路",
+          "movement": "直行"
+        },
+        {
+          "station": "西园头",
+          "road": "海旁路",
           "movement": "右转"
         }
       ]
@@ -12785,70 +12799,169 @@
       "heading": "",
       "stops": [
         {
-          "station": "总工会",
-          "road": "南海路",
+          "station": "西园头",
+          "road": "海旁路",
           "movement": ""
         },
         {
-          "station": "新华",
-          "road": "外马路",
-          "movement": "右转"
-        },
-        {
-          "station": "利安路",
-          "road": "利安路",
-          "movement": "右转"
-        },
-        {
-          "station": "工人文化宫",
-          "road": "跃进路",
+          "station": "海旁路中",
+          "road": "海旁路",
           "movement": "左转"
         },
         {
-          "station": "广场轮渡",
-          "road": "同益路",
-          "movement": "右转"
-        },
-        {
-          "station": "科技馆",
-          "road": "海滨路",
-          "movement": "左转"
-        },
-        {
-          "station": "大华路南",
-          "road": "大华路",
-          "movement": "左转"
-        },
-        {
-          "station": "陈厝合西",
-          "road": "",
-          "movement": "",
-          "gapBefore": true
-        },
-        {
-          "station": "中电商城",
-          "road": "黄河路",
-          "movement": ""
-        },
-        {
-          "station": "衡山北路",
-          "road": "衡山路",
-          "movement": "右转"
-        },
-        {
-          "station": "琪雅路口",
-          "road": "衡山路",
+          "station": "海旁路",
+          "road": "海旁路",
           "movement": "直行"
         },
         {
-          "station": "花园宾馆",
-          "road": "衡山路",
+          "station": "濠江区政府",
+          "road": "磊广大道",
+          "movement": "右转"
+        },
+        {
+          "station": "南天大酒店",
+          "road": "磊广大道",
+          "movement": "右转"
+        },
+        {
+          "station": "红桥路(磊广大道)",
+          "road": "磊广大道",
           "movement": "直行"
+        },
+        {
+          "station": "青云岩",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "青州",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "广澳中学",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "濠江埭头",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "广达路",
+          "road": "磊广大道",
+          "movement": "直行"
+        },
+        {
+          "station": "东湖游乐场",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "东湖村",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "职业技术学院",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "北山湾泳场",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕头迎宾花园",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "华能电厂",
+          "road": "北山湾路",
+          "movement": "直行"
+        },
+        {
+          "station": "澳头村",
+          "road": "澳头路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "X053",
+              "movement": "左转"
+            },
+            {
+              "road": "X053",
+              "movement": "右转"
+            }
+          ]
+        },
+        {
+          "station": "澳头",
+          "road": "南滨路",
+          "movement": "左转"
+        },
+        {
+          "station": "中泰运动场北(泰山路)",
+          "road": "泰山南路",
+          "movement": "直行",
+          "via": [
+            {
+              "road": "西澳路",
+              "movement": "左转"
+            },
+            {
+              "road": "G15",
+              "movement": "左转"
+            }
+          ]
+        },
+        {
+          "station": "阳光海岸(韩江路)",
+          "road": "韩江路",
+          "movement": "左转"
+        },
+        {
+          "station": "万泰花园(黄山路)",
+          "road": "黄山路",
+          "movement": "右转"
+        },
+        {
+          "station": "帝豪酒店",
+          "road": "黄山路",
+          "movement": "直行"
+        },
+        {
+          "station": "广兴村东",
+          "road": "黄山路",
+          "movement": "直行"
+        },
+        {
+          "station": "黄山路中",
+          "road": "黄山路",
+          "movement": "直行"
+        },
+        {
+          "station": "经纬广场",
+          "road": "珠江路",
+          "movement": "右转"
+        },
+        {
+          "station": "客运中心(北)",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "火车站",
+          "road": "火车站",
+          "movement": "右转"
         }
       ]
     },
     "period": "2013年资料",
     "company": "公交总公司",
-    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站。 本表按用户要求恢复施工前停靠站：去程中心医院至广场轮渡之间补回大华路南、科技馆（DOC原名），移除临时新增的东征纪念馆；回程在广场轮渡后补回科技馆、大华路南，后续原文省略处仍保留断点。复原站位顺序按文件备注与去程站序推定，未填未知道路及转向；施工时期原始数据另存档。"
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
   }
 }
