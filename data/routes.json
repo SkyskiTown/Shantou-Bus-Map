@@ -18747,18 +18747,18 @@
         },
         {
           "station": "升平区政府",
-          "road": "",
-          "movement": ""
+          "road": "光华路",
+          "movement": "左转"
         },
         {
           "station": "光华路东",
-          "road": "",
-          "movement": ""
+          "road": "光华路",
+          "movement": "直行"
         },
         {
           "station": "光华路中",
-          "road": "",
-          "movement": ""
+          "road": "光华路",
+          "movement": "直行"
         },
         {
           "station": "光华路西",
