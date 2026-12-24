@@ -34,8 +34,42 @@ function stopServices(route){
   }
   return result;
 }
+// Expand only the recorded Aotou approach (including its exact inverse).
+// Equal illustrative lengths put X053 on the G15 centerline and make a
+// non-junction look like a turn. Lengths here are layout units, NOT distances.
+function aotouLayout(stops){
+  const forward=[
+    {name:'中泰运动场北(泰山路)',road:'泰山南路',steps:[]},
+    {name:'澳头',road:'南滨路',steps:[['G15',0,48,248],['西澳路',1,48,152],['南滨路',1,48,148]]},
+    {name:'澳头村',road:'澳头路',steps:[['澳头路',1,48,268]]},
+    {name:'华能电厂',road:'北山湾路',steps:[['X053',1,48,152],['X053',-1,48,152],['北山湾路',1,48,152]]}
+  ];
+  const backward=forward.slice().reverse().map((row,i)=>{
+    if(!i)return {...row,steps:[]};
+    const source=forward[forward.length-i],steps=source.steps.map(([road,delta,approach,length],j)=>[
+      j?source.steps[j-1][0]:row.road,-delta,length,approach
+    ]).reverse();
+    return {...row,steps};
+  });
+  const result=new Map();
+  for(const profile of [forward,backward])for(let i=0;i+profile.length<=stops.length;i++){
+    if(!profile.every((row,j)=>{
+      const st=stops[i+j];if(txt(st.station)!==row.name||txt(st.road)!==row.road)return false;
+      if(!j)return true;
+      if(st.gapBefore||st.isStart===true&&!C.hasIncomingSteps(st))return false;
+      const steps=C.stopSteps(st);
+      return steps.length===row.steps.length&&steps.every((step,k)=>{
+        const [road,delta]=row.steps[k],from=k?row.steps[k-1][0]:profile[j-1].road;
+        const m=C.parseMovement(step.movement,from,road);
+        return txt(step.road)===road&&m.kind==='relative'&&m.delta===delta;
+      });
+    }))continue;
+    for(let j=1;j<profile.length;j++)profile[j].steps.forEach(([, ,approach,length],k)=>result.set((i+j)+':'+k,{approach,length}));
+  }
+  return result;
+}
 function buildRoute(direction){
-  const stops=direction?.stops||[],chunks=[],records=[];
+  const stops=direction?.stops||[],chunks=[],records=[],aotou=aotouLayout(stops);
   let chunk=null,pos={x:0,y:0},heading=0,prevRoad='',pending='',gaps=0,incomplete=0,stepCount=0;
   function begin(road,note=''){
     pos={x:0,y:0};heading=0;chunk={originRoad:road,note,segments:[],stations:[],used:new Set([pointKey(pos)])};chunks.push(chunk);prevRoad=road;
@@ -67,17 +101,18 @@ function buildRoute(direction){
         if(chunk)gaps++;
         begin(to,reason);pending='';continue;
       }
+      const layout=aotou.get(i+':'+j);if(layout)chunk.aotouProfile=true;
       const before=heading,after=mod(heading+m.delta,4),points=[{...pos}];
       // The short approach is an illustrative piece of the previous road;
       // it puts the turn away from the station marker. No distances are inferred.
       let anchor=pos;
       if(m.delta!==0||prevRoad!==to){
-        anchor=advance(pos,before,48);points.push(anchor);
+        anchor=advance(pos,before,layout?.approach??48);points.push(anchor);
         if(Math.abs(m.delta)===2){
           anchor=advance(anchor,mod(before+1,4),34);points.push(anchor);
         }
       }
-      let distance=m.delta===0&&prevRoad!==to?104:152,end=advance(anchor,after,distance);
+      let distance=layout?.length??(m.delta===0&&prevRoad!==to?104:152),end=advance(anchor,after,distance);
       while(chunk.used.has(pointKey(end))&&distance<608){distance+=57;end=advance(anchor,after,distance)}
       points.push(end);
       chunk.segments.push({
@@ -1222,6 +1257,24 @@ function networkCorridors(layers){
 // A label belongs to one connected section of a physically annotated road.
 // Spanning geometry may contain a previous-road approach, a turn, reversed
 // edges, and added detour vertices: never infer its road from a whole step.
+function aotouCrossings(edges,routeIds){
+  const allowed=new Set(routeIds),local=e=>e.lanes.length===1&&allowed.has(e.lanes[0].routeId),
+    lower=edges.filter(e=>local(e)&&['泰山南路','G15'].includes(e.road)),
+    upper=edges.filter(e=>local(e)&&['澳头路','X053','北山湾路'].includes(e.road)),result=[];
+  for(const a of lower)for(const b of upper){
+    const routeId=a.lanes[0].routeId;if(routeId!==b.lanes[0].routeId)continue;
+    const dx=a.b.x-a.a.x,dy=a.b.y-a.a.y,ex=b.b.x-b.a.x,ey=b.b.y-b.a.y,
+      den=dx*ey-dy*ex,len=Math.hypot(dx,dy),other=Math.hypot(ex,ey);
+    if(Math.abs(den)<len*other*.3)continue;
+    const x=b.a.x-a.a.x,y=b.a.y-a.a.y,t=(x*ey-y*ex)/den,u=(x*dy-y*dx)/den;
+    // Do not cover a station, a road transition or an actual turn at an end.
+    if(Math.min(t,1-t)*len<20||Math.min(u,1-u)*other<20)continue;
+    const point={x:a.a.x+dx*t,y:a.a.y+dy*t};
+    if(result.some(r=>near(r.point,point)&&r.routeId===routeId))continue;
+    result.push({point,unit:{x:ex/other,y:ey/other},under:a.road,over:b.road,routeId});
+  }
+  return result;
+}
 function roadLabels(edges,stations=[]){
   const groups=new Map(),owners=new Map(),parents=edges.map((_,i)=>i);
   const pointId=p=>Math.round(p.x*1e5)+','+Math.round(p.y*1e5);
@@ -1622,5 +1675,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {aotouCrossings,stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });

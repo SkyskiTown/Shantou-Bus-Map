@@ -1190,5 +1190,46 @@ test('verified Wai Ma approach is reused across routes without completing missin
 test('dual-end departures, dual loops and provisional directions are preserved',()=>{
   const C=require('../core.js'),D=require('../diagram.js');
   const r={...C.blankRoute(),id:'dispatch-test',number:'9',start:'花园宾馆',end:'总工会',dispatchMode:'bidirectional',inboundProvisional:true,outbound:{heading:'',stops:[{station:'花园宾馆',road:'衡山路',movement:''},{station:'仅甲方向的站',road:'衡山路',movement:'直行'},{station:'总工会',road:'南海路',movement:'左转'}]},inbound:{heading:'',stops:[{station:'总工会',road:'南海路',movement:''},{station:'花园宾馆',road:'衡山路',movement:'右转'}]}};
-  const saved=C.validateRoute(r);assert.equal(saved.dispatchMode,'bidirectional');assert.equal(saved.inboundProvisional,true);assert.equal(C.directionLabel(saved,'outbound'),'往总工会方向');assert.equal(C.directionLabel(saved,'inbound'),'往花园宾馆方向');assert.equal(C.directionShort(saved,'inbound'),'B');assert.equal(D.stopServices(saved).outbound[2],'unknown');delete saved.inboundProvisional;assert.equal(D.stopServices(saved).outbound[2],'outbound-only');saved.dispatchMode='dual-loop';assert.equal(C.directionLabel(saved,'outbound'),'第一环');assert.equal(C.directionLabel(saved,'inbound'),'第二环');assert.equal(C.directionLabel({},'inbound'),'回程');assert.equal(C.validateRoute(C.copyVersion(saved),{draft:true}).dispatchMode,'dual-loop');
+  const saved=C.validateRoute(r);assert.equal(saved.dispatchMode,'bidirectional');assert.equal(saved.inboundProvisional,true);assert.equal(C.directionLabel(saved,'outbound'),'往总工会方向');assert.equal(C.directionLabel(saved,'inbound'),'往花园宾馆方向');assert.equal(C.directionShort(saved,'inbound'),'B');assert.equal(D.stopServices(saved).outbound[2],'unknown');delete saved.inboundProvisional;assert.equal(D.stopServices(saved).outbound[2],'outbound-only');saved.dispatchMode='dual-loop';assert.equal(C.directionLabel(saved,'outbound'),'往总工会方向');assert.equal(C.directionLabel(saved,'inbound'),'往花园宾馆方向');assert.equal(C.directionLabel({},'inbound'),'回程');assert.equal(C.validateRoute(C.copyVersion(saved),{draft:true}).dispatchMode,'dual-loop');
+});
+
+test('Aotou schematic separates G15 and X053, marks only interior non-turn crossings, and preserves both directions',()=>{
+  const D=require('../diagram.js');
+  const out=[
+    stop('中泰运动场北(泰山路)','泰山南路'),
+    {...stop('澳头','南滨路','右转'),via:[{road:'G15',movement:'直行'},{road:'西澳路',movement:'右转'}]},
+    stop('澳头村','澳头路','右转'),
+    {...stop('华能电厂','北山湾路','右转'),via:[{road:'X053',movement:'右转'},{road:'X053',movement:'左转'}]},
+    stop('汕头迎宾花园','北山湾路','直行')
+  ];
+  const r=route('aotou','8',{heading:'',stops:out},{heading:'',stops:C.reverseStopList(out).stops});
+  const before=JSON.stringify(r),model=D.buildOverlay(r);
+  assert.equal(model.exactReverse,true);
+  for(const l of model.layers)assert.equal(l.chunk.aotouProfile,true);
+  const a=model.layers[0].chunk;
+  const edges=D.networkCorridors(model.layers.map(l=>({...l,routeId:r.id})));
+  const local=edges.filter(e=>['G15','泰山南路'].includes(e.road));
+  const bay=edges.filter(e=>['X053','北山湾路'].includes(e.road));
+  assert.ok(local.length&&bay.length);
+  for(const e of local)for(const f of bay){
+    // The exact recorded corridor must not share endpoints or centerline.
+    const near=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y)<1e-6;
+    assert.ok(![e.a,e.b].some(p=>[f.a,f.b].some(q=>near(p,q))));
+    if(e.a.y===e.b.y&&f.a.y===f.b.y)assert.ok(Math.abs(e.a.y-f.a.y)>=90);
+  }
+  const check=edges=>{
+    const crossings=D.aotouCrossings(edges,[r.id]);
+    assert.ok(crossings.some(c=>c.under==='G15'&&c.over==='澳头路'));
+    assert.deepEqual(D.aotouCrossings(edges,[]),[]);
+  };
+  check(edges);
+  for(const key of ['outbound','inbound']){
+    const chunk=D.buildSingleRoute(r[key],r,key).chunks[0];
+    assert.equal(chunk.aotouProfile,true);
+    check(D.networkCorridors([{chunk,routeId:r.id,direction:key}]));
+  }
+  const net=D.buildNetworkSchematic([r]);check(net.components[0].edges);
+  assert.equal(JSON.stringify(r),before);
+  const changed=JSON.parse(before);changed.outbound.stops[3].via[1].movement='右转';
+  assert.equal(D.buildRoute(changed.outbound).chunks[0].aotouProfile,undefined);
 });

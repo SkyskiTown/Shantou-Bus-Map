@@ -225,8 +225,7 @@ const companyKey=r=>text(r.company).normalize('NFKC');
 const companyLabel=r=>companyKey(r)||'未标注公司';
 // The stored direction keys remain stable for audio bindings and existing route files.
 function directionLabel(r,key){
-  if(r?.dispatchMode==='dual-loop')return key==='outbound'?'第一环':'第二环';
-  if(r?.dispatchMode==='bidirectional')return '往'+(text(key==='outbound'?r.end:r.start)||(key==='outbound'?'终点站':'起始站'))+'方向';
+  if(r?.dispatchMode==='bidirectional'||r?.dispatchMode==='dual-loop')return '往'+(text(key==='outbound'?r.end:r.start)||(key==='outbound'?'终点站':'起始站'))+'方向';
   return key==='outbound'?'去程':'回程';
 }
 function directionShort(r,key){return r?.dispatchMode==='bidirectional'||r?.dispatchMode==='dual-loop'?(key==='outbound'?'A':'B'):(key==='outbound'?'去':'回')}
