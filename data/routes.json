@@ -11918,8 +11918,14 @@
         },
         {
           "station": "水果批发市场",
-          "road": "",
-          "movement": "右转"
+          "road": "泰山北路",
+          "movement": "直行",
+          "via": [
+            {
+              "road": "泰山北路",
+              "movement": "右转"
+            }
+          ]
         },
         {
           "station": "火车货站",
