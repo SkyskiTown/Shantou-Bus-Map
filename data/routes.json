@@ -12640,7 +12640,7 @@
         {
           "station": "陵海招待所",
           "road": "中山中路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "汕头一中",
@@ -12650,7 +12650,7 @@
         {
           "station": "中心医院",
           "road": "汕樟路",
-          "movement": ""
+          "movement": "左转"
         },
         {
           "station": "东征纪念馆",
