@@ -18800,8 +18800,8 @@
         },
         {
           "station": "外马路西",
-          "road": "",
-          "movement": "",
+          "road": "外马路",
+          "movement": "右转",
           "via": [
             {
               "road": "升平路",
