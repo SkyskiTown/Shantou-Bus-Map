@@ -12218,13 +12218,13 @@
       "stops": [
         {
           "station": "潮安汽车站",
-          "road": "",
+          "road": "新安大道",
           "movement": ""
         },
         {
           "station": "开濠",
           "road": "",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "灰路头",
