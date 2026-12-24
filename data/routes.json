@@ -18749,13 +18749,13 @@
         },
         {
           "station": "市二医院",
-          "road": "",
+          "road": "外马路",
           "movement": "直行"
         },
         {
           "station": "外马路西",
           "road": "外马路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "西堤",
