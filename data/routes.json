@@ -12408,7 +12408,7 @@
         },
         {
           "station": "澳头",
-          "road": "",
+          "road": "南滨路",
           "movement": "右转",
           "via": [
             {
@@ -12424,7 +12424,7 @@
         {
           "station": "澳头村",
           "road": "",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "华能电厂",
