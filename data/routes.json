@@ -3017,16 +3017,16 @@
             "movement": "左转",
             "via": [
               {
-                "road": "海滨路",
-                "movement": "右转"
-              },
-              {
-                "road": "至平路",
+                "road": "商平路",
                 "movement": "右转"
               },
               {
                 "road": "至平路",
                 "movement": "左转"
+              },
+              {
+                "road": "至平路",
+                "movement": "右转"
               }
             ]
           }
@@ -3048,6 +3048,14 @@
               {
                 "road": "海滨路",
                 "movement": "左转"
+              },
+              {
+                "road": "至平路",
+                "movement": "左转"
+              },
+              {
+                "road": "商平路",
+                "movement": "右转"
               }
             ]
           },
