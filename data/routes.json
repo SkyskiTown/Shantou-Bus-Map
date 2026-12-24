@@ -12609,13 +12609,13 @@
         },
         {
           "station": "金湖路中",
-          "road": "jin'hu'l",
+          "road": "金湖路",
           "movement": "直行"
         },
         {
           "station": "金新路北",
           "road": "",
-          "movement": ""
+          "movement": "左转"
         },
         {
           "station": "汕头日报社",
