@@ -1233,3 +1233,59 @@ test('Aotou schematic separates G15 and X053, marks only interior non-turn cross
   const changed=JSON.parse(before);changed.outbound.stops[3].via[1].movement='右转';
   assert.equal(D.buildRoute(changed.outbound).chunks[0].aotouProfile,undefined);
 });
+
+test('Xidi circuit shares Shangping and Wai Ma completely in both services without copying the distinct return detour',()=>{
+  const D=require('../diagram.js');
+  const terminal=()=>stop('西堤','至平路');
+  const approach=()=>stop('外马路西','外马路');
+  const going={...terminal(),movement:'左转',via:[
+    {road:'商平路',movement:'右转'},{road:'至平路',movement:'左转'},{road:'至平路',movement:'右转'}
+  ]};
+  const back={...approach(),movement:'左转',via:[
+    {road:'海滨路',movement:'左转'},{road:'至平路',movement:'左转'},{road:'商平路',movement:'右转'}
+  ]};
+  const one=route('xidi-1','1',{heading:'',stops:[stop('新华','外马路'),{...approach(),movement:'直行'},going]},
+    {heading:'',stops:[terminal(),back,stop('新华','外马路','直行')]});
+  const ten=route('xidi-10','10',{heading:'',stops:[stop('市二医院','外马路'),{...approach(),movement:'直行'},going]},
+    {heading:'',stops:[terminal(),back,stop('市二医院','外马路','直行')]});
+  const before=JSON.stringify([one,ten]);
+  function check(layers,edges,ids){
+    const arm=e=>e.lanes.some(l=>l.refs.some(ref=>ids.includes(ref.routeId)&&ref.stationIndex>0));
+    const shang=edges.filter(e=>e.road==='商平路'&&arm(e));
+    assert.ok(shang.length);
+    for(const e of shang){
+      assert.equal(e.lanes.length,ids.length);
+      for(const l of e.lanes){assert.ok(ids.includes(l.routeId));assert.deepEqual(l.directions,[1,-1]);}
+    }
+    for(const r of ids){
+      const out=layers.find(l=>l.direction==='outbound'&&l.routeId===r).chunk,back=layers.find(l=>l.direction==='inbound'&&l.routeId===r).chunk;
+      assert.ok(out.verifiedXidiLoop&&back.verifiedXidiLoop);
+      const legs=[out.segments.filter(s=>s.stationIndex===out.stations.at(-1).index),back.segments.filter(s=>s.stationIndex===back.stations[1].index)];
+      const local=(ss,road)=>ss.flatMap(s=>s.points.slice(1).flatMap((p,i)=>s.edgeRoads[i]===road?[[s.points[i],p,s.corridorIds[i]]]:[]));
+      for(const road of ['外马路','商平路']){
+        const a=local(legs[0],road),b=local(legs[1],road).reverse().map(([p,q,id])=>[q,p,id]);
+        assert.deepEqual(a,b,road+' centerline must reverse exactly');
+      }
+      assert.equal(local(legs[0],'海滨路').length,0);assert.ok(local(legs[1],'海滨路').length>0);
+      for(const [j,leg] of legs.entries()){
+        const dirs=[];for(const s of leg)for(let i=1;i<s.points.length;i++){
+          const p=s.points[i-1],q=s.points[i],dx=q.x-p.x,dy=q.y-p.y;
+          assert.ok(Math.abs(dx)<1e-7||Math.abs(dy)<1e-7,'no diagonal terminal approach');
+          const d=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx),0]:[0,Math.sign(dy)];
+          if(!dirs.length||dirs.at(-1).some((v,k)=>v!==d[k]))dirs.push(d);
+        }
+        assert.equal(dirs.length,5);
+        assert.deepEqual(dirs.slice(1).map((d,i)=>dirs[i][0]*d[1]-dirs[i][1]*d[0]),j?[-1,-1,1,-1]:[1,-1,1,-1]);
+      }
+    }
+  }
+  for(const r of [one,ten]){
+    const m=D.buildOverlay(r),ls=m.layers.map(l=>({...l,routeId:r.id}));check(ls,D.networkCorridors(ls),[r.id]);
+    for(const k of ['outbound','inbound'])assert.deepEqual(D.buildSingleRoute(r[k],r,k).chunks,ls.filter(l=>l.direction===k).map(l=>l.chunk));
+    const c=D.buildNetworkSchematic([r]).components[0];check(c.layers,c.edges,[r.id]);
+  }
+  const c=D.buildNetworkSchematic([one,ten]).components[0];check(c.layers,c.edges,[one.id,ten.id]);
+  const different=JSON.parse(JSON.stringify(one));different.inbound.stops[1].via[2].movement='左转';
+  assert.ok(D.buildOverlay(different).layers.every(l=>!l.chunk.verifiedXidiLoop));
+  assert.equal(JSON.stringify([one,ten]),before);
+});
