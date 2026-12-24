@@ -12363,7 +12363,7 @@
       "stops": [
         {
           "station": "火车站",
-          "road": "",
+          "road": "火车站",
           "movement": ""
         },
         {
