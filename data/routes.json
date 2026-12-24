@@ -18670,102 +18670,143 @@
     }
   ],
   "draft": {
-    "id": "import-20130504-10",
-    "number": "10",
-    "start": "花园宾馆",
+    "id": "import-20130504-1",
+    "number": "1",
+    "start": "洋滨",
     "end": "西堤码头",
     "outbound": {
       "heading": "",
       "stops": [
         {
-          "station": "花园宾馆",
-          "road": "衡山路",
+          "station": "洋滨",
+          "road": "汕樟路",
           "movement": ""
         },
         {
-          "station": "琪雅路口",
-          "road": "衡山路",
+          "station": "龙祥(下蓬)",
+          "road": "汕樟北路",
           "movement": "直行"
         },
         {
-          "station": "衡山北路",
-          "road": "衡山路",
-          "movement": "直行"
-        },
-        {
-          "station": "亚洲花园",
-          "road": "黄河路",
-          "movement": "右转"
-        },
-        {
-          "station": "高新电脑中心",
-          "road": "黄河路",
-          "movement": "直行"
-        },
-        {
-          "station": "华山北路",
-          "road": "华山南路",
+          "station": "下蓬中学",
+          "road": "嵩山北路",
           "movement": "左转"
         },
         {
-          "station": "龙湖村西(华山路)",
-          "road": "华山南路",
-          "movement": "直行"
-        },
-        {
-          "station": "金珠园(华山路)",
-          "road": "华山南路",
-          "movement": "直行"
-        },
-        {
-          "station": "华山南路",
-          "road": "华山南路",
-          "movement": "直行"
-        },
-        {
-          "station": "碧霞庄南(华山路)",
-          "road": "华山南路",
-          "movement": "直行"
-        },
-        {
-          "station": "时代广场南",
-          "road": "中山东路",
+          "station": "如龙工业园",
+          "road": "东厦北路",
           "movement": "右转"
         },
         {
-          "station": "中区大厦",
-          "road": "中山中路",
+          "station": "广厦新城",
+          "road": "东厦北路",
           "movement": "直行"
         },
         {
-          "station": "东方公园",
-          "road": "中山中路",
+          "station": "汕大附二医院",
+          "road": "东厦北路",
           "movement": "直行"
         },
         {
-          "station": "金新路口(中山东路)",
-          "road": "中山中路",
-          "movement": "直行"
+          "station": "红荔园",
+          "road": "珠峰南路",
+          "movement": "右转"
         },
         {
-          "station": "陵海招待所",
-          "road": "中山中路",
-          "movement": "直行"
-        },
-        {
-          "station": "汕头一中",
-          "road": "中山中路",
-          "movement": "直行"
-        },
-        {
-          "station": "中心医院",
-          "road": "汕樟路",
+          "station": "浮东(金棕苑)",
+          "road": "金新北路",
           "movement": "左转"
         },
         {
-          "station": "东征军纪念馆",
+          "station": "天山北路口",
+          "road": "金新北路",
+          "movement": "直行"
+        },
+        {
+          "station": "葵花园",
+          "road": "金新北路",
+          "movement": "直行"
+        },
+        {
+          "station": "金禧花园东(金新北路)",
+          "road": "金新北路",
+          "movement": "直行"
+        },
+        {
+          "station": "荷花园",
+          "road": "华山北路",
+          "movement": "左转"
+        },
+        {
+          "station": "金墩园",
+          "road": "东厦北路",
+          "movement": "右转"
+        },
+        {
+          "station": "市福利院",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "东厦北路中",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "桃园",
+          "road": "金凤东路",
+          "movement": "左转"
+        },
+        {
+          "station": "海棠园",
+          "road": "金环南路",
+          "movement": "右转"
+        },
+        {
+          "station": "龙湖宾馆(金环路)",
+          "road": "金环南路",
+          "movement": "直行"
+        },
+        {
+          "station": "金环路中",
+          "road": "金环南路",
+          "movement": "直行"
+        },
+        {
+          "station": "菊园",
+          "road": "长平路",
+          "movement": "右转"
+        },
+        {
+          "station": "梅园",
+          "road": "长平路",
+          "movement": "直行"
+        },
+        {
+          "station": "东厦南路口(长平路)",
+          "road": "长平路",
+          "movement": "直行"
+        },
+        {
+          "station": "体育学校",
+          "road": "长平路",
+          "movement": "直行"
+        },
+        {
+          "station": "华侨大厦",
+          "road": "长平路",
+          "movement": "直行"
+        },
+        {
+          "station": "东征纪念馆",
           "road": "外马路",
-          "movement": "右转"
+          "movement": "右转",
+          "via": [
+            {
+              "road": "汕樟路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "新兴路",
@@ -18778,7 +18819,7 @@
           "movement": "直行"
         },
         {
-          "station": "市二医院",
+          "station": "新华",
           "road": "外马路",
           "movement": "直行"
         },
@@ -18793,16 +18834,16 @@
           "movement": "左转",
           "via": [
             {
-              "road": "海滨路",
-              "movement": "右转"
-            },
-            {
-              "road": "至平路",
+              "road": "商平路",
               "movement": "右转"
             },
             {
               "road": "至平路",
               "movement": "左转"
+            },
+            {
+              "road": "至平路",
+              "movement": "右转"
             }
           ]
         }
@@ -18824,11 +18865,19 @@
             {
               "road": "海滨路",
               "movement": "左转"
+            },
+            {
+              "road": "至平路",
+              "movement": "左转"
+            },
+            {
+              "road": "商平路",
+              "movement": "右转"
             }
           ]
         },
         {
-          "station": "市二医院",
+          "station": "新华",
           "road": "外马路",
           "movement": "直行"
         },
@@ -18843,7 +18892,7 @@
           "movement": "直行"
         },
         {
-          "station": "东征军纪念馆",
+          "station": "东征纪念馆",
           "road": "外马路",
           "movement": "直行"
         },
@@ -18853,89 +18902,129 @@
           "movement": "左转"
         },
         {
-          "station": "汕头一中",
-          "road": "中山中路",
+          "station": "华侨大厦",
+          "road": "长平路",
           "movement": "右转"
         },
         {
-          "station": "陵海招待所",
-          "road": "中山中路",
+          "station": "体育学校",
+          "road": "长平路",
           "movement": "直行"
         },
         {
-          "station": "金新路口(中山东路)",
-          "road": "中山中路",
+          "station": "东厦南路口(长平路)",
+          "road": "长平路",
           "movement": "直行"
         },
         {
-          "station": "东方公园",
-          "road": "中山中路",
+          "station": "梅园",
+          "road": "长平路",
           "movement": "直行"
         },
         {
-          "station": "中区大厦",
-          "road": "中山中路",
+          "station": "菊园",
+          "road": "长平路",
           "movement": "直行"
         },
         {
-          "station": "时代广场南",
-          "road": "中山东路",
-          "movement": "直行"
-        },
-        {
-          "station": "碧霞庄南(华山路)",
-          "road": "华山南路",
+          "station": "金环路中",
+          "road": "金环南路",
           "movement": "左转"
         },
         {
-          "station": "华山南路",
-          "road": "华山南路",
+          "station": "龙湖宾馆(金环路)",
+          "road": "金环南路",
           "movement": "直行"
         },
         {
-          "station": "金珠园(华山路)",
-          "road": "华山南路",
+          "station": "海棠园",
+          "road": "金环南路",
           "movement": "直行"
         },
         {
-          "station": "龙湖村西(华山路)",
-          "road": "华山南路",
-          "movement": "直行"
+          "station": "桃园",
+          "road": "金凤东路",
+          "movement": "左转"
         },
         {
-          "station": "华山北路",
-          "road": "华山南路",
-          "movement": "直行"
-        },
-        {
-          "station": "高新电脑中心",
-          "road": "黄河路",
+          "station": "东厦北路中",
+          "road": "东厦北路",
           "movement": "右转"
         },
         {
-          "station": "亚洲花园",
-          "road": "黄河路",
+          "station": "市福利院",
+          "road": "东厦北路",
           "movement": "直行"
         },
         {
-          "station": "衡山北路",
-          "road": "衡山路",
+          "station": "金墩园",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "荷花园",
+          "road": "华山北路",
           "movement": "左转"
         },
         {
-          "station": "琪雅路口",
-          "road": "衡山路",
+          "station": "金禧花园东(金新北路)",
+          "road": "金新北路",
+          "movement": "右转"
+        },
+        {
+          "station": "葵花园",
+          "road": "金新北路",
           "movement": "直行"
         },
         {
-          "station": "花园宾馆",
-          "road": "衡山路",
+          "station": "天山北路口",
+          "road": "金新北路",
+          "movement": "直行"
+        },
+        {
+          "station": "浮东(金棕苑)",
+          "road": "金新北路",
+          "movement": "直行"
+        },
+        {
+          "station": "红荔园",
+          "road": "珠峰南路",
+          "movement": "右转"
+        },
+        {
+          "station": "汕大附二医院",
+          "road": "东厦北路",
+          "movement": "左转"
+        },
+        {
+          "station": "广厦新城",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "如龙工业园",
+          "road": "东厦北路",
+          "movement": "直行"
+        },
+        {
+          "station": "下蓬中学",
+          "road": "嵩山北路",
+          "movement": "左转"
+        },
+        {
+          "station": "龙祥(下蓬)",
+          "road": "汕樟北路",
+          "movement": "右转"
+        },
+        {
+          "station": "洋滨",
+          "road": "汕樟路",
           "movement": "直行"
         }
       ]
     },
     "period": "2013年资料",
     "company": "公交总公司",
-    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。"
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。回程原文标注31站，实际列出13站且有省略号；按用户确认的反向行驶补齐去程站点及各行驶步骤，并保留原回程独有的中心医院（左转进入汕樟路），共31站。补齐部分为反向推导，非原文逐站列出。"
   }
 }
