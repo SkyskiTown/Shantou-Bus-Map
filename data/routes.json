@@ -2912,7 +2912,7 @@
           {
             "station": "亚洲花园",
             "road": "黄河路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "高新电脑中心",
@@ -2921,48 +2921,48 @@
           },
           {
             "station": "华山北路",
-            "road": "",
-            "movement": ""
+            "road": "华山南路",
+            "movement": "左转"
           },
           {
             "station": "龙湖村西(华山路)",
-            "road": "华山路",
-            "movement": ""
+            "road": "华山南路",
+            "movement": "直行"
           },
           {
             "station": "金珠园(华山路)",
-            "road": "华山路",
-            "movement": ""
+            "road": "华山南路",
+            "movement": "直行"
           },
           {
             "station": "华山南路",
-            "road": "",
-            "movement": ""
+            "road": "华山南路",
+            "movement": "直行"
           },
           {
             "station": "碧霞庄南(华山路)",
-            "road": "华山路",
-            "movement": ""
+            "road": "华山南路",
+            "movement": "直行"
           },
           {
             "station": "时代广场南",
-            "road": "",
-            "movement": ""
+            "road": "中山东路",
+            "movement": "右转"
           },
           {
             "station": "中区大厦",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "东方公园",
-            "road": "",
-            "movement": ""
+            "road": "中山中路",
+            "movement": "直行"
           },
           {
             "station": "金新路口(中山东路)",
             "road": "中山中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "陵海招待所",
@@ -2981,13 +2981,13 @@
           },
           {
             "station": "东征军纪念馆",
-            "road": "",
-            "movement": ""
+            "road": "外马路",
+            "movement": "右转"
           },
           {
             "station": "新兴路",
             "road": "外马路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "市政府",
@@ -2996,13 +2996,13 @@
           },
           {
             "station": "市二医院",
-            "road": "",
-            "movement": ""
+            "road": "外马路",
+            "movement": "直行"
           },
           {
             "station": "外马路西",
             "road": "外马路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "西堤",
