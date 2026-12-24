@@ -18778,8 +18778,14 @@
         },
         {
           "station": "福平路",
-          "road": "韩di'lu",
-          "movement": "左转"
+          "road": "fu",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "韩堤路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "金凤坛(民族路)",
