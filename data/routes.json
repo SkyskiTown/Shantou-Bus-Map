@@ -12388,13 +12388,13 @@
         },
         {
           "station": "帝豪酒店",
-          "road": "",
+          "road": "黄山路",
           "movement": "直行"
         },
         {
           "station": "万泰花园(黄山路)",
           "road": "黄山路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "阳光海岸(韩江路)",
