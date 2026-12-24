@@ -12614,13 +12614,13 @@
         },
         {
           "station": "金新路北",
-          "road": "",
+          "road": "金新南路",
           "movement": "左转"
         },
         {
           "station": "汕头日报社",
-          "road": "",
-          "movement": ""
+          "road": "jin'xin'nan",
+          "movement": "直行"
         },
         {
           "station": "技工学校",
