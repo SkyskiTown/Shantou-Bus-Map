@@ -18790,7 +18790,7 @@
         {
           "station": "金凤坛(民族路)",
           "road": "",
-          "movement": "",
+          "movement": "直行",
           "via": [
             {
               "road": "镇平路",
