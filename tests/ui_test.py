@@ -38,7 +38,7 @@ with sync_playwright() as p:
 
     assert page.locator("#outbound-heading, #inbound-heading, .apply-count").count() == 0
     assert page.get_by_role("button", name="应用", exact=True).count() == 0
-    assert page.locator("textarea:visible, input[type=radio]:visible, input[type=checkbox]:visible:not(#sidebar-show-virtual):not(#outbound-show-virtual):not(#inbound-show-virtual)").count() == 0
+    assert page.locator("textarea:visible, input[type=radio]:visible, input[type=checkbox]:visible:not(#sidebar-show-virtual):not(#outbound-show-virtual):not(#inbound-show-virtual):not(#inbound-provisional)").count() == 0
     for selector in ["#sidebar-show-virtual","#outbound-show-virtual","#inbound-show-virtual"]:
         expect(page.locator(selector)).to_be_checked()
     assert page.locator("#number").input_value() == ""
@@ -1569,5 +1569,38 @@ with sync_playwright() as p:
     assert flexible.locator("#announce-station-name").inner_text()=="矢崎(班次进入)"
     assert flexible.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     flexible.close()
+
+    # Direction labels must follow the actual destination for double-ended dispatch.
+    double_ctx=browser.new_context(viewport={"width":1366,"height":950})
+    double_page=double_ctx.new_page()
+    double_errors=[]
+    double_page.on("pageerror",lambda error:double_errors.append(str(error)))
+    double_route={"id":"double-ended","number":"4","start":"华新城","end":"火车站","dispatchMode":"bidirectional","inboundProvisional":True,
+      "outbound":{"heading":"","stops":[{"station":"华新城","road":"潮汕路","movement":""},{"station":"火车站","road":"珠江路","movement":"左转"}]},
+      "inbound":{"heading":"","stops":[{"station":"火车站","road":"珠江路","movement":""},{"station":"华新城","road":"潮汕路","movement":"右转"}]}}
+    double_data={"format":"shantou-bus-route-records","version":1,"routes":[double_route],"draft":double_route,"draftRevision":2}
+    double_page.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(double_data,ensure_ascii=False))+")")
+    double_page.goto("http://127.0.0.1:8765/")
+    expect(double_page.locator("#outbound-title")).to_have_text("往火车站方向")
+    expect(double_page.locator("#inbound-title")).to_have_text("往华新城方向（待校对）")
+    expect(double_page.locator("#inbound-provisional")).to_be_checked()
+    double_page.click("#tab-diagram")
+    expect(double_page.locator("#diagram-direction option[value=outbound]")).to_have_text("往火车站方向")
+    expect(double_page.locator("#diagram-direction option[value=inbound]")).to_have_text("往华新城方向")
+    double_page.click("#tab-announcement")
+    expect(double_page.locator("#announce-direction option[value=inbound]")).to_have_text("往华新城方向")
+    double_page.click("#tab-entry")
+    double_page.select_option("#dispatch-mode","dual-loop")
+    expect(double_page.locator("#outbound-title")).to_have_text("第一环")
+    expect(double_page.locator("#copy-to-inbound")).to_be_disabled()
+    expect(double_page.locator("#copy-to-outbound")).to_be_disabled()
+    double_page.locator("#inbound-provisional").uncheck()
+    double_page.click("#save-route")
+    double_page.reload()
+    expect(double_page.locator("#dispatch-mode")).to_have_value("dual-loop")
+    expect(double_page.locator("#inbound-title")).to_have_text("第二环")
+    expect(double_page.locator("#inbound-provisional")).not_to_be_checked()
+    assert not double_errors,double_errors
+    double_ctx.close()
     browser.close()
 print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, atomic mocked GitHub save and recovery, mobile layout")

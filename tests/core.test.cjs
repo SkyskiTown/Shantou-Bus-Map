@@ -1185,3 +1185,10 @@ test('verified Wai Ma approach is reused across routes without completing missin
   assert.ok(c.edges.filter(e=>e.road==='外马路'&&e.lanes.some(l=>l.routeId==='3')).some(e=>e.lanes.some(l=>l.routeId==='23')&&e.lanes.some(l=>l.routeId==='R')));
   assert.equal(JSON.stringify([ref,forward,reverse,wrong,unknown]),before);
 });
+
+// Direction label metadata must survive saved snapshots and leave the original keys intact.
+test('dual-end departures, dual loops and provisional directions are preserved',()=>{
+  const C=require('../core.js'),D=require('../diagram.js');
+  const r={...C.blankRoute(),id:'dispatch-test',number:'9',start:'花园宾馆',end:'总工会',dispatchMode:'bidirectional',inboundProvisional:true,outbound:{heading:'',stops:[{station:'花园宾馆',road:'衡山路',movement:''},{station:'仅甲方向的站',road:'衡山路',movement:'直行'},{station:'总工会',road:'南海路',movement:'左转'}]},inbound:{heading:'',stops:[{station:'总工会',road:'南海路',movement:''},{station:'花园宾馆',road:'衡山路',movement:'右转'}]}};
+  const saved=C.validateRoute(r);assert.equal(saved.dispatchMode,'bidirectional');assert.equal(saved.inboundProvisional,true);assert.equal(C.directionLabel(saved,'outbound'),'往总工会方向');assert.equal(C.directionLabel(saved,'inbound'),'往花园宾馆方向');assert.equal(C.directionShort(saved,'inbound'),'B');assert.equal(D.stopServices(saved).outbound[2],'unknown');delete saved.inboundProvisional;assert.equal(D.stopServices(saved).outbound[2],'outbound-only');saved.dispatchMode='dual-loop';assert.equal(C.directionLabel(saved,'outbound'),'第一环');assert.equal(C.directionLabel(saved,'inbound'),'第二环');assert.equal(C.directionLabel({},'inbound'),'回程');assert.equal(C.validateRoute(C.copyVersion(saved),{draft:true}).dispatchMode,'dual-loop');
+});

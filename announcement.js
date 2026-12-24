@@ -261,6 +261,7 @@ function refresh(){
 }
 function refreshStations(reset=true){
   if(reset)stop();
+  for(const o of $('announce-direction').options)if(deps.directionLabel)o.textContent=deps.directionLabel(route(),o.value);
   const prior=stations[current],direction=$('announce-direction').value,base=selectedRouteBase(),physical=stationList(route(),direction),first=physical.find(s=>s.isStart)||physical[0],context=base+'|'+direction,start=JSON.stringify([first?.index,first?.name]);
   reset=reset||sequenceContext!==context||sequenceStart!==start;sequenceContext=context;sequenceStart=start;
   const next=buildPlaybackSequence(physical,virtualStops.get(base)||[],direction,automaticMode(),$('announce-show-virtual').checked);
@@ -384,8 +385,8 @@ function renderBindings(){
   $('special-bindings').hidden=!routeScopeId(base);
   const values=bindings.get(base)||[],match=values.find(v=>v.direction===direction&&v.index===st?.index&&v.name===st?.name);
   $('special-bind').disabled=!ready||!special||!st||!template.length;
-  $('special-binding-label').textContent=st?'当前站点：'+(direction==='outbound'?'去程':'回程')+' '+st.name+(match?' · '+(formats.get(match.format)||'模板不存在'):''):'请先选择站点';
-  $('special-binding-list').innerHTML=values.map((v,i)=>'<div class="borrow-rule"><span>'+esc((v.direction==='outbound'?'去程':'回程')+' '+v.index+' · '+v.name+' → '+(formats.get(v.format)||'模板不存在'))+'</span><button class="small" type="button" data-unbind="'+i+'">解除</button></div>').join('')||'<p class="field-note">尚未绑定特别报站。</p>';
+  $('special-binding-label').textContent=st?'当前站点：'+(deps.directionLabel?deps.directionLabel(route(),direction):direction==='outbound'?'去程':'回程')+' '+st.name+(match?' · '+(formats.get(match.format)||'模板不存在'):''):'请先选择站点';
+  $('special-binding-list').innerHTML=values.map((v,i)=>'<div class="borrow-rule"><span>'+esc((deps.directionLabel?deps.directionLabel(route(),v.direction):v.direction==='outbound'?'去程':'回程')+' '+v.index+' · '+v.name+' → '+(formats.get(v.format)||'模板不存在'))+'</span><button class="small" type="button" data-unbind="'+i+'">解除</button></div>').join('')||'<p class="field-note">尚未绑定特别报站。</p>';
 }
 async function changeBinding(remove){
   const base=selectedRouteBase(),st=stations[current]?.virtual?null:stations[current],direction=$('announce-direction').value,old=bindings.get(base)||[];

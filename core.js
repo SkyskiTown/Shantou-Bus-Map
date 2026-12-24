@@ -223,6 +223,13 @@ const periodLabel=r=>text(r.period)||'未标注时期';
 const periodKey=r=>text(r.period);
 const companyKey=r=>text(r.company).normalize('NFKC');
 const companyLabel=r=>companyKey(r)||'未标注公司';
+// The stored direction keys remain stable for audio bindings and existing route files.
+function directionLabel(r,key){
+  if(r?.dispatchMode==='dual-loop')return key==='outbound'?'第一环':'第二环';
+  if(r?.dispatchMode==='bidirectional')return '往'+(text(key==='outbound'?r.end:r.start)||(key==='outbound'?'终点站':'起始站'))+'方向';
+  return key==='outbound'?'去程':'回程';
+}
+function directionShort(r,key){return r?.dispatchMode==='bidirectional'||r?.dispatchMode==='dual-loop'?(key==='outbound'?'A':'B'):(key==='outbound'?'去':'回')}
 const sameRouteIdentity=(a,b)=>companyKey(a)===companyKey(b)&&text(a.number)===text(b.number)&&text(a.start)===text(b.start)&&text(a.end)===text(b.end);
 function filterCompanies(routes,company=null){return company===null?routes:routes.filter(r=>companyKey(r)===company)}
 function groupCompanies(routes){
@@ -254,6 +261,8 @@ function validateRoute(r,{draft=false}={}){
     const p=ownString(r.period,'时期名称',200);
     if(text(p))out.period=p;
   }
+  if(r.dispatchMode!==undefined){const m=ownString(r.dispatchMode,'发车方式',40);if(m&&!['bidirectional','dual-loop'].includes(m))throw Error('发车方式无效');if(m)out.dispatchMode=m}
+  if(r.inboundProvisional!==undefined){if(typeof r.inboundProvisional!=='boolean')throw Error('待校对标记无效');if(r.inboundProvisional)out.inboundProvisional=true}
   if(r.company!==undefined){const c=ownString(r.company,'公交公司',200);if(text(c))out.company=c}
   if(r.sourceNote!==undefined){const s=ownString(r.sourceNote,'原始资料说明',5000);if(text(s))out.sourceNote=s}
   if(draft)return out;
@@ -261,7 +270,7 @@ function validateRoute(r,{draft=false}={}){
   for(const key of ['outbound','inbound']){
     const d=out[key];d.stops=d.stops.filter(hasStopData);
     for(let i=0;i<d.stops.length;i++){
-      const s=d.stops[i],label=(key==='outbound'?'去程':'回程')+'第 '+(i+1)+' 站';
+      const s=d.stops[i],label=directionLabel(out,key)+'第 '+(i+1)+' 站';
       if(!text(s.station))throw Error(label+'：请填写站名。所在道路与行驶方式可暂时留空。');
       if(s.via){
         // A totally empty additional step is a draft placeholder, not a road.
@@ -287,7 +296,7 @@ function analyze(project){
   const addAnchor=(name,axis,source)=>{if(name)anchors.push({name,axis,source})};
   for(const r of project.routes){
     for(const key of ['outbound','inbound']){
-      const d=r[key],label=(companyKey(r)?companyLabel(r)+' · ':'')+r.number+' · '+(key==='outbound'?'去程':'回程'),ss=d.stops;
+      const d=r[key],label=(companyKey(r)?companyLabel(r)+' · ':'')+r.number+' · '+directionLabel(r,key),ss=d.stops;
       if(!ss.length)continue;
       const road=s=>text(s.road).normalize('NFKC');
       for(const s of ss)for(const step of stopSteps(s))if(road(step))addRoad(road(step),label);
@@ -354,5 +363,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });
