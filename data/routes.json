@@ -18683,12 +18683,12 @@
         {
           "station": "紫云庄(长江路)",
           "road": "长江路",
-          "movement": ""
+          "movement": "左转"
         },
         {
           "station": "龙湖村北(长江路)",
           "road": "长江路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "长江通讯城",
