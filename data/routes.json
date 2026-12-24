@@ -12544,18 +12544,18 @@
       "stops": [
         {
           "station": "花园宾馆",
-          "road": "",
+          "road": "衡山路",
           "movement": ""
         },
         {
           "station": "琪雅路口",
-          "road": "",
-          "movement": ""
+          "road": "衡山路",
+          "movement": "直行"
         },
         {
           "station": "衡山北路",
-          "road": "",
-          "movement": ""
+          "road": "h's'l",
+          "movement": "直行"
         },
         {
           "station": "中电商城",
