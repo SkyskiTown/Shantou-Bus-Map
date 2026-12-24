@@ -3345,66 +3345,100 @@
           {
             "station": "西堤",
             "road": "至平路",
-            "movement": "左转",
+            "movement": "右转",
             "via": [
               {
-                "road": "海滨路",
-                "movement": "右转"
-              },
-              {
-                "road": "至平路",
+                "road": "商平路",
                 "movement": "右转"
               },
               {
                 "road": "至平路",
                 "movement": "左转"
+              },
+              {
+                "road": "海滨路",
+                "movement": "右转"
               }
             ]
           },
           {
             "station": "上人家",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海墘内街",
+                "movement": "左转"
+              },
+              {
+                "road": "镇邦路",
+                "movement": "左转"
+              },
+              {
+                "road": "西堤路",
+                "movement": "右转"
+              },
+              {
+                "road": "永泰路",
+                "movement": "左转"
+              },
+              {
+                "road": "礐石大桥",
+                "movement": "直行"
+              }
+            ]
           },
           {
             "station": "蜈田村",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "直行"
           },
           {
             "station": "汽车渡口",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "直行"
           },
           {
             "station": "市三医院",
-            "road": "",
-            "movement": ""
+            "road": "礐石海旁路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "礐石海旁路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "礐石风景区",
-            "road": "",
-            "movement": ""
+            "road": "礐石海旁路",
+            "movement": "直行"
           },
           {
             "station": "轮渡码头",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "礐石渡口路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "礐石中专",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "直行"
           },
           {
             "station": "九宫娘娘(白花尖大庙)",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "直行"
           },
           {
             "station": "礐石绿道",
-            "road": "",
-            "movement": ""
+            "road": "焰峰路",
+            "movement": "右转"
           }
         ]
       },
@@ -3413,18 +3447,18 @@
         "stops": [
           {
             "station": "礐石绿道",
-            "road": "",
+            "road": "焰峰路",
             "movement": ""
           },
           {
             "station": "九宫娘娘(白花尖大庙)",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "左转"
           },
           {
             "station": "礐石中专",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "直行"
           },
           {
             "station": "礐石风景区",
@@ -3438,23 +3472,45 @@
           },
           {
             "station": "汽车渡口",
-            "road": "",
+            "road": "南滨路",
             "movement": ""
           },
           {
             "station": "蜈田村",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "直行"
           },
           {
             "station": "上人家",
-            "road": "",
-            "movement": ""
+            "road": "南滨路",
+            "movement": "直行"
           },
           {
             "station": "西堤",
             "road": "至平路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "礐石大桥",
+                "movement": "右转"
+              },
+              {
+                "road": "永泰路",
+                "movement": "直行"
+              },
+              {
+                "road": "西堤路",
+                "movement": "右转"
+              },
+              {
+                "road": "镇邦路",
+                "movement": "左转"
+              },
+              {
+                "road": "海墘内街",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "外马路西",
@@ -3474,33 +3530,39 @@
           },
           {
             "station": "乌桥头",
-            "road": "",
+            "road": "同济直路",
             "movement": ""
           },
           {
             "station": "光华路西",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "光华桥",
+                "movement": "直行"
+              }
+            ]
           },
           {
             "station": "光华路中",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "直行"
           },
           {
             "station": "光华路东",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "直行"
           },
           {
             "station": "升平区政府",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "直行"
           },
           {
             "station": "光华路口",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "汽车总站北",
@@ -3574,18 +3636,18 @@
           },
           {
             "station": "珠江路中",
-            "road": "",
+            "road": "珠江路",
             "movement": ""
           },
           {
             "station": "星海华庭",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "经纬广场",
             "road": "珠江路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "客运中心(北)",
@@ -18678,168 +18740,181 @@
     }
   ],
   "draft": {
-    "id": "import-20130504-1",
-    "number": "1",
-    "start": "洋滨",
-    "end": "西堤码头",
+    "id": "import-20130504-11",
+    "number": "11",
+    "start": "火车站",
+    "end": "礐石风景区",
     "outbound": {
       "heading": "",
       "stops": [
         {
-          "station": "洋滨",
-          "road": "汕樟路",
+          "station": "火车站",
+          "road": "火车站",
           "movement": ""
         },
         {
-          "station": "龙祥(下蓬)",
-          "road": "汕樟北路",
-          "movement": "直行"
-        },
-        {
-          "station": "下蓬中学",
-          "road": "嵩山北路",
+          "station": "客运中心(北)",
+          "road": "珠江路",
           "movement": "左转"
         },
         {
-          "station": "如龙工业园",
-          "road": "东厦北路",
-          "movement": "右转"
-        },
-        {
-          "station": "广厦新城",
-          "road": "东厦北路",
+          "station": "经纬广场",
+          "road": "珠江路",
           "movement": "直行"
         },
         {
-          "station": "汕大附二医院",
-          "road": "东厦北路",
+          "station": "星海华庭",
+          "road": "珠江路",
           "movement": "直行"
         },
         {
-          "station": "红荔园",
-          "road": "珠峰南路",
+          "station": "珠江路中",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "绿茵庄南(珠江路)",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "绿茵庄西(衡山路)",
+          "road": "衡山路",
           "movement": "右转"
         },
         {
-          "station": "浮东(金棕苑)",
-          "road": "金新北路",
+          "station": "紫云庄(长江路)",
+          "road": "长江路",
           "movement": "左转"
         },
         {
-          "station": "天山北路口",
-          "road": "金新北路",
+          "station": "龙湖村北(长江路)",
+          "road": "长江路",
           "movement": "直行"
         },
         {
-          "station": "葵花园",
-          "road": "金新北路",
+          "station": "长江通讯城",
+          "road": "长江路",
           "movement": "直行"
         },
         {
-          "station": "金禧花园东(金新北路)",
-          "road": "金新北路",
+          "station": "长江路西",
+          "road": "长江路",
           "movement": "直行"
-        },
-        {
-          "station": "荷花园",
-          "road": "华山北路",
-          "movement": "左转"
-        },
-        {
-          "station": "金墩园",
-          "road": "东厦北路",
-          "movement": "右转"
-        },
-        {
-          "station": "市福利院",
-          "road": "东厦北路",
-          "movement": "直行"
-        },
-        {
-          "station": "东厦北路中",
-          "road": "东厦北路",
-          "movement": "直行"
-        },
-        {
-          "station": "桃园",
-          "road": "金凤东路",
-          "movement": "左转"
-        },
-        {
-          "station": "海棠园",
-          "road": "金环南路",
-          "movement": "右转"
         },
         {
           "station": "龙湖宾馆(金环路)",
           "road": "金环南路",
-          "movement": "直行"
+          "movement": "左转"
         },
         {
-          "station": "金环路中",
-          "road": "金环南路",
-          "movement": "直行"
-        },
-        {
-          "station": "菊园",
-          "road": "长平路",
+          "station": "君华大酒店",
+          "road": "金砂中路",
           "movement": "右转"
         },
         {
-          "station": "梅园",
-          "road": "长平路",
+          "station": "金乐大酒店",
+          "road": "金砂中路",
           "movement": "直行"
         },
         {
-          "station": "东厦南路口(长平路)",
-          "road": "长平路",
+          "station": "国际大酒店",
+          "road": "金砂中路",
           "movement": "直行"
         },
         {
-          "station": "体育学校",
-          "road": "长平路",
+          "station": "金砂公园",
+          "road": "金砂中路",
           "movement": "直行"
         },
         {
-          "station": "华侨大厦",
-          "road": "长平路",
+          "station": "金砂西路",
+          "road": "金砂西路",
           "movement": "直行"
         },
         {
-          "station": "东征纪念馆",
-          "road": "外马路",
-          "movement": "右转",
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车总站北",
+          "road": "潮汕路",
+          "movement": "右转"
+        },
+        {
+          "station": "光华路口",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "升平区政府",
+          "road": "光华路",
+          "movement": "左转"
+        },
+        {
+          "station": "光华路东",
+          "road": "光华路",
+          "movement": "直行"
+        },
+        {
+          "station": "光华路中",
+          "road": "光华路",
+          "movement": "直行"
+        },
+        {
+          "station": "光华路西",
+          "road": "光华路",
+          "movement": "直行"
+        },
+        {
+          "station": "乌桥头",
+          "road": "同济直路",
+          "movement": "直行",
           "via": [
             {
-              "road": "汕樟路",
+              "road": "光华桥",
               "movement": "左转"
             }
           ]
         },
         {
-          "station": "新兴路",
-          "road": "外马路",
-          "movement": "直行"
+          "station": "福平路",
+          "road": "福平路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "韩堤路",
+              "movement": "左转"
+            }
+          ]
         },
         {
-          "station": "市政府",
-          "road": "外马路",
-          "movement": "直行"
-        },
-        {
-          "station": "新华",
-          "road": "外马路",
-          "movement": "直行"
+          "station": "金凤坛(民族路)",
+          "road": "民族路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "镇平路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "外马路西",
           "road": "外马路",
-          "movement": "直行"
+          "movement": "右转",
+          "via": [
+            {
+              "road": "升平路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "西堤",
           "road": "至平路",
-          "movement": "左转",
+          "movement": "右转",
           "via": [
             {
               "road": "商平路",
@@ -18850,10 +18925,89 @@
               "movement": "左转"
             },
             {
-              "road": "至平路",
+              "road": "海滨路",
               "movement": "右转"
             }
           ]
+        },
+        {
+          "station": "上人家",
+          "road": "南滨路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "海墘内街",
+              "movement": "左转"
+            },
+            {
+              "road": "镇邦路",
+              "movement": "左转"
+            },
+            {
+              "road": "西堤路",
+              "movement": "右转"
+            },
+            {
+              "road": "永泰路",
+              "movement": "左转"
+            },
+            {
+              "road": "礐石大桥",
+              "movement": "直行"
+            }
+          ]
+        },
+        {
+          "station": "蜈田村",
+          "road": "南滨路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车渡口",
+          "road": "南滨路",
+          "movement": "直行"
+        },
+        {
+          "station": "市三医院",
+          "road": "礐石海旁路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "礐石海旁路",
+              "movement": "右转"
+            }
+          ]
+        },
+        {
+          "station": "礐石风景区",
+          "road": "礐石海旁路",
+          "movement": "直行"
+        },
+        {
+          "station": "轮渡码头",
+          "road": "南滨路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "礐石渡口路",
+              "movement": "左转"
+            }
+          ]
+        },
+        {
+          "station": "礐石中专",
+          "road": "南滨路",
+          "movement": "直行"
+        },
+        {
+          "station": "九宫娘娘(白花尖大庙)",
+          "road": "南滨路",
+          "movement": "直行"
+        },
+        {
+          "station": "礐石绿道",
+          "road": "焰峰路",
+          "movement": "右转"
         }
       ]
     },
@@ -18861,9 +19015,71 @@
       "heading": "",
       "stops": [
         {
+          "station": "礐石绿道",
+          "road": "焰峰路",
+          "movement": ""
+        },
+        {
+          "station": "九宫娘娘(白花尖大庙)",
+          "road": "南滨路",
+          "movement": "左转"
+        },
+        {
+          "station": "礐石中专",
+          "road": "南滨路",
+          "movement": "直行"
+        },
+        {
+          "station": "礐石风景区",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "轮渡码头",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "汽车渡口",
+          "road": "南滨路",
+          "movement": ""
+        },
+        {
+          "station": "蜈田村",
+          "road": "南滨路",
+          "movement": "直行"
+        },
+        {
+          "station": "上人家",
+          "road": "南滨路",
+          "movement": "直行"
+        },
+        {
           "station": "西堤",
           "road": "至平路",
-          "movement": ""
+          "movement": "右转",
+          "via": [
+            {
+              "road": "礐石大桥",
+              "movement": "右转"
+            },
+            {
+              "road": "永泰路",
+              "movement": "直行"
+            },
+            {
+              "road": "西堤路",
+              "movement": "右转"
+            },
+            {
+              "road": "镇邦路",
+              "movement": "左转"
+            },
+            {
+              "road": "海墘内街",
+              "movement": "右转"
+            }
+          ]
         },
         {
           "station": "外马路西",
@@ -18873,166 +19089,149 @@
             {
               "road": "海滨路",
               "movement": "左转"
-            },
-            {
-              "road": "至平路",
-              "movement": "左转"
-            },
-            {
-              "road": "商平路",
-              "movement": "右转"
             }
           ]
         },
         {
-          "station": "新华",
-          "road": "外马路",
+          "station": "金凤坛(环岛西北侧)",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "乌桥头",
+          "road": "同济直路",
+          "movement": ""
+        },
+        {
+          "station": "光华路西",
+          "road": "光华路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "光华桥",
+              "movement": "直行"
+            }
+          ]
+        },
+        {
+          "station": "光华路中",
+          "road": "光华路",
           "movement": "直行"
         },
         {
-          "station": "市政府",
-          "road": "外马路",
+          "station": "光华路东",
+          "road": "光华路",
           "movement": "直行"
         },
         {
-          "station": "新兴路",
-          "road": "外马路",
+          "station": "升平区政府",
+          "road": "光华路",
           "movement": "直行"
         },
         {
-          "station": "东征纪念馆",
-          "road": "外马路",
-          "movement": "直行"
-        },
-        {
-          "station": "中心医院",
-          "road": "汕樟路",
-          "movement": "左转"
-        },
-        {
-          "station": "华侨大厦",
-          "road": "长平路",
+          "station": "光华路口",
+          "road": "潮汕路",
           "movement": "右转"
         },
         {
-          "station": "体育学校",
-          "road": "长平路",
+          "station": "汽车总站北",
+          "road": "潮汕路",
           "movement": "直行"
         },
         {
-          "station": "东厦南路口(长平路)",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "梅园",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "菊园",
-          "road": "长平路",
-          "movement": "直行"
-        },
-        {
-          "station": "金环路中",
-          "road": "金环南路",
+          "station": "汽车总站",
+          "road": "杏花路",
           "movement": "左转"
         },
         {
-          "station": "龙湖宾馆(金环路)",
-          "road": "金环南路",
+          "station": "金砂西路",
+          "road": "金砂西路",
           "movement": "直行"
         },
         {
-          "station": "海棠园",
-          "road": "金环南路",
+          "station": "金砂公园",
+          "road": "金砂中路",
           "movement": "直行"
         },
         {
-          "station": "桃园",
-          "road": "金凤东路",
-          "movement": "左转"
+          "station": "国际大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
         },
         {
-          "station": "东厦北路中",
-          "road": "东厦北路",
+          "station": "金乐大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "君华大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "龙湖宾馆",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "长江路西",
+          "road": "长江路",
+          "movement": ""
+        },
+        {
+          "station": "长江通讯城",
+          "road": "长江路",
+          "movement": "直行"
+        },
+        {
+          "station": "龙湖村北",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "紫云庄",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "绿茵庄西",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "绿茵庄南",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "珠江路中",
+          "road": "珠江路",
+          "movement": ""
+        },
+        {
+          "station": "星海华庭",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "经纬广场",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "客运中心(北)",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "火车站",
+          "road": "火车站",
           "movement": "右转"
-        },
-        {
-          "station": "市福利院",
-          "road": "东厦北路",
-          "movement": "直行"
-        },
-        {
-          "station": "金墩园",
-          "road": "东厦北路",
-          "movement": "直行"
-        },
-        {
-          "station": "荷花园",
-          "road": "华山北路",
-          "movement": "左转"
-        },
-        {
-          "station": "金禧花园东(金新北路)",
-          "road": "金新北路",
-          "movement": "右转"
-        },
-        {
-          "station": "葵花园",
-          "road": "金新北路",
-          "movement": "直行"
-        },
-        {
-          "station": "天山北路口",
-          "road": "金新北路",
-          "movement": "直行"
-        },
-        {
-          "station": "浮东(金棕苑)",
-          "road": "金新北路",
-          "movement": "直行"
-        },
-        {
-          "station": "红荔园",
-          "road": "珠峰南路",
-          "movement": "右转"
-        },
-        {
-          "station": "汕大附二医院",
-          "road": "东厦北路",
-          "movement": "左转"
-        },
-        {
-          "station": "广厦新城",
-          "road": "东厦北路",
-          "movement": "直行"
-        },
-        {
-          "station": "如龙工业园",
-          "road": "东厦北路",
-          "movement": "直行"
-        },
-        {
-          "station": "下蓬中学",
-          "road": "嵩山北路",
-          "movement": "左转"
-        },
-        {
-          "station": "龙祥(下蓬)",
-          "road": "汕樟北路",
-          "movement": "右转"
-        },
-        {
-          "station": "洋滨",
-          "road": "汕樟路",
-          "movement": "直行"
         }
       ]
     },
     "period": "2013年资料",
     "company": "公交总公司",
-    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。回程原文标注31站，实际列出13站且有省略号；按用户确认的反向行驶补齐去程站点及各行驶步骤，并保留原回程独有的中心医院（左转进入汕樟路），共31站。补齐部分为反向推导，非原文逐站列出。"
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
   }
 }
