@@ -2583,63 +2583,63 @@
         "stops": [
           {
             "station": "花园宾馆",
-            "road": "",
+            "road": "衡山路",
             "movement": ""
           },
           {
             "station": "琪雅路口",
-            "road": "",
-            "movement": ""
+            "road": "衡山路",
+            "movement": "直行"
           },
           {
             "station": "衡山北路",
-            "road": "",
-            "movement": ""
+            "road": "衡山路",
+            "movement": "直行"
           },
           {
             "station": "中电商城",
             "road": "黄河路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "陈厝合(嵩山路)",
-            "road": "嵩山路",
-            "movement": ""
+            "road": "嵩山南路",
+            "movement": "右转"
           },
           {
             "station": "陈厝合西",
-            "road": "",
-            "movement": ""
+            "road": "嵩山南路",
+            "movement": "直行"
           },
           {
             "station": "长江路中",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "右转"
           },
           {
             "station": "紫云庄",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "龙湖村北",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "长江通讯城",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "长江路西",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "玫瑰园",
             "road": "金湖路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "芙蓉园",
@@ -2648,38 +2648,38 @@
           },
           {
             "station": "金湖路中",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "金新路北",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "左转"
           },
           {
             "station": "汕头日报社",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "技工学校",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园(金新南路)",
             "road": "金新南路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金新路南",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "陵海招待所",
             "road": "中山中路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "汕头一中",
@@ -2689,12 +2689,12 @@
           {
             "station": "中心医院",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "东征纪念馆",
             "road": "外马路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "广场轮渡",
@@ -12659,8 +12659,8 @@
         },
         {
           "station": "广场轮渡",
-          "road": "大华路",
-          "movement": "左转"
+          "road": "",
+          "movement": ""
         },
         {
           "station": "工人文化宫",
