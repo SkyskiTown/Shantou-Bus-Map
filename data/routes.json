@@ -12408,12 +12408,16 @@
         },
         {
           "station": "澳头",
-          "road": "xi",
-          "movement": "右转",
+          "road": "",
+          "movement": "",
           "via": [
             {
               "road": "G15",
               "movement": "直行"
+            },
+            {
+              "road": "西澳路",
+              "movement": "右转"
             }
           ]
         },
