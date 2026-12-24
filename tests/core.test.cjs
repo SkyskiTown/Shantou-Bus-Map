@@ -1308,9 +1308,39 @@ test('route 11 shares only the verified bridge/road spans, retains both Wuqiao p
     for(const [road,k] of [['永泰路','outbound'],['安平路','inbound'],['韩堤路','outbound'],['福平路','outbound']]){
       const matches=routeEdges.filter(e=>e.road===road);assert.ok(matches.length,road);assert.ok(matches.every(e=>e.lanes.find(l=>l.routeId===r.id).refs.every(x=>x.direction===k)));
     }
-    for(const name of ['礐石风景区','轮渡码头','汽车渡口']){
+    for(const name of ['汽车渡口','礐石中专']){
       const aa=a.stations.find(s=>s.name===name),bb=b.stations.find(s=>s.name===name);assert.deepEqual(aa.point,bb.point);
     }
+    // Separate directional platforms on the same shared road, before and
+    // after the shared ferry-road junctions, preserving all recorded turns.
+    const st=(c,n)=>c.stations.find(s=>s.name===n);
+    const A=st(a,'汽车渡口').point,C=st(a,'礐石中专').point;
+    const len=Math.hypot(C.x-A.x,C.y-A.y),ux=(C.x-A.x)/len,uy=(C.y-A.y)/len;
+    const along=p=>(p.x-A.x)*ux+(p.y-A.y)*uy,across=p=>-(p.x-A.x)*uy+(p.y-A.y)*ux;
+    const ferryEdges=routeEdges.filter(e=>e.road==='礐石渡口路');
+    const pts=ferryEdges.flatMap(e=>[e.a,e.b]),j=along(pts[0]);
+    assert.ok(pts.every(p=>Math.abs(along(p)-j)<1e-6),'one straight crossroad');
+    const so=st(a,'礐石风景区'),si=st(b,'礐石风景区'),fo=st(a,'轮渡码头'),fi=st(b,'轮渡码头');
+    assert.ok([so,si,fo,fi].every(s=>s.separatePlatform));
+    assert.ok(along(so.point)<j&&j<along(si.point),'scenic platforms on opposite sides of its junction');
+    assert.ok(along(fi.point)<j&&j<along(fo.point),'ferry platforms on opposite sides of its junction');
+    assert.equal(across(so.point),across(si.point),'shared shore centerline');
+    assert.ok(Math.abs(across(fo.point))<1e-6&&Math.abs(across(fi.point))<1e-6);
+    const inside=(p)=>along(p)>=-1e-6&&along(p)<=len+1e-6;
+    for(const chunk of [a,b])for(const seg of chunk.segments)for(let i=1;i<seg.points.length;i++){
+      const p=seg.points[i-1],q=seg.points[i];if(seg.edgeRoads[i-1]==='南滨路'&&inside(p)&&inside(q)&&Math.abs(across(p))<1e-6)assert.ok(Math.abs(across(q))<1e-6,'Nanbin is a continuous straight centerline');
+    }
+    // The two turns from Ferry Road onto Nanbin are opposite, no U-turn.
+    for(const [chunk,stop,expected] of [[a,fo,1],[b,fi,-1]]){
+      const leg=chunk.segments.filter(s=>s.stationIndex===stop.index),last=leg.at(-1);
+      assert.equal(last.delta,expected);
+      assert.equal(last.edgeRoads.at(-1),'南滨路');
+      assert.equal(Math.sign(along(last.points.at(-1))-along(last.points.at(-2))),expected);
+      const next=chunk.segments.find(s=>s.stationIndex===stop.index+1);
+      assert.equal(Math.sign(along(next.points[1])-along(next.points[0])),expected);
+    }
+    const t= b.segments.find(s=>s.stationIndex===si.index).points[1];
+    assert.ok(along(fo.point)<along(t)&&along(t)<len&&Math.abs(across(t))<1e-6,'school return turns at the junction between the two stops');
     const ua=a.stations.find(s=>s.name==='乌桥头'),ub=b.stations.find(s=>s.name==='乌桥头');
     assert.notEqual(ua.road,ub.road);assert.ok(Math.hypot(ua.point.x-ub.point.x,ua.point.y-ub.point.y)>46);
     assert.ok(a.stations.some(s=>s.name==='市三医院')&&!b.stations.some(s=>s.name==='市三医院'));
@@ -1320,7 +1350,7 @@ test('route 11 shares only the verified bridge/road spans, retains both Wuqiao p
       for(const seg of chunk.segments)for(let i=1;i<seg.points.length;i++){
         const p=seg.points[i-1],q=seg.points[i];if(seg.edgeRoads[i-1]!=='安平路')assert.ok(Math.abs(p.x-q.x)<1e-6||Math.abs(p.y-q.y)<1e-6,'only the explicitly distinct schematic arm can have a taper');
       }
-      if(stations)for(const st of chunk.stations){const marker=stations.find(s=>s.name===st.name&&s.road===st.road);assert.deepEqual(marker.point,st.point);}
+      if(stations)for(const st of chunk.stations){const marker=stations.find(s=>s.name===st.name&&s.road===st.road&&s.refs.some(ref=>ref.routeId===r.id&&ref.direction===layer.direction&&ref.index===st.index));assert.deepEqual(marker.point,st.point);}
     }
   };
   const m=D.buildOverlay(r),ls=m.layers.map(l=>({...l,routeId:r.id}));check(ls,D.networkCorridors(ls));

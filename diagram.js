@@ -1272,41 +1272,40 @@ function route11City(out,back,a,b){
 function route11Beach(out,back,a,b){
   const A=a.stations[0].point,C=a.stations[4].point;
   const dx=C.x-A.x,dy=C.y-A.y,L=Math.hypot(dx,dy);
-  if(L<410||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6)return null;
+  if(L<280||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6)return null;
   const u={x:dx/L,y:dy/L},v={x:-u.y,y:u.x},at=(t,w)=>({x:A.x+u.x*t+v.x*w,y:A.y+u.y*t+v.y*w});
   const along=p=>(p.x-A.x)*u.x+(p.y-A.y)*u.y,across=p=>(p.x-A.x)*v.x+(p.y-A.y)*v.y;
-  const W=across(a.stations[2].point);if(W<90)return null;
-  // Road junctions are represented by the station markers. A zero-length
-  // final approach here means the turn happens at the shared schematic
-  // marker, NOT that either recorded turn has been removed.
-  const refs=collectRoadRefs(a.legs),ferry=refs.find(r=>r.road==='礐石渡口路');
-  if(!ferry)return null;
-  const t1=Math.max(38,Math.min(L*.19,along(a.legs[0][0].points[1]))),
-    j=Math.max(t1+155,Math.min(L-130,along(ferry.points[0]))),
-    h=Math.max(t1+65,Math.min(j-65,along(a.stations[1].point))),t=j+(L-j)*.5;
-  const P=at(t1,0),Q=at(t1,W),H=at(h,W),S=at(j,W),F=at(j,0),T=at(t,0),V=at(t,W),
-    M=at(j,W*.25),M1=at(t1,W*.76),M2=at(t,W*.76);
+  const H=a.stations[1].point,S=a.stations[2].point,F=a.stations[3].point;
+  const W=across(S),h=along(H),s=along(S),f=along(F);
+  if(W<40||Math.abs(across(H)-W)>1e-5||Math.abs(across(F))>1e-5||h<40||s-h<40||f-s<40||L-f<60)return null;
+  const t1=along(a.legs[0][0].points[1]),t=(f+L)/2;
+  if(t1<=0||t1>=h)return null;
+  // One common junction on each road, with the two directional platforms
+  // before/after the junction as confirmed by the user. Distances are
+  // illustrative: no road offsets and no simulated U-turn.
+  const j=s+Math.min(48,(f-s)*.35),sb=j+Math.min(48,(t-j)*.25),fb=j-Math.min(152,(j-t1)*.4);
+  const P=at(t1,0),Q=at(t1,W),K=at(j,W),J=at(j,0),T=at(t,0),V=at(t,W),
+    SB=at(sb,W),FB=at(fb,0),M=at(j,W*.25),M1=at(t1,W*.76),M2=at(t,W*.76);
   const id='queshi:'+pointKey(A)+':'+pointKey(C)+':',N='南滨路',B='礐石海旁路',Ferry='礐石渡口路';
-  const seg=(s,points,roads,arms)=>({...segmentShape(s,points,false,roads),corridorIds:arms.map(arm=>id+arm),sharedEdges:undefined});
-  const ferryLeg=(ss,returning)=>[
-    seg(ss[0],[S,M],[Ferry],['ferry']),
-    // The recorded turn into Nanbin is exactly at F; its following straight
-    // leg shows the road. Do not add a degenerate edge or hide the arrow.
-    {...seg(ss[1],[M,F],[Ferry],['ferry']),heading:mod(Math.round(Math.atan2(u.y,u.x)/(Math.PI/2))+(returning?2:0),4)}
+  const seg=(st,points,roads,arms)=>({...segmentShape(st,points,false,roads),corridorIds:arms.map(arm=>id+arm),sharedEdges:undefined});
+  const ferryLeg=(ss,scenic,ferry)=>[
+    seg(ss[0],[scenic,K,M],[B,Ferry],['shore','ferry']),
+    seg(ss[1],[M,J,ferry],[Ferry,N],['ferry','nan'])
   ];
   const ol=[
     [seg(a.legs[0][0],[A,P,M1],[N,B],['nan','approach-a']),seg(a.legs[0][1],[M1,Q,H],[B,B],['approach-a','shore'])],
     [seg(a.legs[1][0],[H,S],[B],['shore'])],
-    ferryLeg(a.legs[2],false),
+    ferryLeg(a.legs[2],S,F),
     [seg(a.legs[3][0],[F,T,C],[N,N],['nan','nan'])]
   ],bl=[
-    [seg(b.legs[0][0],[C,T,M2],[N,B],['nan','approach-b']),seg(b.legs[0][1],[M2,V,S],[B,B],['approach-b','shore'])],
-    ferryLeg(b.legs[1],true),
-    [seg(b.legs[2][0],[F,P,A],[N,N],['nan','nan'])]
+    [seg(b.legs[0][0],[C,T,M2],[N,B],['nan','approach-b']),seg(b.legs[0][1],[M2,V,SB],[B,B],['approach-b','shore'])],
+    ferryLeg(b.legs[1],SB,FB),
+    [seg(b.legs[2][0],[FB,P,A],[N,N],['nan','nan'])]
   ];
+  const platforms=(chunk,indexes)=>({...chunk,stations:chunk.stations.map(st=>indexes.includes(st.index)?{...st,separatePlatform:true}:st)});
   return [
-    rewriteLocal(out,a,ol,new Map([[a.stations[1].index,H],[a.stations[2].index,S],[a.stations[3].index,F]])),
-    rewriteLocal(back,b,bl,new Map([[b.stations[1].index,S],[b.stations[2].index,F]]))
+    platforms(rewriteLocal(out,a,ol,new Map()),[a.stations[2].index,a.stations[3].index]),
+    platforms(rewriteLocal(back,b,bl,new Map([[b.stations[1].index,SB],[b.stations[2].index,FB]])),[b.stations[1].index,b.stations[2].index])
   ];
 }
 function route11Bridge(back,a,b){
@@ -1350,8 +1349,23 @@ function syncRoute11Layers(layers){
   return result;
 }
 function route11Markers(markers,layers){
-  const moved=new Map();for(const l of layers.filter(l=>l.chunk.verifiedRoute11))for(const st of l.chunk.stations)moved.set(stationKey(st),st.point);
-  return markers.map(st=>moved.has(st.id)?{...st,point:moved.get(st.id)}:st);
+  const moved=new Map(),platforms=new Map();
+  const refKey=(routeId,direction,index)=>JSON.stringify([routeId,direction,index]);
+  for(const l of layers.filter(l=>l.chunk.verifiedRoute11))for(const st of l.chunk.stations){
+    moved.set(stationKey(st),st.point);
+    if(st.separatePlatform)platforms.set(refKey(l.routeId,l.direction,st.index),st.point);
+  }
+  return markers.flatMap(st=>{
+    if(!st.refs.some(r=>platforms.has(refKey(r.routeId,r.direction,r.index))))return [moved.has(st.id)?{...st,point:moved.get(st.id)}:st];
+    const groups=new Map();
+    for(const ref of st.refs){
+      const p=platforms.get(refKey(ref.routeId,ref.direction,ref.index))||st.point;
+      const k=pointKey(p);
+      if(!groups.has(k))groups.set(k,{...st,id:st.id+':'+k,point:p,refs:[]});
+      groups.get(k).refs.push(ref);
+    }
+    return [...groups.values()];
+  });
 }
 function finishChunk(chunk,anchors,placed){
   return separateCorridors(separateStations(chunk,anchors,placed),placed);
