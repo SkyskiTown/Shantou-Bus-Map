@@ -12368,8 +12368,8 @@
         },
         {
           "station": "客运中心(北)",
-          "road": "",
-          "movement": ""
+          "road": "珠江路",
+          "movement": "左转"
         },
         {
           "station": "经纬广场",
