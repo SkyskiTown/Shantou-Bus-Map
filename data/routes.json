@@ -12408,8 +12408,14 @@
         },
         {
           "station": "澳头",
-          "road": "G15",
-          "movement": "直行"
+          "road": "",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "G15",
+              "movement": "直行"
+            }
+          ]
         },
         {
           "station": "澳头村",
