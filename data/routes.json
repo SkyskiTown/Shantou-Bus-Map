@@ -1295,7 +1295,8 @@
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。",
+      "dispatchMode": "bidirectional"
     },
     {
       "id": "import-20130504-5",
@@ -2768,15 +2769,100 @@
             "movement": "左转"
           },
           {
+            "station": "中心医院",
+            "road": "汕樟路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "外马路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "右转"
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路南",
+            "road": "金新南路",
+            "movement": "左转"
+          },
+          {
+            "station": "金砂公园(金新南路)",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "技工学校",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头日报社",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路北",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金湖路中",
+            "road": "金湖路",
+            "movement": "右转"
+          },
+          {
+            "station": "芙蓉园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "玫瑰园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江路西",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙湖村北",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "紫云庄",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江路中",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
             "station": "陈厝合西",
-            "road": "",
-            "movement": "",
-            "gapBefore": true
+            "road": "嵩山南路",
+            "movement": "左转"
           },
           {
             "station": "中电商城",
             "road": "黄河路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "衡山北路",
@@ -2797,7 +2883,8 @@
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站。 本表按用户要求恢复施工前停靠站：去程中心医院至广场轮渡之间补回大华路南、科技馆（DOC原名），移除临时新增的东征纪念馆；回程在广场轮渡后补回科技馆、大华路南，后续原文省略处仍保留断点。复原站位顺序按文件备注与去程站序推定，未填未知道路及转向；施工时期原始数据另存档。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站。 本表按用户要求恢复施工前停靠站：去程中心医院至广场轮渡之间补回大华路南、科技馆（DOC原名），移除临时新增的东征纪念馆；回程在广场轮渡后补回科技馆、大华路南，后续原文省略处仍保留断点。复原站位顺序按文件备注与去程站序推定，未填未知道路及转向；施工时期原始数据另存档。 用户要求补齐缺失回程：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。保留已有总工会—新华—利安路—工人文化宫—广场轮渡等不同站序，陈厝合西直接到中电商城，不擅加DOC回程未列的陈厝合(嵩山路)站。 DOC施工时期或原文标注27站，当前补录28站，数量差异待校对。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-10",
@@ -2940,11 +3027,134 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "西堤",
+            "road": "至平路",
+            "movement": ""
+          },
+          {
+            "station": "外马路西",
+            "road": "外马路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "海滨路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "市二医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "市政府",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "新兴路",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "东征军纪念馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中心医院",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "右转"
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "东方公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中区大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "时代广场南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "碧霞庄南(华山路)",
+            "road": "华山路",
+            "movement": ""
+          },
+          {
+            "station": "华山南路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金珠园(华山路)",
+            "road": "华山路",
+            "movement": ""
+          },
+          {
+            "station": "龙湖村西(华山路)",
+            "road": "华山路",
+            "movement": ""
+          },
+          {
+            "station": "华山北路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "高新电脑中心",
+            "road": "黄河路",
+            "movement": ""
+          },
+          {
+            "station": "亚洲花园",
+            "road": "黄河路",
+            "movement": "直行"
+          },
+          {
+            "station": "衡山北路",
+            "road": "衡山路",
+            "movement": ""
+          },
+          {
+            "station": "琪雅路口",
+            "road": "衡山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园宾馆",
+            "road": "衡山路",
+            "movement": "直行"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-11",
@@ -3498,11 +3708,145 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "火车站",
+            "road": "火车站",
+            "movement": ""
+          },
+          {
+            "station": "客运中心",
+            "road": "珠江路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "直行"
+              }
+            ]
+          },
+          {
+            "station": "经纬广场",
+            "road": "珠江路",
+            "movement": "直行"
+          },
+          {
+            "station": "黄山路中",
+            "road": "黄山路",
+            "movement": "左转"
+          },
+          {
+            "station": "广兴村东(黄山路)",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "广兴村南(金砂东路)",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "丰泽花园(金砂东路)",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "会展中心(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦南路口(长平路)",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "体育学校",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "东征纪念馆",
+            "road": "外马路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "汕樟路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "新兴路",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "市政府",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "新华",
+            "road": "外马路",
+            "movement": "直行"
+          },
+          {
+            "station": "总工会",
+            "road": "南海路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "跃进路",
+            "movement": ""
+          },
+          {
+            "station": "广场轮渡",
+            "road": "同益路",
+            "movement": "右转"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文附注：\n回程中心医院站不停 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文附注：\n回程中心医院站不停 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。按DOC回程不停中心医院。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-13",
@@ -3979,11 +4323,163 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "小公园",
+            "road": "国平路",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": ""
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "东方公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中区大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "时代广场南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海滨花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "天山路南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "春泽庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "长城招待所",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "林百欣科技中专",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "绿茵庄东(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合西",
+            "road": "嵩山南路",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合(黄河路)",
+            "road": "黄河路",
+            "movement": ""
+          },
+          {
+            "station": "龙新工业区",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "黄河路东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "泰山路口(黄河路)",
+            "road": "黄河路",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合东(泰山路)",
+            "road": "泰山路",
+            "movement": ""
+          },
+          {
+            "station": "珠津路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "辛厝寮",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "收容站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "珠津工业区",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文附注：回程不经陈厝合(嵩山路)站 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文附注：回程不经陈厝合(嵩山路)站 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。按DOC回程不经陈厝合(嵩山路)，该绕行不推断。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-15",
@@ -4152,11 +4648,168 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "汕头发电厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "赤窖",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西陇(护堤路)",
+            "road": "护堤路",
+            "movement": ""
+          },
+          {
+            "station": "陇头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "马西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "公元厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中岐(护堤路)",
+            "road": "护堤路",
+            "movement": ""
+          },
+          {
+            "station": "下岐(护堤路)",
+            "road": "护堤路",
+            "movement": ""
+          },
+          {
+            "station": "大窖(护堤路)",
+            "road": "护堤路",
+            "movement": ""
+          },
+          {
+            "station": "金湖桥西(护堤路)",
+            "road": "护堤路",
+            "movement": ""
+          },
+          {
+            "station": "护堤路南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": ""
+          },
+          {
+            "station": "金砂乡(汕樟路)",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "金砂侨社",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂乡北(金湖路)",
+            "road": "金湖路",
+            "movement": ""
+          },
+          {
+            "station": "金湖路中",
+            "road": "金湖路",
+            "movement": ""
+          },
+          {
+            "station": "芙蓉园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "玫瑰园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙湖宾馆(金环路)",
+            "road": "金环南路",
+            "movement": ""
+          },
+          {
+            "station": "金环路中",
+            "road": "金环南路",
+            "movement": "直行"
+          },
+          {
+            "station": "会展中心(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄南(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "艺苑文化广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙禧花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "阳光海岸",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中泰运动场北(泰山路)",
+            "road": "泰山路",
+            "movement": ""
+          },
+          {
+            "station": "柏嘉半岛",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "蓝水星公园",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-16",
@@ -4385,11 +5038,228 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "金平区人民医院",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "东厦客运站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕头日报社",
+            "road": "金新南路",
+            "movement": ""
+          },
+          {
+            "station": "技工学校",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂公园(金新路)",
+            "road": "金新路",
+            "movement": ""
+          },
+          {
+            "station": "体育学校",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": ""
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "新兴路",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "人民广场(跃进路)",
+            "road": "跃进路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "利安路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "市二医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外马路西",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "永平路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海平路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "礐石岭顶",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "磊广路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "磊口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "松山发电厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三联",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "朱浦中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "朱浦东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "葛陈",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "葛朱",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "茂洲",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "达濠工业区",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西墩",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华侨医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海旁路",
+            "road": "海旁路",
+            "movement": ""
+          },
+          {
+            "station": "海旁路中",
+            "road": "海旁路",
+            "movement": "直行"
+          },
+          {
+            "station": "西园头",
+            "road": "海旁路",
+            "movement": "右转"
+          },
+          {
+            "station": "沿江路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "水产码头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "田心宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "城建",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "民生学校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "商业街",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "区政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "水厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华侨中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "达濠青云岩",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "联南巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注38站，实际列出43站。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注38站，实际列出43站。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-17",
@@ -4548,11 +5418,168 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "莲塘新辽",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鸡笼山",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲塘",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三和公司",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "交警考场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国防基地",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "精神卫生中心",
+            "road": "大学路",
+            "movement": ""
+          },
+          {
+            "station": "汕头大学",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "七日红公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙泉岩",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀浦",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀中路口",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "桥头",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "教师公寓",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "乐业园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "安居工程",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "北郊公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "大学路头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": ""
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "左转"
+          },
+          {
+            "station": "大华路中",
+            "road": "大华路",
+            "movement": "右转"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "右转"
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "总工会",
+            "road": "南海路",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "民族路",
+                "movement": "左转"
+              },
+              {
+                "road": "升平路",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "工人文化宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "冠忠巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注28站，实际列出29站。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注28站，实际列出29站。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-18",
@@ -4901,11 +5928,352 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "千果山旅游区",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "下长陇",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "德华民俗村(新楼)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "大自然旅游区(西浦)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "隆碧路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲花山温泉度假村(碧沙)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "樟林车站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东里交管所",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南社",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "古港",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东里桥头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南砂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "溪南镇道",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "埭头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "水南路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "上岱美",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "下岱美",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南徽",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "凃城(塔山路口)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲上镇道",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "上巷",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "竹林",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "兰宛",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "永新",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "李厝宫(许厝)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲下车站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲下镇政府(莲凤路口)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲南商贸城",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三桥收费处",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "塑料城",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "车辆灯具厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "澄海汽车总站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广益路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外环西路(西华路口)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汇璟城(振兴路口)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "澄江路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "文冠路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莱美路口(海关)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红头船公园西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外砂镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "迎宾路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华老",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华新路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "正大体育馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "泰山路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "官埭新乡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华侨博物馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "花园宾馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "春源工业村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "练江路口(天山路)",
+            "road": "天山路",
+            "movement": ""
+          },
+          {
+            "station": "林百欣中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "天山路中",
+            "road": "天山南路",
+            "movement": ""
+          },
+          {
+            "station": "全球通大厦",
+            "road": "金砂东路",
+            "movement": "右转"
+          },
+          {
+            "station": "金海湾大酒店",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "君华大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金乐大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "国际大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "右转"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "小公园",
+            "road": "国平路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "民族路",
+                "movement": "左转"
+              },
+              {
+                "road": "升平路",
+                "movement": "左转"
+              },
+              {
+                "road": "外马路",
+                "movement": "右转"
+              }
+            ]
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-19",
@@ -5038,34 +6406,119 @@
           {
             "station": "新华",
             "road": "外马路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "利安路",
-            "road": "",
-            "movement": ""
+            "road": "利安路",
+            "movement": "右转"
           },
           {
             "station": "工人文化宫",
+            "road": "跃进路",
+            "movement": "左转"
+          },
+          {
+            "station": "广场轮渡",
+            "road": "同益路",
+            "movement": "右转"
+          },
+          {
+            "station": "市科技馆",
             "road": "",
             "movement": ""
           },
           {
-            "station": "广场轮渡",
+            "station": "石炮台公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "嘉泰雅园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦路南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "大洋花园(滨港路)",
+            "road": "滨港路",
+            "movement": ""
+          },
+          {
+            "station": "金园实验中学(滨港路)",
+            "road": "滨港路",
+            "movement": ""
+          },
+          {
+            "station": "金海大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东方中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "会展中心北(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金泰庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "金涛庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "星湖公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国瑞建材家居中心",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "柏嘉半岛",
             "road": "",
             "movement": ""
           },
           {
             "station": "蓝水星公园",
             "road": "",
-            "movement": "",
-            "gapBefore": true
+            "movement": ""
           }
         ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 用户要求补齐缺失回程：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-20",
@@ -5226,16 +6679,116 @@
             "movement": ""
           },
           {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "飞厦西(东厦路)",
+            "road": "东厦南路",
+            "movement": "左转"
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "会展中心(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄南(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "艺苑文化广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙禧花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "阳光海岸",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "内充公",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "商业学校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "永安村",
+            "road": "",
+            "movement": ""
+          },
+          {
             "station": "金叶岛",
             "road": "",
-            "movement": "",
-            "gapBefore": true
+            "movement": ""
           }
         ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 用户要求补齐缺失回程：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-21",
@@ -5434,11 +6987,198 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "丰泽庄南(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "翠茵景苑",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金涛庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "中泰花园东(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "中泰花园(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "丹阳庄",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海滨花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "时代广场南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中区大夏",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东方公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": ""
+          },
+          {
+            "station": "金新南路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金砂公园(金新路)",
+            "road": "金新路",
+            "movement": ""
+          },
+          {
+            "station": "技工学校",
+            "road": "金新南路",
+            "movement": ""
+          },
+          {
+            "station": "汕头日报社",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新北路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金砂乡北(金湖路)",
+            "road": "金湖路",
+            "movement": ""
+          },
+          {
+            "station": "第四人民医院",
+            "road": "金湖路",
+            "movement": ""
+          },
+          {
+            "station": "金湖西路",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "大学路头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "北郊公园",
+            "road": "大学路",
+            "movement": ""
+          },
+          {
+            "station": "安居工程",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "乐业园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "教师公寓",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "桥头",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀中路口",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀浦",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙泉岩",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "七日红公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头大学",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "精神卫生中心",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "国防基地",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "交警考场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三和公司",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲塘",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鸡笼山",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲塘新辽",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "冠忠巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注38站，实际列出37站。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注38站，实际列出37站。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-22A",
@@ -5568,11 +7308,129 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": ""
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "东方公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中区大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "时代广场南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海滨花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹阳庄",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中泰花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国瑞建材家居中心",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "锦泰中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "万泰花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "帝豪酒店西(黄山路)",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "广兴村东(黄山路)",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "黄山路中",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "经纬广场",
+            "road": "珠江路",
+            "movement": "右转"
+          },
+          {
+            "station": "客运中心",
+            "road": "珠江路",
+            "movement": "直行"
+          },
+          {
+            "station": "火车站",
+            "road": "火车站",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "右转"
+              }
+            ]
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-22B",
@@ -5726,11 +7584,153 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "牛田洋",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "天港学生劳动园地",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "大场天港",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "大井路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "玉井路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鮀南街道",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鮀济中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "劳教所",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鮀东学校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "木坑路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "长荣路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鮀南路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鮀浦",
+            "road": "大学路",
+            "movement": ""
+          },
+          {
+            "station": "鮀中路口",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "溪东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "教师公寓",
+            "road": "大学路",
+            "movement": ""
+          },
+          {
+            "station": "乐业园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "安居工程",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "北郊公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "大学路头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "电视塔",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "升平区政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华路东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "乌桥头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "福平路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-23",
@@ -5901,16 +7901,136 @@
             "movement": ""
           },
           {
+            "station": "工人文化宫",
+            "road": "跃进路",
+            "movement": ""
+          },
+          {
+            "station": "广场轮渡",
+            "road": "同益路",
+            "movement": "右转"
+          },
+          {
+            "station": "市科技馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红领巾路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "石炮台(红领巾路)",
+            "road": "红领巾路",
+            "movement": ""
+          },
+          {
+            "station": "渔港",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红领巾路东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "飞厦西(东厦路)",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附属医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦中学",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "金平区人民医院",
+            "road": "东厦南路",
+            "movement": "直行"
+          },
+          {
+            "station": "百花路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "桃园",
+            "road": "金凤东路",
+            "movement": ""
+          },
+          {
+            "station": "黄河路西",
+            "road": "黄河路",
+            "movement": ""
+          },
+          {
+            "station": "黄河路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华山北路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙湖村西(华山路)",
+            "road": "华山路",
+            "movement": ""
+          },
+          {
+            "station": "金珠园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "全球通大厦",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "天山路中",
+            "road": "天山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "珠池路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "珠池路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "珠池邮电局",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广兴村北(庐山路)",
+            "road": "庐山路",
+            "movement": ""
+          },
+          {
             "station": "庐山路",
             "road": "",
-            "movement": "",
-            "gapBefore": true
+            "movement": ""
           }
         ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 用户要求补齐缺失回程：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-24",
@@ -6099,11 +8219,188 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "广场轮渡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外马邮电局",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红亭花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中山公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": ""
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "体育学校",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦南路口(长平路)",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "会展中心北(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外贸中专",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金珠园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙湖村西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "龙湖村北(长江路)",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "紫云庄(长江路)",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "长江路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "嵩山路中",
+            "road": "嵩山北路",
+            "movement": ""
+          },
+          {
+            "station": "夏桂埔",
+            "road": "嵩山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "市劳动力市场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "英华外国语学院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "下蓬工业区路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "下蓬中学",
+            "road": "嵩山北路",
+            "movement": ""
+          },
+          {
+            "station": "金海鸥酒店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "农副产品批发市场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "火车货场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "水果市场",
+            "road": "泰山北路",
+            "movement": ""
+          },
+          {
+            "station": "万吉工业区",
+            "road": "海河路",
+            "movement": ""
+          },
+          {
+            "station": "新一中",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "南辰巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注36站，实际列出35站。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注36站，实际列出35站。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-25",
@@ -6250,10 +8547,124 @@
         "heading": "",
         "stops": [
           {
+            "station": "阳光海岸(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "万泰花园(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "锦泰花园东(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "锦泰花园西(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "金涛庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "金泰庄",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "会展中心西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东方中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中区大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东方公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": ""
+          },
+          {
+            "station": "保险大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "渔港",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "石炮台(红领巾路)",
+            "road": "红领巾路",
+            "movement": ""
+          },
+          {
+            "station": "红领巾路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "市科技馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广场轮渡",
+            "road": "同益路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "跃进路",
+            "movement": "左转"
+          },
+          {
+            "station": "利安路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "市二医院",
+            "road": "",
+            "movement": ""
+          },
+          {
             "station": "外马路西",
             "road": "外马路",
-            "movement": "",
-            "gapBefore": true
+            "movement": ""
           },
           {
             "station": "升平路中",
@@ -6274,7 +8685,9 @@
       },
       "period": "2013年资料",
       "company": "南翔巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注25站，实际列出4站。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 回程原文标注25站，实际列出4站。 用户要求补齐缺失另一方向：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。 DOC施工时期或原文标注25站，当前补录27站，数量差异待校对。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "dispatchMode": "bidirectional",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-26",
@@ -6448,11 +8861,173 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "西堤码头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西堤路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "升平路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "升平路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "同平路南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "乌桥头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华路东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "升平区政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": ""
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "左转"
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "技工学校",
+            "road": "金新南路",
+            "movement": ""
+          },
+          {
+            "station": "汕头日报社",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路北",
+            "road": "金新南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金湖路中",
+            "road": "金湖路",
+            "movement": "右转"
+          },
+          {
+            "station": "百花路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦北路中",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "金墩园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "金禧花园东(金新北路)",
+            "road": "金新北路",
+            "movement": "右转"
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "天山北路口",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "浮东(金棕菀)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": ""
+          },
+          {
+            "station": "天竺园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "广厦新城",
+            "road": "东厦北路",
+            "movement": "直行"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-27",
@@ -6601,11 +9176,148 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "广厦新城",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "桂花小学(东厦花园)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "科技西路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "科技西路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "高新电脑中心区",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "黄河路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华山路北",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "长江路西",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "玫瑰园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "芙蓉园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "金湖路中",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂乡北(金湖路)",
+            "road": "金湖路",
+            "movement": ""
+          },
+          {
+            "station": "第四人民医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金湖西路第",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "大学路头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "北郊公园",
+            "road": "大学路",
+            "movement": ""
+          },
+          {
+            "station": "安居工程",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "乐业园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "教师公寓",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "桥头",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀中路口",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀浦",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙泉岩",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "七日红公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头大学",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "精神卫生中心",
+            "road": "大学路",
+            "movement": "直行"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "冠忠巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-28",
@@ -6759,11 +9471,154 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "陈厝合(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "绿茵庄东(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "林百欣科技中专",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "长城招待所",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "春泽庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "会展中心",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦南路口(长平路)",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "体育学校",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": ""
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "右转"
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "农业科技园",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "下岐(潮汕路)",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "中岐(潮汕路)",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "金园中行",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "太安堂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金园工业城",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "深展巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失另一方向：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "dispatchMode": "bidirectional",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-29",
@@ -6935,35 +9790,150 @@
           },
           {
             "station": "锦泰花园东",
-            "road": "",
+            "road": "韩江路",
             "movement": ""
           },
           {
             "station": "锦泰花园西",
-            "road": "",
+            "road": "韩江路",
             "movement": ""
           },
           {
             "station": "金涛庄",
-            "road": "",
+            "road": "嵩山路",
             "movement": ""
           },
           {
             "station": "金泰庄",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "世贸花园(金砂东路)",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "明珠广场",
             "road": "",
             "movement": ""
           },
           {
+            "station": "丽水庄西(衡山路)",
+            "road": "衡山路",
+            "movement": ""
+          },
+          {
+            "station": "绿茵庄西(衡山路)",
+            "road": "衡山路",
+            "movement": ""
+          },
+          {
+            "station": "裕美大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "亚洲花园",
+            "road": "黄河路",
+            "movement": ""
+          },
+          {
+            "station": "高新电脑中心",
+            "road": "黄河路",
+            "movement": "直行"
+          },
+          {
+            "station": "高新电脑中心西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汇翠时代花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": ""
+          },
+          {
+            "station": "金禧花园南(华山北路)",
+            "road": "华山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "浮西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "浮东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "兵营",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鸥下",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙祥",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "水果市场",
+            "road": "泰山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "火车货站",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "泰山路北",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "超声集团",
+            "road": "龙江路",
+            "movement": "左转"
+          },
+          {
+            "station": "龟桥北路",
+            "road": "兴安路",
+            "movement": "右转"
+          },
+          {
             "station": "万吉工业区",
             "road": "海河路",
-            "movement": "",
-            "gapBefore": true
+            "movement": "右转"
           }
         ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 原表终点为国瑞建材中心，去程列至锦泰花园西，保留原文。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 原表终点为国瑞建材中心，去程列至锦泰花园西，保留原文。 用户要求补齐缺失回程：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-30",
@@ -7144,16 +10114,142 @@
             "movement": ""
           },
           {
-            "station": "华新城",
+            "station": "春泽庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "金泰庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "金涛庄(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "中泰花园东(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "中泰花园(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "丹阳庄",
             "road": "",
-            "movement": "",
-            "gapBefore": true
+            "movement": ""
+          },
+          {
+            "station": "海滨花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "时代广场南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中区大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东方公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": ""
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": ""
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "右转"
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "农业科技园",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "下岐(潮汕路)",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "中岐(潮汕路)",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "岐山中学",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "澄海路口",
+            "road": "澄海路",
+            "movement": "左转"
+          },
+          {
+            "station": "华新城",
+            "road": "揭阳路",
+            "movement": "右转"
           }
         ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注30站，实际列出4站。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 回程原文标注30站，实际列出4站。 用户要求补齐缺失另一方向：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。 DOC施工时期或原文标注30站，当前补录29站，数量差异待校对。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "dispatchMode": "bidirectional",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-31",
@@ -7312,11 +10408,158 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "广厦新城",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": "右转"
+          },
+          {
+            "station": "浮东(金棕苑)",
+            "road": "金新北路",
+            "movement": "左转"
+          },
+          {
+            "station": "天山北路口",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "金禧花园东(金新北路)",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "金墩园",
+            "road": "东厦北路",
+            "movement": "右转"
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦北路中",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "百花路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金平区人民医院",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "东厦中学",
+            "road": "东厦南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金乐大酒店",
+            "road": "金砂中路",
+            "movement": ""
+          },
+          {
+            "station": "君华大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金环路中",
+            "road": "金环南路",
+            "movement": ""
+          },
+          {
+            "station": "会展中心(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄南(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "艺苑文化广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙禧花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "阳光海岸",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "内充公",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "商业学校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "永安村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金叶岛",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注28站，实际列出29站。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注28站，实际列出29站。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-32",
@@ -7540,11 +10783,223 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "西堤",
+            "road": "至平路",
+            "movement": ""
+          },
+          {
+            "station": "金港广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南海路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "跃进路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "利安路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕头二中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": ""
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路南",
+            "road": "金新南路",
+            "movement": "左转"
+          },
+          {
+            "station": "金砂公园(金新路)",
+            "road": "金新路",
+            "movement": ""
+          },
+          {
+            "station": "技工学校(金新路)",
+            "road": "金新路",
+            "movement": ""
+          },
+          {
+            "station": "汕头日报社",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金平区人民医院(金园路)",
+            "road": "金园路",
+            "movement": ""
+          },
+          {
+            "station": "教育学院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金园路东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙湖宾馆(金环路)",
+            "road": "金环南路",
+            "movement": ""
+          },
+          {
+            "station": "长江路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华山北路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "黄河路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汇翠时代花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": ""
+          },
+          {
+            "station": "金禧花园东(金新北路)",
+            "road": "金新北路",
+            "movement": "右转"
+          },
+          {
+            "station": "金榕苑",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金禧中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "浮东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "左转"
+          },
+          {
+            "station": "广厦新城",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "中兴电器乐山商场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "嘉顿小镇",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "兵营",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鸥下",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金海鸥酒店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "农副产品批发市场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "火车货站",
+            "road": "泰山北路",
+            "movement": ""
+          },
+          {
+            "station": "水果市场",
+            "road": "泰山北路",
+            "movement": "直行"
+          },
+          {
+            "station": "万吉工业区",
+            "road": "海河路",
+            "movement": ""
+          },
+          {
+            "station": "新一中",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "南辰巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-33",
@@ -7683,11 +11138,138 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "东厦客运站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦中学",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "国际大酒店",
+            "road": "金砂中路",
+            "movement": "右转"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "中心医院",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "东征军纪念馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场(跃进路)",
+            "road": "跃进路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "跃进路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西堤",
+            "road": "至平路",
+            "movement": ""
+          },
+          {
+            "station": "礐石大桥南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "磊口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "河浦大道",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "河东村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "河浦街道办",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三河中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "辽源村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "河中路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "玉石",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "岗背",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华新",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "钱塘",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "里前",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中信度假村",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "汽总公交公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-33B",
@@ -7891,11 +11473,203 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "广厦新城(广播电视大学)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "桂花小学(东厦花园)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金墩园",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦北路中",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "东墩顺和善社(金凤路)",
+            "road": "金凤路",
+            "movement": ""
+          },
+          {
+            "station": "金凤桥下",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "下岐南(金凤路)",
+            "road": "金凤路",
+            "movement": ""
+          },
+          {
+            "station": "农业科学园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": ""
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "二马路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海霸王冷冻厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "乌桥头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "杉排路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "升平路尾",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西堤路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "礐石大桥南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "磊口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "松上村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三联工业区",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "珠浦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金中南校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西墩",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华侨医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "濠江区政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "侨中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "青云岩",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南凤路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "水产码头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "沿江路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "溪仔尾",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "濠江大桥",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "凤岗村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南山",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "濠江南山湾绿道",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "汽总公交公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-35",
@@ -8064,11 +11838,168 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "东厦客运站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦中学",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附属一医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "飞厦西(东厦路)",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "红领巾路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "渔港",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "石炮台(红领巾路)",
+            "road": "红领巾路",
+            "movement": ""
+          },
+          {
+            "station": "红领巾路西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "科技馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场(跃进路)",
+            "road": "跃进路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "利安路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新华书店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "二医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外马路西",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "镇邦路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西堤",
+            "road": "至平路",
+            "movement": ""
+          },
+          {
+            "station": "礐石大桥南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "磊口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "磊广路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西墩",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华侨医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "水产码头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "沿江路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海马池",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南凤路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广澳中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "达广路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广澳村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广澳深水港",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "汽总公交公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-36",
@@ -8217,11 +12148,148 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": ""
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": "直行"
+          },
+          {
+            "station": "杏花桥东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕头中旅",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中心医院",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "东征军纪念馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场(跃进路)",
+            "road": "跃进路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "利安路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新华书店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "二医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外马路西",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "镇邦路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西堤",
+            "road": "至平路",
+            "movement": ""
+          },
+          {
+            "station": "礐石大桥南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "磊口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "松山",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三乡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "珠浦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金中南校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西墩",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华侨医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "马窖",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华里",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "钱塘",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "里前",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "汽总公交公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-37",
@@ -8410,11 +12478,188 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "教育学院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦中学",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "国际大酒店",
+            "road": "金砂中路",
+            "movement": "右转"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "汕樟路",
+            "movement": "左转"
+          },
+          {
+            "station": "中心医院",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "东征军纪念馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场(跃进路)",
+            "road": "跃进路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "利安路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新华书店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "二医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外马路西",
+            "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "镇邦路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西堤",
+            "road": "至平路",
+            "movement": ""
+          },
+          {
+            "station": "礐石大桥南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "礐石风景区",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西湖站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "礐石中专",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "白花尖",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "跳水馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "澳头村",
+            "road": "澳头路",
+            "movement": ""
+          },
+          {
+            "station": "华能电厂",
+            "road": "北山湾路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "X053",
+                "movement": "右转"
+              },
+              {
+                "road": "X053",
+                "movement": "左转"
+              }
+            ]
+          },
+          {
+            "station": "北山湾丽日渡假村酒店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广东高级技工学校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕头职业技术学院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东湖村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东湖党校",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "区政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "侨中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "青云岩",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "青洲",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "埭头",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "汽总公交公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-38",
@@ -8558,11 +12803,143 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "火车站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "客运中心站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "阳光海岸",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙禧花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "帝豪大酒店西(黄山路)",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "广兴村南(金砂东路)",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "丰泽花园(金砂东路)",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "世贸花园(金砂东路)",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "汕头电脑城(金砂东路)",
+            "road": "金砂东路",
+            "movement": ""
+          },
+          {
+            "station": "全球通大厦",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "金海湾大酒店",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "君华大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金乐大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "国际大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "右转"
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "农业科技园",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "下岐",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中岐",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "岐山中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华新城",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "岐山客运站",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "南翔巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注25站，实际列出26站。 回程未列出。 原文末尾客运中心站、火车站带括号，保留列出的站点。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注25站，实际列出26站。 回程未列出。 原文末尾客运中心站、火车站带括号，保留列出的站点。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-39",
@@ -8731,11 +13108,169 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "蓝水星公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "阳光海岸",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙禧花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "艺苑文化广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄南(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "会展中心(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦南路口(长平路)",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "体育学校",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "华侨大厦",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头中旅",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": ""
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "右转"
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "大学路头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "北郊公园",
+            "road": "大学路",
+            "movement": ""
+          },
+          {
+            "station": "安居工程",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "乐业园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "教师公寓",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "桥头",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀中路口",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀浦",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙泉岩",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "七日红公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头大学",
+            "road": "大学路",
+            "movement": "直行"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "深展巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失另一方向：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "dispatchMode": "bidirectional",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-40",
@@ -8899,11 +13434,163 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "蓝水星公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "柏嘉半岛",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "阳光海岸",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙禧花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "艺苑文化广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "春泽庄",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "长城招待所",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "林百欣科技中专",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "绿茵庄东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "长江路中",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "紫云庄",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙湖村北",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "长江路西",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "玫瑰园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "芙蓉园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "百花路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦北路中",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "金墩园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "金禧花园东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": ""
+          },
+          {
+            "station": "天山北路口",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "浮东(金棕苑)",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": "右转"
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "左转"
+          },
+          {
+            "station": "广厦新城",
+            "road": "东厦北路",
+            "movement": "直行"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "深展巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-42",
@@ -9068,11 +13755,164 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": ""
+          },
+          {
+            "station": "二马路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": ""
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "农业科学园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "下岐南(金凤路)",
+            "road": "金凤路",
+            "movement": ""
+          },
+          {
+            "station": "东墩",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "塑料五厂",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "热电厂",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金禧花园南(华山北路)",
+            "road": "华山北路",
+            "movement": "右转"
+          },
+          {
+            "station": "金禧花园东(金新北路)",
+            "road": "金新北路",
+            "movement": ""
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "天山北路口",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "浮东(金棕苑)",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "天竺园西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "嘉顿小镇(乐山路)",
+            "road": "乐山路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "聿怀初级中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "春源工业村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "亚洲花园",
+            "road": "黄河路",
+            "movement": ""
+          },
+          {
+            "station": "中电商城",
+            "road": "黄河路",
+            "movement": "直行"
+          },
+          {
+            "station": "陈厝合西(嵩山路)",
+            "road": "嵩山路",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合南(长江路)",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "庐山路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "庐山花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "经纬广场",
+            "road": "珠江路",
+            "movement": ""
+          },
+          {
+            "station": "客运中心",
+            "road": "珠江路",
+            "movement": "直行"
+          },
+          {
+            "station": "火车站",
+            "road": "火车站",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "右转"
+              }
+            ]
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-43",
@@ -9215,7 +14055,8 @@
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注24站，实际列出25站。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注24站，实际列出25站。 回程未列出。 用户确认是双环线，两环经过的站点不同；原文仅列一环，另一环待补，不反向复制。",
+      "dispatchMode": "dual-loop"
     },
     {
       "id": "import-20130504-44",
@@ -9344,11 +14185,128 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "北兴路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙湖岳惠正骨医院",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新溪镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "津东路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "六份村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "十一合",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "坝尾",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "内充公北",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "帝豪酒店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广兴村东(黄山路)",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "黄山路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙湖供电",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "庐山路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合南(长江路)",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "长江路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "紫云庄(长江路)",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "练江路口(天山路)",
+            "road": "天山路",
+            "movement": ""
+          },
+          {
+            "station": "春源工业村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "聿怀初级中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "如龙工业园",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "东厦北路口",
+            "road": "嵩山北路",
+            "movement": ""
+          },
+          {
+            "station": "嵩山北路(疾控中心)",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-45",
@@ -9491,7 +14449,8 @@
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户确认是双环线，两环经过的站点不同；原文仅列一环，另一环待补，不反向复制。",
+      "dispatchMode": "dual-loop"
     },
     {
       "id": "import-20130504-101",
@@ -9635,11 +14594,144 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "广场轮渡",
+            "road": "同益路",
+            "movement": ""
+          },
+          {
+            "station": "工人文化宫",
+            "road": "跃进路",
+            "movement": "左转"
+          },
+          {
+            "station": "利安路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新华书店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": ""
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "春梅里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头一中",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "陵海招待所",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金新路口(中山东路)",
+            "road": "中山中路",
+            "movement": "直行"
+          },
+          {
+            "station": "飞厦西(东厦路)",
+            "road": "东厦南路",
+            "movement": "左转"
+          },
+          {
+            "station": "汕大附一医院",
+            "road": "东厦南路",
+            "movement": "直行"
+          },
+          {
+            "station": "东厦中学",
+            "road": "东厦南路",
+            "movement": "直行"
+          },
+          {
+            "station": "金平区人民医院",
+            "road": "东厦南路",
+            "movement": "直行"
+          },
+          {
+            "station": "百花路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东厦北路中",
+            "road": "东厦北路",
+            "movement": ""
+          },
+          {
+            "station": "市福利院",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "金墩园",
+            "road": "东厦北路",
+            "movement": "直行"
+          },
+          {
+            "station": "荷花园",
+            "road": "华山北路",
+            "movement": "左转"
+          },
+          {
+            "station": "金禧花园东(金新北路)",
+            "road": "金新北路",
+            "movement": "右转"
+          },
+          {
+            "station": "葵花园",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "天山北路口",
+            "road": "金新北路",
+            "movement": "直行"
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "珠峰南路",
+            "movement": ""
+          },
+          {
+            "station": "广厦新城",
+            "road": "春江路",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "深展巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失另一方向：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。按DOC回程汕大附二医院在珠峰南路，广厦新城终点在春江路。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "dispatchMode": "bidirectional",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-102",
@@ -9938,11 +15030,299 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "莲花山温泉度假村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "碧沙",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "樟林(段站)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南社",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "五金工具城(古巷)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东里桥头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "南砂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "溪南镇道",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "水南路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "下岱美",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "塔山路口(段站)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲上镇道",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "竹林",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "永新乡亭",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "李厝宫",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲阳车站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲下镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三桥收费处(段站)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "塑料城",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "澄海汽车总站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外环西路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汇璟城",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "益民路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "文冠路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莱芜路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红头船公园西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外砂镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "迎宾路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华老",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华新路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "泰山路口(段站)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "官埭新乡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华侨博物馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "花园宾馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "春源工业村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "练江路口(天山路)",
+            "road": "天山路",
+            "movement": ""
+          },
+          {
+            "station": "龙湖村(长江路)",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "长江通讯城",
+            "road": "长江路",
+            "movement": ""
+          },
+          {
+            "station": "长江路西",
+            "road": "长江路",
+            "movement": "直行"
+          },
+          {
+            "station": "玫瑰园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "芙蓉园",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "金湖路中",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂乡北(金湖路)",
+            "road": "金湖路",
+            "movement": ""
+          },
+          {
+            "station": "金砂侨社",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "金砂乡(汕樟路)",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": "右转"
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "直行"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "右转"
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "农业科技园",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "下岐",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中岐",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金园中行",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金环西路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金园工业城",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "深展巴士",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失另一方向：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "dispatchMode": "bidirectional",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-103",
@@ -10197,11 +15577,254 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "澄海隆都店市",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "前美",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "仙池头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "前沟",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "程洋岗",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "两镇中学",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "滨河洲路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲阳车站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莲下镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "三桥收费处",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "塑料城",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "澄海汽车总站",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外环西路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "文祠西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "岭亭",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "莱芜路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红头船公园西(外砂桥头)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外砂镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "迎宾路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华老",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华新路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "泰山路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "陈厝葛村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合东(周厝塭)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "陈厝合(辛厝寨)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "客运中心",
+            "road": "珠江路",
+            "movement": ""
+          },
+          {
+            "station": "火车站",
+            "road": "火车站",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "火车站",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "经纬广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "星海华庭",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "珠江路中",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "林百欣科技中专",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "长城招待所",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "春泽庄",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丰泽庄西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "新城市广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "国新花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "丹霞庄(长平路)",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "会展中心(沃尔玛)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "菊园",
+            "road": "长平路",
+            "movement": ""
+          },
+          {
+            "station": "梅园",
+            "road": "长平路",
+            "movement": "直行"
+          },
+          {
+            "station": "飞厦西(东厦路)",
+            "road": "东厦南路",
+            "movement": ""
+          },
+          {
+            "station": "东厦路南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "石炮台公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "市科技馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广场轮渡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场(体育馆)",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-104A",
@@ -10345,11 +15968,148 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "外砂桥头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外砂镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "锦骏花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "迎宾路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "龙头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华老",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "粤东粮食批发市场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "农副产品批发中心",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "洋滨",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "下蓬(龙祥)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鸥下",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "兵营",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "浮东",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "浮西",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "热电厂",
+            "road": "汕樟路",
+            "movement": ""
+          },
+          {
+            "station": "塑料五厂",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "东墩",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "阀门厂",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂侨社",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂乡(汕樟路)",
+            "road": "汕樟路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂西路",
+            "road": "金砂西路",
+            "movement": "右转"
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "直行"
+          },
+          {
+            "station": "二马路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛(环岛西北侧)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "福平路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "乌桥头",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "光华桥头",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。按DOC外砂桥头后走外砂镇政府、锦骏花园、迎宾路口，金凤坛停环岛西北侧。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-104B",
@@ -10473,11 +16233,123 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "嘉顿小镇东(金新北路口)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红荔园",
+            "road": "珠峰南路",
+            "movement": ""
+          },
+          {
+            "station": "汕大附二医院",
+            "road": "东厦北路",
+            "movement": "左转"
+          },
+          {
+            "station": "广厦新城(电视大学)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "嘉顿小镇",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "兵营",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "鸥下",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金海鸥酒店",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "农付市场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华埠",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "华老",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "迎宾路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "外砂镇政府",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "林厝",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "红头船公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "邮电大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "岭亭",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "玉亭路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西门",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "西华路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广益路口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "澄海汽车总站",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "澄海汽总",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-105",
@@ -10631,11 +16503,153 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "澄海莱芜渡口",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "岭海桥",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "荣禄桥",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "周畔乡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "七合乡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东南村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "十合乡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "6份村",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "十一合",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "坝尾",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "内充公",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "帝豪酒店西(黄山路)",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "万泰花园(黄山路)",
+            "road": "黄山路",
+            "movement": ""
+          },
+          {
+            "station": "锦泰花园东(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "锦泰花园西(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "中泰花园东(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "中泰花园(韩江路)",
+            "road": "韩江路",
+            "movement": ""
+          },
+          {
+            "station": "丹阳庄",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "海滨花园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "时代广场南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "中区大厦",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "金园实验中学(滨港路)",
+            "road": "滨港路",
+            "movement": ""
+          },
+          {
+            "station": "东厦南路",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "嘉泰雅园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "石炮台公园",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "市科技馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "广场轮渡",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "汕头人民广场",
+            "road": "",
+            "movement": ""
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "兴达公交",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注27站，实际列出28站。 回程未列出。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注27站，实际列出28站。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。",
+      "inboundProvisional": true
     },
     {
       "id": "import-20130504-46",
