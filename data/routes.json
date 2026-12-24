@@ -18767,8 +18767,14 @@
         },
         {
           "station": "乌桥头",
-          "road": "光华桥",
-          "movement": "左转"
+          "road": "同济直路",
+          "movement": "直行",
+          "via": [
+            {
+              "road": "光华桥",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "福平路",
