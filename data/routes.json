@@ -18734,13 +18734,13 @@
         },
         {
           "station": "东征军纪念馆",
-          "road": "",
-          "movement": ""
+          "road": "外马路",
+          "movement": "右转"
         },
         {
           "station": "新兴路",
           "road": "外马路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "市政府",
@@ -18750,7 +18750,7 @@
         {
           "station": "市二医院",
           "road": "",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "外马路西",
