@@ -18762,8 +18762,8 @@
         },
         {
           "station": "光华路西",
-          "road": "",
-          "movement": ""
+          "road": "光华路",
+          "movement": "直行"
         },
         {
           "station": "乌桥头",
