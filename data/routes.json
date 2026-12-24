@@ -19110,8 +19110,8 @@
         },
         {
           "station": "金凤坛(环岛西北侧)",
-          "road": "",
-          "movement": "",
+          "road": "镇平路",
+          "movement": "左转",
           "via": [
             {
               "road": "升平路",
