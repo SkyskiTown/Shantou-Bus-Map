@@ -18907,10 +18907,10 @@
         {
           "station": "福平路",
           "road": "",
-          "movement": "",
+          "movement": "右转",
           "via": [
             {
-              "road": "韩堤路",
+              "road": "",
               "movement": "左转"
             },
             {
@@ -18918,8 +18918,8 @@
               "movement": "右转"
             },
             {
-              "road": "",
-              "movement": ""
+              "road": "韩堤路",
+              "movement": "左转"
             }
           ]
         },
