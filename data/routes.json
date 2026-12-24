@@ -12594,13 +12594,13 @@
         },
         {
           "station": "长江路西",
-          "road": "c'j'l",
+          "road": "长江路",
           "movement": "直行"
         },
         {
           "station": "玫瑰园",
           "road": "金湖路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "芙蓉园",
@@ -12609,8 +12609,8 @@
         },
         {
           "station": "金湖路中",
-          "road": "",
-          "movement": ""
+          "road": "jin'hu'l",
+          "movement": "直行"
         },
         {
           "station": "金新路北",
