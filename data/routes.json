@@ -12429,7 +12429,13 @@
         {
           "station": "华能电厂",
           "road": "",
-          "movement": ""
+          "movement": "",
+          "via": [
+            {
+              "road": "",
+              "movement": "右转"
+            }
+          ]
         },
         {
           "station": "汕头迎宾花园",
