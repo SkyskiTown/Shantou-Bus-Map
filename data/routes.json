@@ -12498,13 +12498,13 @@
         },
         {
           "station": "南天大酒店",
-          "road": "",
-          "movement": ""
+          "road": "磊广大道",
+          "movement": "直行"
         },
         {
           "station": "濠江区政府",
-          "road": "",
-          "movement": ""
+          "road": "磊广大道",
+          "movement": "左转"
         },
         {
           "station": "海旁路",
