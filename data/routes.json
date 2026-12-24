@@ -12432,11 +12432,11 @@
           "movement": "右转",
           "via": [
             {
-              "road": "X",
+              "road": "X053",
               "movement": "右转"
             },
             {
-              "road": "",
+              "road": "X053",
               "movement": "左转"
             }
           ]
