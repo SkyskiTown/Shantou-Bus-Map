@@ -11944,8 +11944,14 @@
         },
         {
           "station": "中医药学校",
-          "road": "",
-          "movement": "左转"
+          "road": "金新北路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "嵩山北路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "嘉顿小镇",
