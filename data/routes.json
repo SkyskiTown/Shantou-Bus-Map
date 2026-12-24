@@ -18910,12 +18910,12 @@
           "movement": "右转",
           "via": [
             {
-              "road": "",
-              "movement": "左转"
+              "road": "同济桥",
+              "movement": "直行"
             },
             {
-              "road": "",
-              "movement": "右转"
+              "road": "同平路",
+              "movement": "直行"
             },
             {
               "road": "韩堤路",
