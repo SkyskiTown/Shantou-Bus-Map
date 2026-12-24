@@ -1163,6 +1163,196 @@ function syncXidiProfileLayers(layers){
   }
   return layers.map(l=>replacements.get(l)||l);
 }
+// Match the actual consecutive station identities AND every recorded turn.
+// These profiles are schematic fixes, not inferential edits to route records.
+const wuqiaoOut=[
+  ['光华路西','光华路'],
+  ['乌桥头','同济直路',[['光华桥',-1],['同济直路',0]]],
+  ['福平路','福平路',[['同济桥',0],['同平路',0],['韩堤路',-1],['福平路',1]]],
+  ['金凤坛(民族路)','民族路',[['镇平路',-1],['民族路',1]]],
+  ['外马路西','外马路',[['升平路',-1],['外马路',1]]]
+],wuqiaoBack=[
+  ['外马路西','外马路'],
+  ['金凤坛(环岛西北侧)','镇平路',[['升平路',-1],['民族路',1],['镇平路',-1]]],
+  ['乌桥头','同平路',[['同平路',1]]],
+  ['光华路西','光华路',[['同济桥',0],['同济直路',0],['光华桥',0],['光华路',1]]]
+],queshiOut=[
+  ['汽车渡口','南滨路'],
+  ['市三医院','礐石海旁路',[['礐石海旁路',1],['礐石海旁路',-1]]],
+  ['礐石风景区','礐石海旁路',[['礐石海旁路',0]]],
+  ['轮渡码头','南滨路',[['礐石渡口路',-1],['南滨路',1]]],
+  ['礐石中专','南滨路',[['南滨路',0]]]
+],queshiBack=[
+  ['礐石中专','南滨路'],
+  ['礐石风景区','礐石海旁路',[['礐石海旁路',-1],['礐石海旁路',1]]],
+  ['轮渡码头','南滨路',[['礐石渡口路',1],['南滨路',-1]]],
+  ['汽车渡口','南滨路',[['南滨路',0]]]
+];
+const bridge11Out=[
+  ['西堤','至平路'],
+  ['上人家','南滨路',[['海墘内街',-1],['镇邦路',-1],['西堤路',1],['永泰路',-1],['礐石大桥',0],['南滨路',-1]]]
+],bridge11Back=[
+  ['上人家','南滨路'],
+  ['西堤','至平路',[['礐石大桥',1],['安平路',0],['西堤路',1],['镇邦路',-1],['海墘内街',1],['至平路',1]]]
+];
+function recordedSpan(chunk,profile){
+  if(!chunk)return null;
+  for(let i=0;i+profile.length<=chunk.stations.length;i++){
+    const stations=chunk.stations.slice(i,i+profile.length),legs=[];
+    if(!stations.every((st,j)=>st.name===profile[j][0]&&st.road===profile[j][1]&&(!j||st.index===stations[j-1].index+1)))continue;
+    let ok=true;
+    for(let j=1;j<stations.length;j++){
+      const steps=chunk.segments.filter(s=>s.stationIndex===stations[j].index),expect=profile[j][2];
+      if(steps.length!==expect.length||!steps.every((s,k)=>s.road===expect[k][0]&&s.delta===expect[k][1]&&s.from===(k?expect[k-1][0]:stations[j-1].road))){ok=false;break}
+      legs.push(steps);
+    }
+    if(ok)return {stations,legs};
+  }
+  return null;
+}
+function collectRoadRefs(legs){
+  const refs=[];
+  for(const s of legs.flat())for(let i=1;i<s.points.length;i++){
+    const p=s.points[i-1],q=s.points[i],road=s.edgeRoads[i-1],id=s.corridorIds?.[i-1];if(near(p,q))continue;
+    const old=refs.at(-1);
+    if(old?.road===road&&near(old.points.at(-1),p)){old.points.push(q);old.ids.push(id)}
+    else refs.push({road,points:[p,q],ids:[id]});
+  }
+  return refs;
+}
+const reverseRoadRef=r=>({...r,points:r.points.slice().reverse(),ids:r.ids.slice().reverse()});
+function roadRefSlice(ref,from,to){
+  const metric=pathMetrics(ref.points),a=from*metric.total,b=to*metric.total,points=metric.slice(a,b),ids=[];
+  let d=a;for(let i=1;i<points.length;i++){
+    const len=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+    const k=metric.lengths.findIndex((v,j)=>j>0&&v>=d+len/2-1e-7);ids.push(ref.ids[Math.max(0,k-1)]);d+=len;
+  }
+  return {...ref,points,ids};
+}
+function joinRoadRef(a,b){
+  return {road:a.road,points:[...a.points,...b.points.slice(1)],ids:[...a.ids,...b.ids]};
+}
+function shapeRoadRefs(s,refs){
+  const points=[refs[0].points[0]],roads=[],ids=[];
+  for(const r of refs){points.push(...r.points.slice(1));roads.push(...r.ids.map(()=>r.road));ids.push(...r.ids)}
+  return {...segmentShape(s,points,false,roads),corridorIds:ids,sharedEdges:undefined};
+}
+function refLeg(steps,refs){
+  if(steps.length!==refs.length-1)return null;
+  return steps.map((s,i)=>shapeRoadRefs(s,[
+    roadRefSlice(refs[i],i?.76:0,1),
+    roadRefSlice(refs[i+1],0,i===steps.length-1?1:.76)
+  ]));
+}
+function rewriteLocal(chunk,span,legs,positions){
+  const patches=new Map();span.legs.forEach((ss,i)=>ss.forEach((s,j)=>patches.set(s,legs[i][j])));
+  return {...chunk,verifiedRoute11:true,segments:chunk.segments.map(s=>patches.get(s)||s),
+    stations:chunk.stations.map(st=>positions.has(st.index)?{...st,point:positions.get(st.index)}:st)};
+}
+function route11City(out,back,a,b){
+  // Reuse the ACTUAL placed outbound geometry, including all of its existing
+  // station anchors. Only extend the two streets to their recorded junction.
+  const refs=collectRoadRefs(a.legs);
+  if(refs.map(r=>r.road).join('|')!=='光华路|光华桥|同济直路|同济桥|同平路|韩堤路|福平路|镇平路|民族路|升平路|外马路')return null;
+  const h=refs[4].points.at(-1),h0=refs[4].points.at(-2),z=refs[7].points[0],z1=refs[7].points[1];
+  const d={x:h.x-h0.x,y:h.y-h0.y},e={x:z.x-z1.x,y:z.y-z1.y};
+  const det=d.x*e.y-d.y*e.x;if(Math.abs(det)<1e-7)return null;
+  const diff={x:z.x-h.x,y:z.y-h.y},t=(diff.x*e.y-diff.y*e.x)/det,v=(diff.x*d.y-diff.y*d.x)/det;
+  if(t*Math.hypot(d.x,d.y)<60||v*Math.hypot(e.x,e.y)<60||Math.abs(d.x*e.x+d.y*e.y)>1e-6*Math.hypot(d.x,d.y)*Math.hypot(e.x,e.y))return null;
+  const p={x:h.x+t*d.x,y:h.y+t*d.y};
+  const id='wuqiao:'+pointKey(h)+':'+pointKey(z)+':';
+  const zExt={road:'镇平路',points:[z,p],ids:[id+'zhen']},tExt={road:'同平路',points:[p,h],ids:[id+'tong']};
+  const g=roadRefSlice(zExt,0,.5),zTail=roadRefSlice(zExt,.5,1);
+  const tong=reverseRoadRef(refs[4]),u=roadRefSlice(tong,0,.55),uTail=roadRefSlice(tong,.55,1);
+  const leg1=refLeg(b.legs[0],[reverseRoadRef(refs[10]),reverseRoadRef(refs[9]),reverseRoadRef(refs[8]),joinRoadRef(reverseRoadRef(refs[7]),g)]);
+  const leg2=refLeg(b.legs[1],[zTail,joinRoadRef(tExt,u)]);
+  const leg3=refLeg(b.legs[2],[uTail,reverseRoadRef(refs[3]),reverseRoadRef(refs[2]),reverseRoadRef(refs[1]),reverseRoadRef(refs[0])]);
+  return rewriteLocal(back,b,[leg1,leg2,leg3],new Map([[b.stations[1].index,g.points.at(-1)],[b.stations[2].index,u.points.at(-1)]]));
+}
+function route11Beach(out,back,a,b){
+  const A=a.stations[0].point,C=a.stations[4].point;
+  const dx=C.x-A.x,dy=C.y-A.y,L=Math.hypot(dx,dy);
+  if(L<410||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6)return null;
+  const u={x:dx/L,y:dy/L},v={x:-u.y,y:u.x},at=(t,w)=>({x:A.x+u.x*t+v.x*w,y:A.y+u.y*t+v.y*w});
+  const along=p=>(p.x-A.x)*u.x+(p.y-A.y)*u.y,across=p=>(p.x-A.x)*v.x+(p.y-A.y)*v.y;
+  const W=across(a.stations[2].point);if(W<90)return null;
+  // Road junctions are represented by the station markers. A zero-length
+  // final approach here means the turn happens at the shared schematic
+  // marker, NOT that either recorded turn has been removed.
+  const refs=collectRoadRefs(a.legs),ferry=refs.find(r=>r.road==='礐石渡口路');
+  if(!ferry)return null;
+  const t1=Math.max(38,Math.min(L*.19,along(a.legs[0][0].points[1]))),
+    j=Math.max(t1+155,Math.min(L-130,along(ferry.points[0]))),
+    h=Math.max(t1+65,Math.min(j-65,along(a.stations[1].point))),t=j+(L-j)*.5;
+  const P=at(t1,0),Q=at(t1,W),H=at(h,W),S=at(j,W),F=at(j,0),T=at(t,0),V=at(t,W),
+    M=at(j,W*.25),M1=at(t1,W*.76),M2=at(t,W*.76);
+  const id='queshi:'+pointKey(A)+':'+pointKey(C)+':',N='南滨路',B='礐石海旁路',Ferry='礐石渡口路';
+  const seg=(s,points,roads,arms)=>({...segmentShape(s,points,false,roads),corridorIds:arms.map(arm=>id+arm),sharedEdges:undefined});
+  const ferryLeg=(ss,returning)=>[
+    seg(ss[0],[S,M],[Ferry],['ferry']),
+    // The recorded turn into Nanbin is exactly at F; its following straight
+    // leg shows the road. Do not add a degenerate edge or hide the arrow.
+    {...seg(ss[1],[M,F],[Ferry],['ferry']),heading:mod(Math.round(Math.atan2(u.y,u.x)/(Math.PI/2))+(returning?2:0),4)}
+  ];
+  const ol=[
+    [seg(a.legs[0][0],[A,P,M1],[N,B],['nan','approach-a']),seg(a.legs[0][1],[M1,Q,H],[B,B],['approach-a','shore'])],
+    [seg(a.legs[1][0],[H,S],[B],['shore'])],
+    ferryLeg(a.legs[2],false),
+    [seg(a.legs[3][0],[F,T,C],[N,N],['nan','nan'])]
+  ],bl=[
+    [seg(b.legs[0][0],[C,T,M2],[N,B],['nan','approach-b']),seg(b.legs[0][1],[M2,V,S],[B,B],['approach-b','shore'])],
+    ferryLeg(b.legs[1],true),
+    [seg(b.legs[2][0],[F,P,A],[N,N],['nan','nan'])]
+  ];
+  return [
+    rewriteLocal(out,a,ol,new Map([[a.stations[1].index,H],[a.stations[2].index,S],[a.stations[3].index,F]])),
+    rewriteLocal(back,b,bl,new Map([[b.stations[1].index,S],[b.stations[2].index,F]]))
+  ];
+}
+function route11Bridge(back,a,b){
+  const refs=collectRoadRefs(a.legs);
+  if(refs.map(r=>r.road).join('|')!=='至平路|海墘内街|镇邦路|西堤路|永泰路|礐石大桥|南滨路')return null;
+  const old=reverseRoadRef(refs[4]),start=old.points[0],end=old.points.at(-1),
+    dx=end.x-start.x,dy=end.y-start.y,len=Math.hypot(dx,dy);
+  if(len<105||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6)return null;
+  // The two recorded street names differ. Never silently merge them.
+  // Offset only this schematic arm on the outside of the following turn;
+  // the short joins express uncertainty about actual junction positions.
+  const ux=dx/len,uy=dy/len,offset=Math.min(48,len*.24),taper=Math.min(32,len*.24);
+  const points=[start,{x:start.x+ux*taper+uy*offset,y:start.y+uy*taper-ux*offset},
+    {x:end.x-ux*taper+uy*offset,y:end.y-uy*taper-ux*offset},end];
+  const anping={road:'安平路',points,ids:points.slice(1).map(()=> 'anping11:'+pointKey(start)+':'+pointKey(end))};
+  const leg=refLeg(b.legs[0],[reverseRoadRef(refs[6]),reverseRoadRef(refs[5]),anping,reverseRoadRef(refs[3]),reverseRoadRef(refs[2]),reverseRoadRef(refs[1]),reverseRoadRef(refs[0])]);
+  return rewriteLocal(back,b,[leg],new Map());
+}
+function syncRoute11Layers(layers){
+  const result=layers.slice();
+  for(let i=0;i<result.length;i++){
+    let out=result[i];if(out.direction!=='outbound')continue;
+    const j=result.findIndex(l=>l.direction==='inbound'&&l.routeId===out.routeId&&(
+      recordedSpan(out.chunk,wuqiaoOut)&&recordedSpan(l.chunk,wuqiaoBack)||recordedSpan(out.chunk,queshiOut)&&recordedSpan(l.chunk,queshiBack)||recordedSpan(out.chunk,bridge11Out)&&recordedSpan(l.chunk,bridge11Back)));
+    if(j===-1)continue;let back=result[j];
+    const free=stations=>stations.every(st=>!result.some((l,k)=>k!==i&&k!==j&&l.chunk.stations.some(t=>stationKey(t)===stationKey(st))));
+    const a=recordedSpan(out.chunk,wuqiaoOut),b=recordedSpan(back.chunk,wuqiaoBack);
+    if(a&&b&&free(b.stations.slice(1,3))&&near(a.stations[0].point,b.stations.at(-1).point)&&near(a.stations.at(-1).point,b.stations[0].point)){
+      const fixed=route11City(out.chunk,back.chunk,a,b);if(fixed)back={...back,chunk:fixed};
+    }
+    const c=recordedSpan(out.chunk,queshiOut),d=recordedSpan(back.chunk,queshiBack);
+    if(c&&d&&free(c.stations.slice(1,4))&&near(c.stations[0].point,d.stations.at(-1).point)&&near(c.stations.at(-1).point,d.stations[0].point)){
+      const fixed=route11Beach(out.chunk,back.chunk,c,d);if(fixed){out={...out,chunk:fixed[0]};back={...back,chunk:fixed[1]}}
+    }
+    const e=recordedSpan(out.chunk,bridge11Out),f=recordedSpan(back.chunk,bridge11Back);
+    if(e&&f&&near(e.stations[0].point,f.stations[1].point)&&near(e.stations[1].point,f.stations[0].point)){
+      const fixed=route11Bridge(back.chunk,e,f);if(fixed)back={...back,chunk:fixed};
+    }
+    result[i]=out;result[j]=back;
+  }
+  return result;
+}
+function route11Markers(markers,layers){
+  const moved=new Map();for(const l of layers.filter(l=>l.chunk.verifiedRoute11))for(const st of l.chunk.stations)moved.set(stationKey(st),st.point);
+  return markers.map(st=>moved.has(st.id)?{...st,point:moved.get(st.id)}:st);
+}
 function finishChunk(chunk,anchors,placed){
   return separateCorridors(separateStations(chunk,anchors,placed),placed);
 }
@@ -1173,7 +1363,10 @@ function buildSingleRoute(direction,route=null,key=null){
   if(route&&(key==='outbound'||key==='inbound')){
     const out=key==='outbound'?model:buildRoute(route.outbound),back=key==='inbound'?model:buildRoute(route.inbound);
     if(out.chunks.some(c=>continuousWestLoopArrival(c,back.chunks.find(b=>stationKey(b.stations[0]||{})===stationKey(c.stations.at(-1)||{}))))||
-       out.chunks.some(c=>xidiLoopLeg(c,'outbound'))&&back.chunks.some(c=>xidiLoopLeg(c,'inbound'))){
+       out.chunks.some(c=>xidiLoopLeg(c,'outbound'))&&back.chunks.some(c=>xidiLoopLeg(c,'inbound'))||
+       out.chunks.some(c=>recordedSpan(c,wuqiaoOut))&&back.chunks.some(c=>recordedSpan(c,wuqiaoBack))||
+       out.chunks.some(c=>recordedSpan(c,queshiOut))&&back.chunks.some(c=>recordedSpan(c,queshiBack))||
+       out.chunks.some(c=>recordedSpan(c,bridge11Out))&&back.chunks.some(c=>recordedSpan(c,bridge11Back))){
       return {...model,chunks:buildOverlay(route).layers.filter(l=>l.direction===key).map(l=>l.chunk)};
     }
   }
@@ -1241,7 +1434,7 @@ function buildOverlay(route){
     if(reverse){remember(reverse,'inbound',true);exactReverse=true;anchored++;continue}
     if(place(c,'inbound'))anchored++;else unanchored++;
   }
-  return {outbound,inbound,layers:syncXidiProfileLayers(layers),exactReverse,anchored,unanchored};
+  return {outbound,inbound,layers:syncRoute11Layers(syncXidiProfileLayers(layers)),exactReverse,anchored,unanchored};
 }
 // Offset a drawn lane to the right of travel, preserving right-angle joins.
 function offsetPolyline(points,offset){
@@ -1674,7 +1867,7 @@ function buildNetworkSchematic(routes){
     // A single shared station is not enough to constrain a global grid.
     // Multi-anchor components need a simultaneous solve instead of a greedy fit.
     const grid=sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors,roadHints):null;
-    const finalLayers=syncXidiProfileLayers(syncWestProfileLayers(grid?grid.layers:layers)),markers=grid?grid.stations:[...stations.values()],edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
+    const finalLayers=syncRoute11Layers(syncXidiProfileLayers(syncWestProfileLayers(grid?grid.layers:layers))),markers=route11Markers(grid?grid.stations:[...stations.values()],finalLayers),edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
     components.push({layers:finalLayers,stations:markers,edges,labels,routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:!!grid});
   }
   return {routes:routeList,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps};

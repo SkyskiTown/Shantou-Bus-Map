@@ -1289,3 +1289,44 @@ test('Xidi circuit shares Shangping and Wai Ma completely in both services witho
   assert.ok(D.buildOverlay(different).layers.every(l=>!l.chunk.verifiedXidiLoop));
   assert.equal(JSON.stringify([one,ten]),before);
 });
+
+// Regression for the recorded 11-route diverging city and Queshi approaches.
+test('route 11 shares only the verified bridge/road spans, retains both Wuqiao platforms and draws the Queshi loop without slanting',()=>{
+  const D=require('../diagram.js');
+  const out=[{"station":"光华路中","road":"光华路","movement":""},{"station":"光华路西","road":"光华路","movement":"直行"},{"station":"乌桥头","road":"同济直路","movement":"直行","via":[{"road":"光华桥","movement":"左转"}]},{"station":"福平路","road":"福平路","movement":"右转","via":[{"road":"同济桥","movement":"直行"},{"road":"同平路","movement":"直行"},{"road":"韩堤路","movement":"左转"}]},{"station":"金凤坛(民族路)","road":"民族路","movement":"右转","via":[{"road":"镇平路","movement":"左转"}]},{"station":"外马路西","road":"外马路","movement":"右转","via":[{"road":"升平路","movement":"左转"}]},{"station":"西堤","road":"至平路","movement":"右转","via":[{"road":"商平路","movement":"右转"},{"road":"至平路","movement":"左转"},{"road":"海滨路","movement":"右转"}]},{"station":"上人家","road":"南滨路","movement":"左转","via":[{"road":"海墘内街","movement":"左转"},{"road":"镇邦路","movement":"左转"},{"road":"西堤路","movement":"右转"},{"road":"永泰路","movement":"左转"},{"road":"礐石大桥","movement":"直行"}]},{"station":"蜈田村","road":"南滨路","movement":"直行"},{"station":"汽车渡口","road":"南滨路","movement":"直行"},{"station":"市三医院","road":"礐石海旁路","movement":"左转","via":[{"road":"礐石海旁路","movement":"右转"}]},{"station":"礐石风景区","road":"礐石海旁路","movement":"直行"},{"station":"轮渡码头","road":"南滨路","movement":"右转","via":[{"road":"礐石渡口路","movement":"左转"}]},{"station":"礐石中专","road":"南滨路","movement":"直行"},{"station":"九宫娘娘(白花尖大庙)","road":"南滨路","movement":"直行"},{"station":"礐石绿道","road":"焰峰路","movement":"右转"}];
+  const back=[{"station":"礐石绿道","road":"焰峰路","movement":""},{"station":"九宫娘娘(白花尖大庙)","road":"南滨路","movement":"左转"},{"station":"礐石中专","road":"南滨路","movement":"直行"},{"station":"礐石风景区","road":"礐石海旁路","movement":"右转","via":[{"road":"礐石海旁路","movement":"左转"}]},{"station":"轮渡码头","road":"南滨路","movement":"左转","via":[{"road":"礐石渡口路","movement":"右转"}]},{"station":"汽车渡口","road":"南滨路","movement":"直行"},{"station":"蜈田村","road":"南滨路","movement":"直行"},{"station":"上人家","road":"南滨路","movement":"直行"},{"station":"西堤","road":"至平路","movement":"右转","via":[{"road":"礐石大桥","movement":"右转"},{"road":"安平路","movement":"直行"},{"road":"西堤路","movement":"右转"},{"road":"镇邦路","movement":"左转"},{"road":"海墘内街","movement":"右转"}]},{"station":"外马路西","road":"外马路","movement":"左转","via":[{"road":"海滨路","movement":"左转"},{"road":"至平路","movement":"左转"},{"road":"商平路","movement":"右转"}]},{"station":"金凤坛(环岛西北侧)","road":"镇平路","movement":"左转","via":[{"road":"升平路","movement":"左转"},{"road":"民族路","movement":"右转"}]},{"station":"乌桥头","road":"同平路","movement":"右转"},{"station":"光华路西","road":"光华路","movement":"右转","via":[{"road":"同济桥","movement":"直行"},{"road":"同济直路","movement":"直行"},{"road":"光华桥","movement":"直行"}]},{"station":"光华路中","road":"光华路","movement":"直行"}];
+  const r=route('route11-test','11',{heading:'',stops:out},{heading:'',stops:back}),before=JSON.stringify(r);
+  const check=(layers,edges,stations)=>{
+    const a=layers.find(l=>l.direction==='outbound').chunk,b=layers.find(l=>l.direction==='inbound').chunk;
+    assert.ok(a.verifiedRoute11&&b.verifiedRoute11);
+    const routeEdges=edges.filter(e=>e.lanes.some(l=>l.routeId===r.id));
+    for(const road of ['光华桥','同济直路','同济桥','民族路','升平路','礐石渡口路','礐石大桥','西堤路','镇邦路','海墘内街']){
+      const matches=routeEdges.filter(e=>e.road===road);assert.ok(matches.length,road);
+      assert.ok(matches.every(e=>e.lanes.some(l=>l.routeId===r.id&&new Set(l.refs.map(x=>x.direction)).size===2)),road+' should share its actual centerline');
+    }
+    for(const e of routeEdges.filter(e=>e.road==='礐石渡口路'))assert.equal(e.lanes.find(l=>l.routeId===r.id).directions.length,1,'both buses travel toward the ferry on the same road');
+    for(const [road,k] of [['永泰路','outbound'],['安平路','inbound'],['韩堤路','outbound'],['福平路','outbound']]){
+      const matches=routeEdges.filter(e=>e.road===road);assert.ok(matches.length,road);assert.ok(matches.every(e=>e.lanes.find(l=>l.routeId===r.id).refs.every(x=>x.direction===k)));
+    }
+    for(const name of ['礐石风景区','轮渡码头','汽车渡口']){
+      const aa=a.stations.find(s=>s.name===name),bb=b.stations.find(s=>s.name===name);assert.deepEqual(aa.point,bb.point);
+    }
+    const ua=a.stations.find(s=>s.name==='乌桥头'),ub=b.stations.find(s=>s.name==='乌桥头');
+    assert.notEqual(ua.road,ub.road);assert.ok(Math.hypot(ua.point.x-ub.point.x,ua.point.y-ub.point.y)>46);
+    assert.ok(a.stations.some(s=>s.name==='市三医院')&&!b.stations.some(s=>s.name==='市三医院'));
+    for(const layer of layers){
+      const chunk=layer.chunk;
+      for(let i=1;i<chunk.segments.length;i++)assert.ok(Math.hypot(chunk.segments[i-1].points.at(-1).x-chunk.segments[i].points[0].x,chunk.segments[i-1].points.at(-1).y-chunk.segments[i].points[0].y)<1e-6,'continuous route geometry');
+      for(const seg of chunk.segments)for(let i=1;i<seg.points.length;i++){
+        const p=seg.points[i-1],q=seg.points[i];if(seg.edgeRoads[i-1]!=='安平路')assert.ok(Math.abs(p.x-q.x)<1e-6||Math.abs(p.y-q.y)<1e-6,'only the explicitly distinct schematic arm can have a taper');
+      }
+      if(stations)for(const st of chunk.stations){const marker=stations.find(s=>s.name===st.name&&s.road===st.road);assert.deepEqual(marker.point,st.point);}
+    }
+  };
+  const m=D.buildOverlay(r),ls=m.layers.map(l=>({...l,routeId:r.id}));check(ls,D.networkCorridors(ls));
+  for(const key of ['outbound','inbound'])assert.deepEqual(D.buildSingleRoute(r[key],r,key).chunks,ls.filter(l=>l.direction===key).map(l=>l.chunk));
+  const net=D.buildNetworkSchematic([r]).components[0];check(net.layers,net.edges,net.stations);
+  assert.equal(JSON.stringify(r),before);
+  const changed=JSON.parse(before);changed.outbound.stops[3].via[0].movement='右转';
+  assert.ok(D.buildOverlay(changed).layers.every(l=>l.chunk.segments.every(s=>!s.corridorIds?.some(id=>id?.startsWith('wuqiao:')))));
+});
