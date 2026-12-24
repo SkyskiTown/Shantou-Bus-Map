@@ -2692,9 +2692,14 @@
             "movement": "左转"
           },
           {
-            "station": "东征纪念馆",
-            "road": "外马路",
-            "movement": "右转"
+            "station": "大华路南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "科技馆",
+            "road": "",
+            "movement": ""
           },
           {
             "station": "广场轮渡",
@@ -2747,6 +2752,16 @@
             "movement": ""
           },
           {
+            "station": "科技馆",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "大华路南",
+            "road": "",
+            "movement": ""
+          },
+          {
             "station": "陈厝合西",
             "road": "",
             "movement": "",
@@ -2776,7 +2791,7 @@
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站。 本表按用户要求恢复施工前停靠站：去程中心医院至广场轮渡之间补回大华路南、科技馆（DOC原名），移除临时新增的东征纪念馆；回程在广场轮渡后补回科技馆、大华路南，后续原文省略处仍保留断点。复原站位顺序按文件备注与去程站序推定，未填未知道路及转向；施工时期原始数据另存档。"
     },
     {
       "id": "import-20130504-10",
@@ -2788,18 +2803,18 @@
         "stops": [
           {
             "station": "花园宾馆",
-            "road": "",
+            "road": "衡山路",
             "movement": ""
           },
           {
             "station": "琪雅路口",
-            "road": "",
-            "movement": ""
+            "road": "衡山路",
+            "movement": "直行"
           },
           {
             "station": "衡山北路",
-            "road": "",
-            "movement": ""
+            "road": "衡山路",
+            "movement": "直行"
           },
           {
             "station": "亚洲花园",
@@ -2869,7 +2884,7 @@
           {
             "station": "中心医院",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "东征军纪念馆",
@@ -2935,18 +2950,18 @@
         "stops": [
           {
             "station": "火车站",
-            "road": "",
+            "road": "火车站",
             "movement": ""
           },
           {
             "station": "客运中心(北)",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "左转"
           },
           {
             "station": "经纬广场",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "星海华庭",
@@ -2980,13 +2995,13 @@
           },
           {
             "station": "长江通讯城",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "长江路西",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "龙湖宾馆(金环路)",
@@ -3015,23 +3030,23 @@
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "右转"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "升平区政府",
@@ -3230,28 +3245,28 @@
           },
           {
             "station": "光华路口",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园",
             "road": "金砂中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "国际大酒店",
@@ -3275,13 +3290,13 @@
           },
           {
             "station": "长江路西",
-            "road": "",
+            "road": "长江路",
             "movement": ""
           },
           {
             "station": "长江通讯城",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "龙湖村北",
@@ -3315,18 +3330,18 @@
           },
           {
             "station": "经纬广场",
-            "road": "",
+            "road": "珠江路",
             "movement": ""
           },
           {
             "station": "客运中心(北)",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "火车站",
-            "road": "",
-            "movement": ""
+            "road": "火车站",
+            "movement": "右转"
           }
         ]
       },
@@ -3502,6 +3517,21 @@
             "movement": ""
           },
           {
+            "station": "万年青制药公司",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "万丰热电厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "东风印刷",
+            "road": "",
+            "movement": ""
+          },
+          {
             "station": "金环西路",
             "road": "",
             "movement": ""
@@ -3514,37 +3544,37 @@
           {
             "station": "下岐(潮汕路)",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "农业科技园",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "大华路中",
-            "road": "",
-            "movement": ""
+            "road": "大华路",
+            "movement": "右转"
           },
           {
             "station": "共和路口",
@@ -3554,6 +3584,21 @@
           {
             "station": "东征纪念馆",
             "road": "外马路",
+            "movement": ""
+          },
+          {
+            "station": "大华路南",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "科技馆(迎宾馆)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "人民广场",
+            "road": "",
             "movement": ""
           },
           {
@@ -3647,6 +3692,21 @@
             "movement": ""
           },
           {
+            "station": "人民广场",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "科技馆(迎宾馆)",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "大华路南",
+            "road": "",
+            "movement": ""
+          },
+          {
             "station": "东征纪念馆",
             "road": "外马路",
             "movement": ""
@@ -3658,28 +3718,28 @@
           },
           {
             "station": "大华路中",
-            "road": "",
+            "road": "大华路",
             "movement": ""
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "右转"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "农业科学园",
@@ -3702,6 +3762,21 @@
             "movement": ""
           },
           {
+            "station": "东风印刷",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "万丰热电厂",
+            "road": "",
+            "movement": ""
+          },
+          {
+            "station": "万年青制药公司",
+            "road": "",
+            "movement": ""
+          },
+          {
             "station": "邮电技工学校",
             "road": "",
             "movement": ""
@@ -3715,7 +3790,7 @@
       },
       "period": "2013年资料",
       "company": "公交总公司",
-      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。"
+      "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 用户根据DOC中路况不佳暂不停靠的备注确认复原：华新城→邮电技工学校→万年青制药公司→万丰热电厂→东风印刷→金环西路；回程按相反次序恢复，新增站点道路及转向待补。 用户确认大华路施工暂时取消的人民广场、科技馆(迎宾馆)、大华路南三站也补回；去程按大华路南→科技馆(迎宾馆)→人民广场、回程反向列入，东征纪念馆按用户要求暂保留待校对，未确认的邻接和行驶步骤不补画。"
     },
     {
       "id": "import-20130504-14",
@@ -3772,13 +3847,13 @@
           },
           {
             "station": "陈厝合(嵩山路)",
-            "road": "嵩山路",
+            "road": "嵩山南路",
             "movement": ""
           },
           {
             "station": "陈厝合西",
-            "road": "",
-            "movement": ""
+            "road": "嵩山南路",
+            "movement": "直行"
           },
           {
             "station": "绿茵庄东(嵩山路)",
@@ -3989,8 +4064,8 @@
           },
           {
             "station": "金湖路中",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "金砂乡北(金湖路)",
@@ -3999,18 +4074,18 @@
           },
           {
             "station": "金砂侨社",
-            "road": "",
+            "road": "汕樟路",
             "movement": ""
           },
           {
             "station": "金砂乡(汕樟路)",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "右转"
           },
           {
             "station": "护堤路南",
@@ -4137,18 +4212,18 @@
           },
           {
             "station": "西园头",
-            "road": "",
+            "road": "海旁路",
             "movement": ""
           },
           {
             "station": "海旁路中",
-            "road": "",
-            "movement": ""
+            "road": "海旁路",
+            "movement": "左转"
           },
           {
             "station": "海旁路",
-            "road": "",
-            "movement": ""
+            "road": "海旁路",
+            "movement": "直行"
           },
           {
             "station": "华侨医院",
@@ -4350,28 +4425,28 @@
           },
           {
             "station": "大华路中",
-            "road": "",
-            "movement": ""
+            "road": "大华路",
+            "movement": "左转"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "右转"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "大学路头",
@@ -4380,58 +4455,58 @@
           },
           {
             "station": "北郊公园",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "桥头",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀中路口",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀浦",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "龙泉岩",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "七日红公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "汕头大学",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "精神卫生中心",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "国防基地",
@@ -4553,8 +4628,8 @@
           },
           {
             "station": "天山路中",
-            "road": "",
-            "movement": ""
+            "road": "天山南路",
+            "movement": "左转"
           },
           {
             "station": "林百欣中学",
@@ -5196,58 +5271,58 @@
           },
           {
             "station": "精神卫生中心",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "汕头大学",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "七日红公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "龙泉岩",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀浦",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀中路口",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "桥头",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "北郊公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "大学路头",
@@ -5256,13 +5331,13 @@
           },
           {
             "station": "金湖西路",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
             "station": "第四人民医院",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "金砂乡北(金湖路)",
@@ -5276,13 +5351,13 @@
           },
           {
             "station": "汕头日报社",
-            "road": "",
+            "road": "金新南路",
             "movement": ""
           },
           {
             "station": "技工学校",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园(金新路)",
@@ -5548,23 +5623,23 @@
           },
           {
             "station": "北郊公园",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "溪东",
@@ -5573,13 +5648,13 @@
           },
           {
             "station": "鮀中路口",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "鮀浦",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀南路口",
@@ -5686,13 +5761,13 @@
           },
           {
             "station": "天山路中",
-            "road": "",
+            "road": "天山南路",
             "movement": ""
           },
           {
             "station": "全球通大厦",
-            "road": "",
-            "movement": ""
+            "road": "金砂东路",
+            "movement": "右转"
           },
           {
             "station": "金珠园",
@@ -5931,8 +6006,8 @@
           },
           {
             "station": "长江通讯城",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "龙湖村西",
@@ -6270,48 +6345,48 @@
           },
           {
             "station": "金湖路中",
-            "road": "",
+            "road": "金湖路",
             "movement": ""
           },
           {
             "station": "金新路北",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "左转"
           },
           {
             "station": "汕头日报社",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "技工学校",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园",
-            "road": "",
+            "road": "金砂中路",
             "movement": ""
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "右转"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "升平区政府",
@@ -6383,58 +6458,58 @@
         "stops": [
           {
             "station": "精神卫生中心",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "汕头大学",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "七日红公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "龙泉岩",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀浦",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀中路口",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "桥头",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "北郊公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "大学路头",
@@ -6473,8 +6548,8 @@
           },
           {
             "station": "长江路西",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "华山路北",
@@ -6557,37 +6632,37 @@
           {
             "station": "下岐(潮汕路)",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "农业科技园",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "汕头中旅",
@@ -6760,7 +6835,7 @@
           {
             "station": "荷花园",
             "road": "华山北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "汇翠时代花园",
@@ -6894,58 +6969,58 @@
         "stops": [
           {
             "station": "华新城",
-            "road": "",
+            "road": "揭阳路",
             "movement": ""
           },
           {
             "station": "澄海路口",
-            "road": "",
-            "movement": ""
+            "road": "澄海路",
+            "movement": "左转"
           },
           {
             "station": "岐山中学",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "右转"
           },
           {
             "station": "中岐(潮汕路)",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "下岐(潮汕路)",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "农业科技园",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "汕头中旅",
@@ -7397,13 +7472,13 @@
           },
           {
             "station": "金新路南",
-            "road": "",
+            "road": "金新南路",
             "movement": ""
           },
           {
             "station": "陵海招待所",
             "road": "中山中路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "汕头一中",
@@ -7591,7 +7666,7 @@
           {
             "station": "东厦中学",
             "road": "东厦南路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "东厦客运站",
@@ -7743,18 +7818,18 @@
           },
           {
             "station": "汽车总站北",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "农业科学园",
@@ -8124,13 +8199,13 @@
           },
           {
             "station": "金砂西路",
-            "road": "",
+            "road": "金砂西路",
             "movement": ""
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "直行"
           }
         ]
       },
@@ -8202,13 +8277,23 @@
           },
           {
             "station": "华能电厂",
-            "road": "",
+            "road": "北山湾路",
             "movement": ""
           },
           {
             "station": "澳头村",
-            "road": "",
-            "movement": ""
+            "road": "澳头路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "X053",
+                "movement": "左转"
+              },
+              {
+                "road": "X053",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "跳水馆",
@@ -8308,7 +8393,7 @@
           {
             "station": "东厦中学",
             "road": "东厦南路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "教育学院",
@@ -8360,38 +8445,38 @@
           },
           {
             "station": "农业科技园",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园",
             "road": "金砂中路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "国际大酒店",
@@ -8483,53 +8568,53 @@
         "stops": [
           {
             "station": "汕头大学",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "七日红公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "龙泉岩",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀浦",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀中路口",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "桥头",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "北郊公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "大学路头",
@@ -8538,28 +8623,28 @@
           },
           {
             "station": "电视塔",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "汕头中旅",
@@ -8726,13 +8811,13 @@
           },
           {
             "station": "长江路西",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "长江通讯城",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "龙湖村北",
@@ -8925,18 +9010,18 @@
           },
           {
             "station": "热电厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "左转"
           },
           {
             "station": "塑料五厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "东墩",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "下岐南(金凤路)",
@@ -8950,18 +9035,18 @@
           },
           {
             "station": "电视塔",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "二马路口",
@@ -9013,8 +9098,8 @@
           },
           {
             "station": "桂花小学",
-            "road": "",
-            "movement": ""
+            "road": "东厦北路",
+            "movement": "直行"
           },
           {
             "station": "金墩园",
@@ -9289,8 +9374,8 @@
           },
           {
             "station": "桂花小学",
-            "road": "",
-            "movement": ""
+            "road": "东厦北路",
+            "movement": "直行"
           },
           {
             "station": "汇翠时代花园",
@@ -9585,43 +9670,43 @@
           },
           {
             "station": "农业科技园",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "金砂乡(汕樟路)",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "金砂侨社",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "金砂乡北(金湖路)",
@@ -9645,13 +9730,13 @@
           },
           {
             "station": "长江路西",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "长江通讯城",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "龙湖村(长江路)",
@@ -10147,43 +10232,43 @@
           },
           {
             "station": "汽车总站",
-            "road": "",
+            "road": "杏花路",
             "movement": ""
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "金砂乡(汕樟路)",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "金砂侨社",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "阀门厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "东墩",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "塑料五厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "热电厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "浮西",
@@ -10814,13 +10899,13 @@
           },
           {
             "station": "汽车总站",
-            "road": "",
+            "road": "杏花路",
             "movement": ""
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园西",
@@ -10854,13 +10939,13 @@
           },
           {
             "station": "金砂西路",
-            "road": "",
+            "road": "金砂西路",
             "movement": ""
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "直行"
           },
           {
             "station": "解放桥下",
@@ -10987,13 +11072,13 @@
           },
           {
             "station": "塑料五厂",
-            "road": "",
+            "road": "汕樟路",
             "movement": ""
           },
           {
             "station": "东墩",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "党校路",
@@ -11002,18 +11087,18 @@
           },
           {
             "station": "金新路北",
-            "road": "",
+            "road": "金新南路",
             "movement": ""
           },
           {
             "station": "汕头日报社",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "技工学校",
-            "road": "",
-            "movement": ""
+            "road": "金新南路",
+            "movement": "直行"
           },
           {
             "station": "金砂公园东",
@@ -11142,13 +11227,13 @@
           },
           {
             "station": "东墩",
-            "road": "",
+            "road": "汕樟路",
             "movement": ""
           },
           {
             "station": "塑料五厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "凤凰山路西",
@@ -11438,13 +11523,13 @@
           },
           {
             "station": "岐山中学",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "澄海路口",
-            "road": "",
-            "movement": ""
+            "road": "澄海路",
+            "movement": "左转"
           },
           {
             "station": "华新南路口",
@@ -11483,13 +11568,13 @@
           },
           {
             "station": "澄海路口",
-            "road": "",
+            "road": "澄海路",
             "movement": ""
           },
           {
             "station": "岐山中学",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "右转"
           },
           {
             "station": "中岐",
@@ -11724,23 +11809,23 @@
           },
           {
             "station": "月浦中",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "月浦",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "砚前",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "葫芦市",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "沟南",
@@ -11754,38 +11839,38 @@
           },
           {
             "station": "鮀浦",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "鮀中路口",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "桥头",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "北郊公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "大学路头",
@@ -11929,38 +12014,38 @@
           },
           {
             "station": "北郊公园",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "桥头",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀中路口",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀浦",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "山兜",
@@ -11974,23 +12059,23 @@
           },
           {
             "station": "葫芦市",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "砚前",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "月浦",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "月浦中",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "岐山客运站(西陇)",
@@ -12653,9 +12738,14 @@
           "movement": "左转"
         },
         {
-          "station": "东征纪念馆",
-          "road": "外马路",
-          "movement": "右转"
+          "station": "大华路南",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "科技馆",
+          "road": "",
+          "movement": ""
         },
         {
           "station": "广场轮渡",
@@ -12708,6 +12798,16 @@
           "movement": ""
         },
         {
+          "station": "科技馆",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "大华路南",
+          "road": "",
+          "movement": ""
+        },
+        {
           "station": "陈厝合西",
           "road": "",
           "movement": "",
@@ -12737,6 +12837,6 @@
     },
     "period": "2013年资料",
     "company": "公交总公司",
-    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站"
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，仅记录已列站点，不连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站。 本表按用户要求恢复施工前停靠站：去程中心医院至广场轮渡之间补回大华路南、科技馆（DOC原名），移除临时新增的东征纪念馆；回程在广场轮渡后补回科技馆、大华路南，后续原文省略处仍保留断点。复原站位顺序按文件备注与去程站序推定，未填未知道路及转向；施工时期原始数据另存档。"
   }
 }
