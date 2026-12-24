@@ -12408,7 +12408,7 @@
         },
         {
           "station": "澳头",
-          "road": "",
+          "road": "xi",
           "movement": "右转",
           "via": [
             {
