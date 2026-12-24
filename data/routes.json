@@ -18789,8 +18789,8 @@
         },
         {
           "station": "金凤坛(民族路)",
-          "road": "",
-          "movement": "直行",
+          "road": "民族路",
+          "movement": "右转",
           "via": [
             {
               "road": "镇平路",
