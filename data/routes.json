@@ -3635,13 +3635,13 @@
           },
           {
             "station": "龙湖宾馆",
-            "road": "",
-            "movement": ""
+            "road": "金环南路",
+            "movement": "左转"
           },
           {
             "station": "长江路西",
             "road": "长江路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "长江通讯城",
@@ -3650,28 +3650,28 @@
           },
           {
             "station": "龙湖村北",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "紫云庄",
-            "road": "",
-            "movement": ""
+            "road": "长江路",
+            "movement": "直行"
           },
           {
             "station": "绿茵庄西",
-            "road": "",
-            "movement": ""
+            "road": "衡山路",
+            "movement": "右转"
           },
           {
             "station": "绿茵庄南",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "左转"
           },
           {
             "station": "珠江路中",
             "road": "珠江路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "星海华庭",
