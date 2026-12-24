@@ -2693,33 +2693,39 @@
           },
           {
             "station": "大华路南",
-            "road": "",
-            "movement": ""
+            "road": "大华路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "外马路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "科技馆",
-            "road": "",
-            "movement": ""
+            "road": "海滨路",
+            "movement": "右转"
           },
           {
             "station": "广场轮渡",
-            "road": "",
-            "movement": ""
+            "road": "同益路",
+            "movement": "右转"
           },
           {
             "station": "工人文化宫",
-            "road": "",
-            "movement": ""
+            "road": "跃进路",
+            "movement": "左转"
           },
           {
             "station": "跃进路",
-            "road": "",
-            "movement": ""
+            "road": "跃进路",
+            "movement": "直行"
           },
           {
             "station": "总工会",
             "road": "南海路",
-            "movement": ""
+            "movement": "右转"
           }
         ]
       },
