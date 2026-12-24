@@ -12409,7 +12409,7 @@
         {
           "station": "澳头",
           "road": "",
-          "movement": "",
+          "movement": "右转",
           "via": [
             {
               "road": "G15",
