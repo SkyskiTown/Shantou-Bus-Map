@@ -2740,17 +2740,17 @@
           {
             "station": "新华",
             "road": "外马路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "利安路",
-            "road": "",
-            "movement": ""
+            "road": "利安路",
+            "movement": "右转"
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "广场轮渡",
