@@ -18972,13 +18972,13 @@
         },
         {
           "station": "丰泽庄西(嵩山路)",
-          "road": "嵩山路",
-          "movement": ""
+          "road": "嵩山南路",
+          "movement": "左转"
         },
         {
           "station": "新城市广场",
           "road": "长平东路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "国新花园",
