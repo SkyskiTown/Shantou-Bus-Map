@@ -18767,8 +18767,8 @@
         },
         {
           "station": "乌桥头",
-          "road": "",
-          "movement": ""
+          "road": "光华桥",
+          "movement": "左转"
         },
         {
           "station": "福平路",
