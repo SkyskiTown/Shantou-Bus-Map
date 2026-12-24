@@ -1628,83 +1628,83 @@
         "stops": [
           {
             "station": "精神卫生中心",
-            "road": "",
+            "road": "大学路",
             "movement": ""
           },
           {
             "station": "汕头大学",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "七日红公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "龙泉岩",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀浦",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "鮀中路口",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "桥头",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "教师公寓",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "乐业园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "安居工程",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "北郊公园",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "电视塔(大学路头)",
-            "road": "",
-            "movement": ""
+            "road": "大学路",
+            "movement": "直行"
           },
           {
             "station": "金湖西路",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "第四人民医院",
-            "road": "",
-            "movement": ""
+            "road": "金湖路",
+            "movement": "直行"
           },
           {
             "station": "金砂乡(汕樟路)",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "金砂公园",
             "road": "金砂中路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "国际大酒店",
@@ -1733,13 +1733,13 @@
           },
           {
             "station": "天山路中",
-            "road": "",
-            "movement": ""
+            "road": "天山南路",
+            "movement": "左转"
           },
           {
             "station": "珠池路西",
             "road": "珠池路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "广兴村北(珠池路)",
@@ -1763,19 +1763,165 @@
           },
           {
             "station": "客运中心(北)",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "火车站",
-            "road": "",
-            "movement": ""
+            "road": "火车站",
+            "movement": "右转"
           }
         ]
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "火车站",
+            "road": "火车站",
+            "movement": ""
+          },
+          {
+            "station": "客运中心(北)",
+            "road": "珠江路",
+            "movement": "左转"
+          },
+          {
+            "station": "经纬广场",
+            "road": "珠江路",
+            "movement": "直行"
+          },
+          {
+            "station": "黄山路中",
+            "road": "黄山路",
+            "movement": "左转"
+          },
+          {
+            "station": "珠池路中",
+            "road": "珠池路",
+            "movement": "右转"
+          },
+          {
+            "station": "广兴村北(珠池路)",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "珠池路西",
+            "road": "珠池路",
+            "movement": "直行"
+          },
+          {
+            "station": "天山路中",
+            "road": "天山南路",
+            "movement": "左转"
+          },
+          {
+            "station": "全球通大厦",
+            "road": "金砂东路",
+            "movement": "右转"
+          },
+          {
+            "station": "金海湾大酒店",
+            "road": "金砂东路",
+            "movement": "直行"
+          },
+          {
+            "station": "君华大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金乐大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "国际大酒店",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂公园",
+            "road": "金砂中路",
+            "movement": "直行"
+          },
+          {
+            "station": "金砂乡(汕樟路)",
+            "road": "汕樟路",
+            "movement": "右转"
+          },
+          {
+            "station": "第四人民医院",
+            "road": "金湖路",
+            "movement": "左转"
+          },
+          {
+            "station": "金湖西路",
+            "road": "金湖路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔(大学路头)",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "北郊公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "安居工程",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "乐业园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "教师公寓",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "桥头",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀中路口",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "鮀浦",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "龙泉岩",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "七日红公园",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "汕头大学",
+            "road": "大学路",
+            "movement": "直行"
+          },
+          {
+            "station": "精神卫生中心",
+            "road": "大学路",
+            "movement": "直行"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
@@ -12063,163 +12209,157 @@
     }
   ],
   "draft": {
-    "id": "import-20130504-5",
-    "number": "5",
-    "start": "渔洲",
-    "end": "小公园",
+    "id": "import-20130504-6",
+    "number": "6",
+    "start": "汕头大学",
+    "end": "火车站",
     "outbound": {
       "heading": "",
       "stops": [
         {
-          "station": "渔洲",
-          "road": "X054",
+          "station": "精神卫生中心",
+          "road": "大学路",
           "movement": ""
         },
         {
-          "station": "陈厝寨",
-          "road": "X054",
+          "station": "汕头大学",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "水果批发市场",
-          "road": "泰山北路",
-          "movement": "左转",
-          "via": [
-            {
-              "road": "泰山北路",
-              "movement": "右转"
-            }
-          ]
-        },
-        {
-          "station": "火车货站",
-          "road": "泰山北路",
+          "station": "七日红公园",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "洋滨",
-          "road": "汕樟路",
-          "movement": "右转"
-        },
-        {
-          "station": "龙祥(下蓬)",
-          "road": "汕樟北路",
+          "station": "龙泉岩",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "中医药学校",
-          "road": "金新北路",
-          "movement": "右转",
-          "via": [
-            {
-              "road": "嵩山北路",
-              "movement": "左转"
-            }
-          ]
-        },
-        {
-          "station": "嘉顿小镇",
-          "road": "乐山路",
-          "movement": "左转"
-        },
-        {
-          "station": "广厦新城",
-          "road": "东厦北路",
-          "movement": "右转"
-        },
-        {
-          "station": "汕大附二医院",
-          "road": "东厦北路",
+          "station": "鮀浦",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "桂花小学",
-          "road": "东厦北路",
+          "station": "鮀中路口",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "荷花园",
-          "road": "华山北路",
-          "movement": "右转"
-        },
-        {
-          "station": "金禧花园南(华山北路)",
-          "road": "华山北路",
+          "station": "桥头",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "热电厂",
-          "road": "汕樟路",
-          "movement": "左转"
-        },
-        {
-          "station": "塑料五厂",
-          "road": "汕樟路",
+          "station": "教师公寓",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "东墩",
-          "road": "汕樟路",
+          "station": "乐业园",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "阀门厂",
-          "road": "汕樟路",
+          "station": "安居工程",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "金砂侨社",
-          "road": "汕樟路",
+          "station": "北郊公园",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "电视塔(大学路头)",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "金湖西路",
+          "road": "金湖路",
+          "movement": "直行"
+        },
+        {
+          "station": "第四人民医院",
+          "road": "金湖路",
           "movement": "直行"
         },
         {
           "station": "金砂乡(汕樟路)",
           "road": "汕樟路",
-          "movement": "直行"
-        },
-        {
-          "station": "金砂西路",
-          "road": "金砂西路",
           "movement": "右转"
         },
         {
-          "station": "大华路中",
-          "road": "大华路",
+          "station": "金砂公园",
+          "road": "金砂中路",
           "movement": "左转"
         },
         {
-          "station": "花园里",
-          "road": "中山路",
+          "station": "国际大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "金乐大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "君华大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "金海湾大酒店",
+          "road": "金砂东路",
+          "movement": "直行"
+        },
+        {
+          "station": "全球通大厦",
+          "road": "金砂东路",
+          "movement": "直行"
+        },
+        {
+          "station": "天山路中",
+          "road": "天山南路",
+          "movement": "左转"
+        },
+        {
+          "station": "珠池路西",
+          "road": "珠池路",
           "movement": "右转"
         },
         {
-          "station": "公园头",
-          "road": "中山路",
+          "station": "广兴村北(珠池路)",
+          "road": "珠池路",
           "movement": "直行"
         },
         {
-          "station": "金凤坛",
-          "road": "中山路",
+          "station": "珠池路中",
+          "road": "珠池路",
           "movement": "直行"
         },
         {
-          "station": "小公园",
-          "road": "国平路",
-          "movement": "右转",
-          "via": [
-            {
-              "road": "民族路",
-              "movement": "左转"
-            },
-            {
-              "road": "升平路",
-              "movement": "左转"
-            },
-            {
-              "road": "外马路",
-              "movement": "右转"
-            }
-          ]
+          "station": "黄山路中",
+          "road": "黄山路",
+          "movement": "左转"
+        },
+        {
+          "station": "经纬广场",
+          "road": "珠江路",
+          "movement": "右转"
+        },
+        {
+          "station": "客运中心(北)",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "火车站",
+          "road": "火车站",
+          "movement": "右转"
         }
       ]
     },
@@ -12227,160 +12367,154 @@
       "heading": "",
       "stops": [
         {
-          "station": "小公园",
-          "road": "国平路",
+          "station": "火车站",
+          "road": "火车站",
           "movement": ""
         },
         {
-          "station": "金凤坛",
-          "road": "中山路",
-          "movement": "右转",
-          "via": [
-            {
-              "road": "外马路",
-              "movement": "左转"
-            },
-            {
-              "road": "升平路",
-              "movement": "左转"
-            },
-            {
-              "road": "民族路",
-              "movement": "右转"
-            }
-          ]
-        },
-        {
-          "station": "公园头",
-          "road": "中山路",
-          "movement": "直行"
-        },
-        {
-          "station": "花园里",
-          "road": "中山路",
-          "movement": "直行"
-        },
-        {
-          "station": "大华路中",
-          "road": "大华路",
+          "station": "客运中心(北)",
+          "road": "珠江路",
           "movement": "左转"
         },
         {
-          "station": "金砂西路",
-          "road": "金砂西路",
+          "station": "经纬广场",
+          "road": "珠江路",
+          "movement": "直行"
+        },
+        {
+          "station": "黄山路中",
+          "road": "黄山路",
+          "movement": "左转"
+        },
+        {
+          "station": "珠池路中",
+          "road": "珠池路",
           "movement": "右转"
+        },
+        {
+          "station": "广兴村北(珠池路)",
+          "road": "珠池路",
+          "movement": "直行"
+        },
+        {
+          "station": "珠池路西",
+          "road": "珠池路",
+          "movement": "直行"
+        },
+        {
+          "station": "天山路中",
+          "road": "天山南路",
+          "movement": "左转"
+        },
+        {
+          "station": "全球通大厦",
+          "road": "金砂东路",
+          "movement": "右转"
+        },
+        {
+          "station": "金海湾大酒店",
+          "road": "金砂东路",
+          "movement": "直行"
+        },
+        {
+          "station": "君华大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "金乐大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "国际大酒店",
+          "road": "金砂中路",
+          "movement": "直行"
+        },
+        {
+          "station": "金砂公园",
+          "road": "金砂中路",
+          "movement": "直行"
         },
         {
           "station": "金砂乡(汕樟路)",
           "road": "汕樟路",
-          "movement": "左转"
-        },
-        {
-          "station": "金砂侨社",
-          "road": "汕樟路",
-          "movement": "直行"
-        },
-        {
-          "station": "阀门厂",
-          "road": "汕樟路",
-          "movement": "直行"
-        },
-        {
-          "station": "东墩",
-          "road": "汕樟路",
-          "movement": "直行"
-        },
-        {
-          "station": "塑料五厂",
-          "road": "汕樟路",
-          "movement": "直行"
-        },
-        {
-          "station": "热电厂",
-          "road": "汕樟路",
-          "movement": "直行"
-        },
-        {
-          "station": "金禧花园南(华山北路)",
-          "road": "华山北路",
           "movement": "右转"
         },
         {
-          "station": "荷花园",
-          "road": "华山北路",
-          "movement": "直行"
-        },
-        {
-          "station": "桂花小学",
-          "road": "东厦北路",
+          "station": "第四人民医院",
+          "road": "金湖路",
           "movement": "左转"
         },
         {
-          "station": "汕大附二医院",
-          "road": "东厦北路",
+          "station": "金湖西路",
+          "road": "金湖路",
           "movement": "直行"
         },
         {
-          "station": "广厦新城",
-          "road": "东厦北路",
+          "station": "电视塔(大学路头)",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "嘉顿小镇",
-          "road": "乐山路",
-          "movement": "左转"
-        },
-        {
-          "station": "中医药学校",
-          "road": "金新北路",
-          "movement": "右转"
-        },
-        {
-          "station": "龙祥(下蓬)",
-          "road": "汕樟北路",
-          "movement": "右转",
-          "via": [
-            {
-              "road": "嵩山北路",
-              "movement": "左转"
-            }
-          ]
-        },
-        {
-          "station": "洋滨",
-          "road": "汕樟路",
+          "station": "北郊公园",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "火车货站",
-          "road": "泰山北路",
-          "movement": "左转"
-        },
-        {
-          "station": "水果批发市场",
-          "road": "泰山北路",
+          "station": "安居工程",
+          "road": "大学路",
           "movement": "直行"
         },
         {
-          "station": "陈厝寨",
-          "road": "X054",
-          "movement": "左转",
-          "via": [
-            {
-              "road": "泰山北路",
-              "movement": "右转"
-            }
-          ]
+          "station": "乐业园",
+          "road": "大学路",
+          "movement": "直行"
         },
         {
-          "station": "渔洲",
-          "road": "X054",
+          "station": "教师公寓",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "桥头",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "鮀中路口",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "鮀浦",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "龙泉岩",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "七日红公园",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "汕头大学",
+          "road": "大学路",
+          "movement": "直行"
+        },
+        {
+          "station": "精神卫生中心",
+          "road": "大学路",
           "movement": "直行"
         }
       ]
     },
     "period": "2013年资料",
     "company": "公交总公司",
-    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注26站，实际列出25站。 回程未列出。"
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 去程原文标注30站，实际列出29站。 回程未列出。"
   }
 }
