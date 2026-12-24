@@ -1307,28 +1307,34 @@
         "stops": [
           {
             "station": "渔洲",
-            "road": "",
+            "road": "X054",
             "movement": ""
           },
           {
             "station": "陈厝寨",
-            "road": "",
-            "movement": ""
+            "road": "X054",
+            "movement": "直行"
           },
           {
             "station": "水果批发市场",
-            "road": "",
-            "movement": ""
+            "road": "泰山北路",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "泰山北路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "火车货站",
             "road": "泰山北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "洋滨",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "龙祥(下蓬)",
@@ -1337,18 +1343,24 @@
           },
           {
             "station": "中医药学校",
-            "road": "",
-            "movement": ""
+            "road": "金新北路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "嵩山北路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "嘉顿小镇",
-            "road": "",
-            "movement": ""
+            "road": "乐山路",
+            "movement": "左转"
           },
           {
             "station": "广厦新城",
             "road": "东厦北路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "汕大附二医院",
@@ -1357,63 +1369,63 @@
           },
           {
             "station": "桂花小学",
-            "road": "",
-            "movement": ""
+            "road": "东厦北路",
+            "movement": "直行"
           },
           {
             "station": "荷花园",
             "road": "华山北路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "金禧花园南(华山北路)",
             "road": "华山北路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "热电厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "左转"
           },
           {
             "station": "塑料五厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "东墩",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "阀门厂",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "金砂侨社",
-            "road": "",
-            "movement": ""
+            "road": "汕樟路",
+            "movement": "直行"
           },
           {
             "station": "金砂乡(汕樟路)",
             "road": "汕樟路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "金砂西路",
-            "road": "",
-            "movement": ""
+            "road": "金砂西路",
+            "movement": "右转"
           },
           {
             "station": "大华路中",
-            "road": "",
-            "movement": ""
+            "road": "大华路",
+            "movement": "左转"
           },
           {
             "station": "花园里",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "公园头",
@@ -11961,7 +11973,7 @@
         {
           "station": "广厦新城",
           "road": "东厦北路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "汕大附二医院",
@@ -11970,63 +11982,63 @@
         },
         {
           "station": "桂花小学",
-          "road": "",
-          "movement": ""
+          "road": "东厦北路",
+          "movement": "直行"
         },
         {
           "station": "荷花园",
           "road": "华山北路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "金禧花园南(华山北路)",
           "road": "华山北路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "热电厂",
-          "road": "",
-          "movement": ""
+          "road": "汕樟路",
+          "movement": "左转"
         },
         {
           "station": "塑料五厂",
-          "road": "",
-          "movement": ""
+          "road": "汕樟路",
+          "movement": "直行"
         },
         {
           "station": "东墩",
-          "road": "",
-          "movement": ""
+          "road": "汕樟路",
+          "movement": "直行"
         },
         {
           "station": "阀门厂",
-          "road": "",
-          "movement": ""
+          "road": "汕樟路",
+          "movement": "直行"
         },
         {
           "station": "金砂侨社",
-          "road": "",
-          "movement": ""
+          "road": "汕樟路",
+          "movement": "直行"
         },
         {
           "station": "金砂乡(汕樟路)",
           "road": "汕樟路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "金砂西路",
-          "road": "",
-          "movement": ""
+          "road": "金砂西路",
+          "movement": "右转"
         },
         {
           "station": "大华路中",
-          "road": "",
-          "movement": ""
+          "road": "大华路",
+          "movement": "左转"
         },
         {
           "station": "花园里",
           "road": "中山路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "公园头",
