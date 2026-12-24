@@ -19074,7 +19074,13 @@
         {
           "station": "礐石风景区",
           "road": "",
-          "movement": ""
+          "movement": "右转",
+          "via": [
+            {
+              "road": "礐石渡口路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "轮渡码头",
