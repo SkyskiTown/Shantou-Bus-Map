@@ -12508,13 +12508,13 @@
         },
         {
           "station": "海旁路",
-          "road": "",
-          "movement": ""
+          "road": "海旁路",
+          "movement": "左转"
         },
         {
           "station": "海旁路中",
-          "road": "",
-          "movement": ""
+          "road": "h'p'l",
+          "movement": "直行"
         },
         {
           "station": "西园头",
