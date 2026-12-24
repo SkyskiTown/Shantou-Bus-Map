@@ -12574,28 +12574,28 @@
         },
         {
           "station": "长江路中",
-          "road": "",
+          "road": "长江路",
           "movement": "右转"
         },
         {
           "station": "紫云庄",
-          "road": "",
-          "movement": ""
+          "road": "长江路",
+          "movement": "直行"
         },
         {
           "station": "龙湖村北",
-          "road": "",
-          "movement": ""
+          "road": "长江路",
+          "movement": "直行"
         },
         {
           "station": "长江通讯城",
-          "road": "",
-          "movement": ""
+          "road": "长江路",
+          "movement": "直行"
         },
         {
           "station": "长江路西",
-          "road": "",
-          "movement": ""
+          "road": "c'j'l",
+          "movement": "直行"
         },
         {
           "station": "玫瑰园",
