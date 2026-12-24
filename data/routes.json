@@ -1937,118 +1937,118 @@
         "stops": [
           {
             "station": "潮安汽车站",
-            "road": "",
+            "road": "新安大道",
             "movement": ""
           },
           {
             "station": "开濠",
-            "road": "",
-            "movement": ""
+            "road": "新安大道",
+            "movement": "直行"
           },
           {
             "station": "灰路头",
-            "road": "",
-            "movement": ""
+            "road": "新安大道",
+            "movement": "直行"
           },
           {
             "station": "振兴路",
-            "road": "",
-            "movement": ""
+            "road": "新安大道",
+            "movement": "直行"
           },
           {
             "station": "长春路",
-            "road": "",
-            "movement": ""
+            "road": "新安大道",
+            "movement": "直行"
           },
           {
             "station": "竹围乡",
-            "road": "",
-            "movement": ""
+            "road": "新安大道",
+            "movement": "直行"
           },
           {
             "station": "铁桥",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "葫芦市",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "砚前",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "月浦",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "月浦中",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "西陇",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "华新城(澄海路口)",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "岐山中学",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "中岐(潮汕路)",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "下岐(潮汕路)",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "农业科技园",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "电视塔",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "光华路口",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站北",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "汽车总站",
-            "road": "",
-            "movement": ""
+            "road": "杏花路",
+            "movement": "左转"
           },
           {
             "station": "大华路中",
-            "road": "",
-            "movement": ""
+            "road": "大华路",
+            "movement": "右转"
           },
           {
             "station": "花园里",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "公园头",
@@ -2083,7 +2083,152 @@
       },
       "inbound": {
         "heading": "",
-        "stops": []
+        "stops": [
+          {
+            "station": "小公园",
+            "road": "国平路",
+            "movement": ""
+          },
+          {
+            "station": "金凤坛",
+            "road": "中山路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "外马路",
+                "movement": "左转"
+              },
+              {
+                "road": "升平路",
+                "movement": "左转"
+              },
+              {
+                "road": "民族路",
+                "movement": "右转"
+              }
+            ]
+          },
+          {
+            "station": "公园头",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "花园里",
+            "road": "中山路",
+            "movement": "直行"
+          },
+          {
+            "station": "大华路中",
+            "road": "大华路",
+            "movement": "左转"
+          },
+          {
+            "station": "汽车总站",
+            "road": "杏花路",
+            "movement": "左转"
+          },
+          {
+            "station": "汽车总站北",
+            "road": "潮汕路",
+            "movement": "右转"
+          },
+          {
+            "station": "光华路口",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "电视塔",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "农业科技园",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "下岐(潮汕路)",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "中岐(潮汕路)",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "岐山中学",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "华新城(澄海路口)",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "西陇",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "月浦中",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "月浦",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "砚前",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "葫芦市",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "铁桥",
+            "road": "潮汕路",
+            "movement": "直行"
+          },
+          {
+            "station": "竹围乡",
+            "road": "新安大道",
+            "movement": "直行"
+          },
+          {
+            "station": "长春路",
+            "road": "新安大道",
+            "movement": "直行"
+          },
+          {
+            "station": "振兴路",
+            "road": "新安大道",
+            "movement": "直行"
+          },
+          {
+            "station": "灰路头",
+            "road": "新安大道",
+            "movement": "直行"
+          },
+          {
+            "station": "开濠",
+            "road": "新安大道",
+            "movement": "直行"
+          },
+          {
+            "station": "潮安汽车站",
+            "road": "新安大道",
+            "movement": "直行"
+          }
+        ]
       },
       "period": "2013年资料",
       "company": "公交总公司",
@@ -12364,7 +12509,152 @@
     },
     "inbound": {
       "heading": "",
-      "stops": []
+      "stops": [
+        {
+          "station": "小公园",
+          "road": "国平路",
+          "movement": ""
+        },
+        {
+          "station": "金凤坛",
+          "road": "中山路",
+          "movement": "右转",
+          "via": [
+            {
+              "road": "外马路",
+              "movement": "左转"
+            },
+            {
+              "road": "升平路",
+              "movement": "左转"
+            },
+            {
+              "road": "民族路",
+              "movement": "右转"
+            }
+          ]
+        },
+        {
+          "station": "公园头",
+          "road": "中山路",
+          "movement": "直行"
+        },
+        {
+          "station": "花园里",
+          "road": "中山路",
+          "movement": "直行"
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": "左转"
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": "左转"
+        },
+        {
+          "station": "汽车总站北",
+          "road": "潮汕路",
+          "movement": "右转"
+        },
+        {
+          "station": "光华路口",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "农业科技园",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "下岐(潮汕路)",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "中岐(潮汕路)",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "岐山中学",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "华新城(澄海路口)",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "西陇",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "月浦中",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "月浦",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "砚前",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "葫芦市",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "铁桥",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "竹围乡",
+          "road": "新安大道",
+          "movement": "直行"
+        },
+        {
+          "station": "长春路",
+          "road": "新安大道",
+          "movement": "直行"
+        },
+        {
+          "station": "振兴路",
+          "road": "新安大道",
+          "movement": "直行"
+        },
+        {
+          "station": "灰路头",
+          "road": "新安大道",
+          "movement": "直行"
+        },
+        {
+          "station": "开濠",
+          "road": "新安大道",
+          "movement": "直行"
+        },
+        {
+          "station": "潮安汽车站",
+          "road": "新安大道",
+          "movement": "直行"
+        }
+      ]
     },
     "period": "2013年资料",
     "company": "公交总公司",
