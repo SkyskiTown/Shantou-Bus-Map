@@ -3179,33 +3179,33 @@
           },
           {
             "station": "星海华庭",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "珠江路中",
-            "road": "",
-            "movement": ""
+            "road": "珠江路",
+            "movement": "直行"
           },
           {
             "station": "绿茵庄南(珠江路)",
             "road": "珠江路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "绿茵庄西(衡山路)",
             "road": "衡山路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "紫云庄(长江路)",
             "road": "长江路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "龙湖村北(长江路)",
             "road": "长江路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "长江通讯城",
@@ -3220,12 +3220,12 @@
           {
             "station": "龙湖宾馆(金环路)",
             "road": "金环南路",
-            "movement": ""
+            "movement": "左转"
           },
           {
             "station": "君华大酒店",
             "road": "金砂中路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "金乐大酒店",
@@ -3264,43 +3264,67 @@
           },
           {
             "station": "升平区政府",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "左转"
           },
           {
             "station": "光华路东",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "直行"
           },
           {
             "station": "光华路中",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "直行"
           },
           {
             "station": "光华路西",
-            "road": "",
-            "movement": ""
+            "road": "光华路",
+            "movement": "直行"
           },
           {
             "station": "乌桥头",
-            "road": "",
-            "movement": ""
+            "road": "同济直路",
+            "movement": "直行",
+            "via": [
+              {
+                "road": "光华桥",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "福平路",
-            "road": "",
-            "movement": ""
+            "road": "福平路",
+            "movement": "右转",
+            "via": [
+              {
+                "road": "韩堤路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "金凤坛(民族路)",
             "road": "民族路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "镇平路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "外马路西",
             "road": "外马路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "西堤",
