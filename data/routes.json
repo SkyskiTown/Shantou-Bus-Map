@@ -12659,12 +12659,16 @@
         },
         {
           "station": "广场轮渡",
-          "road": "海滨路",
-          "movement": "右转",
+          "road": "",
+          "movement": "",
           "via": [
             {
               "road": "大华路",
               "movement": "左转"
+            },
+            {
+              "road": "海滨路",
+              "movement": "右转"
             }
           ]
         },
