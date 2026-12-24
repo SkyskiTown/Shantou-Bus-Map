@@ -19111,11 +19111,15 @@
         {
           "station": "金凤坛(环岛西北侧)",
           "road": "",
-          "movement": "右转",
+          "movement": "",
           "via": [
             {
               "road": "升平路",
               "movement": "左转"
+            },
+            {
+              "road": "民族路",
+              "movement": "右转"
             }
           ]
         },
