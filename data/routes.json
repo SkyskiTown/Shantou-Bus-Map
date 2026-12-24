@@ -18667,13 +18667,13 @@
         },
         {
           "station": "珠江路中",
-          "road": "",
+          "road": "珠江路",
           "movement": "直行"
         },
         {
           "station": "绿茵庄南(珠江路)",
           "road": "珠江路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "绿茵庄西(衡山路)",
