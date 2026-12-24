@@ -3898,13 +3898,13 @@
           },
           {
             "station": "丰泽庄西(嵩山路)",
-            "road": "嵩山路",
-            "movement": ""
+            "road": "嵩山南路",
+            "movement": "左转"
           },
           {
             "station": "新城市广场",
             "road": "长平东路",
-            "movement": ""
+            "movement": "右转"
           },
           {
             "station": "国新花园",
@@ -3913,13 +3913,13 @@
           },
           {
             "station": "丹霞庄(长平路)",
-            "road": "长平路",
-            "movement": ""
+            "road": "长平东路",
+            "movement": "直行"
           },
           {
             "station": "会展中心(沃尔玛)",
             "road": "长平东路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "菊园",
