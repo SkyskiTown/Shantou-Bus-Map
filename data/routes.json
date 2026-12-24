@@ -3533,19 +3533,37 @@
           },
           {
             "station": "金凤坛(环岛西北侧)",
-            "road": "",
-            "movement": ""
+            "road": "镇平路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "左转"
+              },
+              {
+                "road": "民族路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "乌桥头",
-            "road": "同济直路",
-            "movement": ""
+            "road": "同平路",
+            "movement": "右转"
           },
           {
             "station": "光华路西",
             "road": "光华路",
             "movement": "右转",
             "via": [
+              {
+                "road": "同济桥",
+                "movement": "直行"
+              },
+              {
+                "road": "同济直路",
+                "movement": "直行"
+              },
               {
                 "road": "光华桥",
                 "movement": "直行"
@@ -19130,8 +19148,8 @@
         },
         {
           "station": "光华路西",
-          "road": "",
-          "movement": "",
+          "road": "光华路",
+          "movement": "右转",
           "via": [
             {
               "road": "同济桥",
