@@ -18699,18 +18699,18 @@
         },
         {
           "station": "时代广场南",
-          "road": "",
+          "road": "中山东路",
           "movement": "右转"
         },
         {
           "station": "中区大厦",
-          "road": "",
-          "movement": ""
+          "road": "中山中路",
+          "movement": "直行"
         },
         {
           "station": "东方公园",
-          "road": "",
-          "movement": ""
+          "road": "中山中路",
+          "movement": "直行"
         },
         {
           "station": "金新路口(中山东路)",
