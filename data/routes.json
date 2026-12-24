@@ -12619,18 +12619,18 @@
         },
         {
           "station": "汕头日报社",
-          "road": "jin'xin'nan",
+          "road": "金新南路",
           "movement": "直行"
         },
         {
           "station": "技工学校",
-          "road": "",
-          "movement": ""
+          "road": "金新南路",
+          "movement": "直行"
         },
         {
           "station": "金砂公园(金新南路)",
           "road": "金新南路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "金新路南",
