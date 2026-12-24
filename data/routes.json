@@ -18800,8 +18800,14 @@
         },
         {
           "station": "外马路西",
-          "road": "sheng'ping",
-          "movement": "左转"
+          "road": "",
+          "movement": "",
+          "via": [
+            {
+              "road": "升平路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "西堤",
