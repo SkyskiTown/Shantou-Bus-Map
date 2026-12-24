@@ -12518,8 +12518,8 @@
         },
         {
           "station": "西园头",
-          "road": "",
-          "movement": ""
+          "road": "西园",
+          "movement": "右转"
         }
       ]
     },
