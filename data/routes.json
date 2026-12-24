@@ -18665,7 +18665,7 @@
         {
           "station": "亚洲花园",
           "road": "黄河路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "高新电脑中心",
@@ -18675,7 +18675,7 @@
         {
           "station": "华山北路",
           "road": "",
-          "movement": ""
+          "movement": "左转"
         },
         {
           "station": "龙湖村西(华山路)",
