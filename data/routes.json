@@ -19085,7 +19085,7 @@
         {
           "station": "轮渡码头",
           "road": "",
-          "movement": "",
+          "movement": "左转",
           "via": [
             {
               "road": "礐石渡口路",
