@@ -12429,11 +12429,15 @@
         {
           "station": "华能电厂",
           "road": "",
-          "movement": "",
+          "movement": "右转",
           "via": [
             {
               "road": "",
               "movement": "右转"
+            },
+            {
+              "road": "",
+              "movement": "左转"
             }
           ]
         },
