@@ -12428,7 +12428,7 @@
         },
         {
           "station": "华能电厂",
-          "road": "",
+          "road": "北山湾路",
           "movement": "右转",
           "via": [
             {
@@ -12443,8 +12443,8 @@
         },
         {
           "station": "汕头迎宾花园",
-          "road": "",
-          "movement": ""
+          "road": "北山湾路",
+          "movement": "直行"
         },
         {
           "station": "北山湾泳场",
