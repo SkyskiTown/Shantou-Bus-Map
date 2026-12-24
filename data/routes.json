@@ -11955,8 +11955,8 @@
         },
         {
           "station": "嘉顿小镇",
-          "road": "",
-          "movement": ""
+          "road": "乐山路",
+          "movement": "左转"
         },
         {
           "station": "广厦新城",
