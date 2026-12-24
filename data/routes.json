@@ -18640,10 +18640,10 @@
     }
   ],
   "draft": {
-    "id": "import-20130504-9",
-    "number": "9",
+    "id": "import-20130504-10",
+    "number": "10",
     "start": "花园宾馆",
-    "end": "总工会",
+    "end": "西堤码头",
     "outbound": {
       "heading": "",
       "stops": [
@@ -18663,89 +18663,64 @@
           "movement": "直行"
         },
         {
-          "station": "中电商城",
+          "station": "亚洲花园",
           "road": "黄河路",
-          "movement": "左转"
+          "movement": ""
         },
         {
-          "station": "陈厝合(嵩山路)",
-          "road": "嵩山南路",
-          "movement": "右转"
-        },
-        {
-          "station": "陈厝合西",
-          "road": "嵩山南路",
+          "station": "高新电脑中心",
+          "road": "黄河路",
           "movement": "直行"
         },
         {
-          "station": "长江路中",
-          "road": "长江路",
-          "movement": "右转"
+          "station": "华山北路",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "紫云庄",
-          "road": "长江路",
-          "movement": "直行"
+          "station": "龙湖村西(华山路)",
+          "road": "华山路",
+          "movement": ""
         },
         {
-          "station": "龙湖村北",
-          "road": "长江路",
-          "movement": "直行"
+          "station": "金珠园(华山路)",
+          "road": "华山路",
+          "movement": ""
         },
         {
-          "station": "长江通讯城",
-          "road": "长江路",
-          "movement": "直行"
+          "station": "华山南路",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "长江路西",
-          "road": "长江路",
-          "movement": "直行"
+          "station": "碧霞庄南(华山路)",
+          "road": "华山路",
+          "movement": ""
         },
         {
-          "station": "玫瑰园",
-          "road": "金湖路",
-          "movement": "直行"
+          "station": "时代广场南",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "芙蓉园",
-          "road": "金湖路",
-          "movement": "直行"
+          "station": "中区大厦",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "金湖路中",
-          "road": "金湖路",
-          "movement": "直行"
+          "station": "东方公园",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "金新路北",
-          "road": "金新南路",
-          "movement": "左转"
-        },
-        {
-          "station": "汕头日报社",
-          "road": "金新南路",
-          "movement": "直行"
-        },
-        {
-          "station": "技工学校",
-          "road": "金新南路",
-          "movement": "直行"
-        },
-        {
-          "station": "金砂公园(金新南路)",
-          "road": "金新南路",
-          "movement": "直行"
-        },
-        {
-          "station": "金新路南",
-          "road": "金新南路",
-          "movement": "直行"
+          "station": "金新路口(中山东路)",
+          "road": "中山中路",
+          "movement": ""
         },
         {
           "station": "陵海招待所",
           "road": "中山中路",
-          "movement": "右转"
+          "movement": "直行"
         },
         {
           "station": "汕头一中",
@@ -18758,40 +18733,48 @@
           "movement": "左转"
         },
         {
-          "station": "大华路南",
-          "road": "大华路",
-          "movement": "左转",
-          "via": [
-            {
-              "road": "外马路",
-              "movement": "右转"
-            }
-          ]
+          "station": "东征军纪念馆",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "科技馆",
-          "road": "海滨路",
-          "movement": "右转"
+          "station": "新兴路",
+          "road": "外马路",
+          "movement": ""
         },
         {
-          "station": "广场轮渡",
-          "road": "同益路",
-          "movement": "右转"
-        },
-        {
-          "station": "工人文化宫",
-          "road": "跃进路",
-          "movement": "左转"
-        },
-        {
-          "station": "跃进路",
-          "road": "跃进路",
+          "station": "市政府",
+          "road": "外马路",
           "movement": "直行"
         },
         {
-          "station": "总工会",
-          "road": "南海路",
-          "movement": "右转"
+          "station": "市二医院",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": ""
+        },
+        {
+          "station": "西堤",
+          "road": "至平路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "海滨路",
+              "movement": "右转"
+            },
+            {
+              "road": "至平路",
+              "movement": "右转"
+            },
+            {
+              "road": "至平路",
+              "movement": "左转"
+            }
+          ]
         }
       ]
     },
@@ -18799,50 +18782,45 @@
       "heading": "",
       "stops": [
         {
-          "station": "总工会",
-          "road": "南海路",
+          "station": "西堤",
+          "road": "至平路",
           "movement": ""
         },
         {
-          "station": "新华",
+          "station": "外马路西",
           "road": "外马路",
-          "movement": "右转"
+          "movement": "左转",
+          "via": [
+            {
+              "road": "海滨路",
+              "movement": "左转"
+            }
+          ]
         },
         {
-          "station": "利安路",
-          "road": "利安路",
-          "movement": "右转"
+          "station": "市二医院",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "工人文化宫",
-          "road": "跃进路",
-          "movement": "左转"
+          "station": "市政府",
+          "road": "外马路",
+          "movement": ""
         },
         {
-          "station": "广场轮渡",
-          "road": "同益路",
-          "movement": "右转"
+          "station": "新兴路",
+          "road": "外马路",
+          "movement": "直行"
         },
         {
-          "station": "科技馆",
-          "road": "海滨路",
-          "movement": "左转"
-        },
-        {
-          "station": "大华路南",
-          "road": "大华路",
-          "movement": "左转"
+          "station": "东征军纪念馆",
+          "road": "",
+          "movement": ""
         },
         {
           "station": "中心医院",
           "road": "汕樟路",
-          "movement": "左转",
-          "via": [
-            {
-              "road": "外马路",
-              "movement": "右转"
-            }
-          ]
+          "movement": ""
         },
         {
           "station": "汕头一中",
@@ -18855,84 +18833,64 @@
           "movement": "直行"
         },
         {
-          "station": "金新路南",
-          "road": "金新南路",
-          "movement": "左转"
-        },
-        {
-          "station": "金砂公园(金新南路)",
-          "road": "金新南路",
+          "station": "金新路口(中山东路)",
+          "road": "中山中路",
           "movement": "直行"
         },
         {
-          "station": "技工学校",
-          "road": "金新南路",
-          "movement": "直行"
+          "station": "东方公园",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "汕头日报社",
-          "road": "金新南路",
-          "movement": "直行"
+          "station": "中区大厦",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "金新路北",
-          "road": "金新南路",
-          "movement": "直行"
+          "station": "时代广场南",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "金湖路中",
-          "road": "金湖路",
-          "movement": "右转"
+          "station": "碧霞庄南(华山路)",
+          "road": "华山路",
+          "movement": ""
         },
         {
-          "station": "芙蓉园",
-          "road": "金湖路",
-          "movement": "直行"
+          "station": "华山南路",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "玫瑰园",
-          "road": "金湖路",
-          "movement": "直行"
+          "station": "金珠园(华山路)",
+          "road": "华山路",
+          "movement": ""
         },
         {
-          "station": "长江路西",
-          "road": "长江路",
-          "movement": "直行"
+          "station": "龙湖村西(华山路)",
+          "road": "华山路",
+          "movement": ""
         },
         {
-          "station": "长江通讯城",
-          "road": "长江路",
-          "movement": "直行"
+          "station": "华山北路",
+          "road": "",
+          "movement": ""
         },
         {
-          "station": "龙湖村北",
-          "road": "长江路",
-          "movement": "直行"
-        },
-        {
-          "station": "紫云庄",
-          "road": "长江路",
-          "movement": "直行"
-        },
-        {
-          "station": "长江路中",
-          "road": "长江路",
-          "movement": "直行"
-        },
-        {
-          "station": "陈厝合西",
-          "road": "嵩山南路",
-          "movement": "左转"
-        },
-        {
-          "station": "中电商城",
+          "station": "高新电脑中心",
           "road": "黄河路",
-          "movement": "左转"
+          "movement": ""
+        },
+        {
+          "station": "亚洲花园",
+          "road": "黄河路",
+          "movement": "直行"
         },
         {
           "station": "衡山北路",
           "road": "衡山路",
-          "movement": "右转"
+          "movement": ""
         },
         {
           "station": "琪雅路口",
@@ -18949,6 +18907,6 @@
     "period": "2013年资料",
     "inboundProvisional": true,
     "company": "公交总公司",
-    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程原文有省略号，初次导入仅记录已列站点、未连接缺失区间。 回程原文标注27站，实际列出10站。 回程原文附注：\n因大华路施工,9路公交车途径道路改为海滨路-新兴路-外马路,暂时取消大华路南、科技馆,临时增加东征纪念馆站。 本表按用户要求恢复施工前停靠站：去程中心医院至广场轮渡之间补回大华路南、科技馆（DOC原名），移除临时新增的东征纪念馆；回程在广场轮渡后补回科技馆、大华路南，后续原文省略处仍保留断点。复原站位顺序按文件备注与去程站序推定，未填未知道路及转向；施工时期原始数据另存档。 用户要求补齐缺失回程：DOC省略号区间沿对应去程倒序补入，已列出的回程站名及顺序不更改。保留已有总工会—新华—利安路—工人文化宫—广场轮渡等不同站序，陈厝合西直接到中电商城，不擅加DOC回程未列的陈厝合(嵩山路)站。 DOC施工时期或原文标注27站，当前补录28站，数量差异待校对。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。"
+    "sourceNote": "原文录入时间：2013-05-04（非生效日期）。 回程未列出。 用户要求补齐缺失回程：DOC未逐站列出另一方向，先以去程倒序作为待校对站序。 行驶步骤优先复用已有同向相邻站资料，否则只反转已填写的原路行驶步骤；未知道路、不同路线及冲突转向留空待校对。"
   }
 }
