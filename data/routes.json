@@ -18831,11 +18831,11 @@
             },
             {
               "road": "至平路",
-              "movement": "右转"
+              "movement": "左转"
             },
             {
               "road": "至平路",
-              "movement": "左转"
+              "movement": "右转"
             }
           ]
         }
