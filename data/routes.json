@@ -12760,13 +12760,13 @@
         },
         {
           "station": "工人文化宫",
-          "road": "",
-          "movement": ""
+          "road": "跃进路",
+          "movement": "左转"
         },
         {
           "station": "跃进路",
-          "road": "",
-          "movement": ""
+          "road": "yue'jin",
+          "movement": "直行"
         },
         {
           "station": "总工会",
