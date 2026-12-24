@@ -19268,13 +19268,13 @@
         },
         {
           "station": "绿茵庄南",
-          "road": "",
+          "road": "珠江路",
           "movement": "左转"
         },
         {
           "station": "珠江路中",
           "road": "珠江路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "星海华庭",
