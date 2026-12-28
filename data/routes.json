@@ -2718,13 +2718,19 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
-            "movement": "右转"
+            "road": "海滨路",
+            "movement": "直行"
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": "左转"
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "跃进路",
@@ -2763,13 +2769,19 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
-            "movement": "右转"
+            "road": "海滨路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "科技馆",
             "road": "海滨路",
-            "movement": "左转"
+            "movement": "直行"
           },
           {
             "station": "大华路南",
@@ -3721,13 +3733,19 @@
         "stops": [
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": "左转"
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "总工会",
@@ -3984,8 +4002,14 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
-            "movement": "右转"
+            "road": "海滨路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           }
         ]
       },
@@ -4184,7 +4208,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -6521,13 +6545,19 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "跃进路",
@@ -6566,8 +6596,14 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
-            "movement": "右转"
+            "road": "海滨路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "市科技馆",
@@ -8003,13 +8039,19 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "跃进路",
@@ -8053,8 +8095,14 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
-            "movement": "右转"
+            "road": "海滨路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "市科技馆",
@@ -8358,7 +8406,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           }
         ]
@@ -8368,7 +8416,7 @@
         "stops": [
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -8589,8 +8637,14 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
-            "movement": ""
+            "road": "海滨路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "市科技馆",
@@ -8789,13 +8843,19 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": "左转"
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "利安路",
@@ -14733,8 +14793,14 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
-            "movement": ""
+            "road": "海滨路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           }
         ]
       },
@@ -14743,13 +14809,19 @@
         "stops": [
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": "左转"
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "利安路",
@@ -15485,7 +15557,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -15957,7 +16029,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -16512,7 +16584,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -16782,7 +16854,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -16947,7 +17019,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -18115,13 +18187,19 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
             "station": "工人文化宫",
             "road": "跃进路",
-            "movement": ""
+            "movement": "左转",
+            "via": [
+              {
+                "road": "同益路",
+                "movement": "右转"
+              }
+            ]
           },
           {
             "station": "利安路",
@@ -18403,7 +18481,7 @@
           },
           {
             "station": "广场轮渡",
-            "road": "同益路",
+            "road": "海滨路",
             "movement": ""
           },
           {
@@ -18975,7 +19053,7 @@
         },
         {
           "station": "广场轮渡",
-          "road": "同益路",
+          "road": "海滨路",
           "movement": ""
         },
         {
