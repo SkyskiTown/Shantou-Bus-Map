@@ -4263,8 +4263,8 @@
           },
           {
             "station": "农业科学园",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "下岐",
@@ -11627,8 +11627,8 @@
           },
           {
             "station": "农业科学园",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "下岐南(金凤路)",
@@ -11727,13 +11727,13 @@
           },
           {
             "station": "农业科学园",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "电视塔",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "光华路口",
@@ -13929,13 +13929,13 @@
           },
           {
             "station": "农业科学园",
-            "road": "",
+            "road": "潮汕路",
             "movement": ""
           },
           {
             "station": "电视塔",
             "road": "潮汕路",
-            "movement": ""
+            "movement": "直行"
           },
           {
             "station": "光华路口",
@@ -13989,8 +13989,8 @@
           },
           {
             "station": "农业科学园",
-            "road": "",
-            "movement": ""
+            "road": "潮汕路",
+            "movement": "直行"
           },
           {
             "station": "下岐南(金凤路)",
@@ -19108,8 +19108,8 @@
         },
         {
           "station": "农业科学园",
-          "road": "",
-          "movement": ""
+          "road": "潮汕路",
+          "movement": "直行"
         },
         {
           "station": "下岐",
