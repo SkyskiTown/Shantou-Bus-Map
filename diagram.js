@@ -1195,6 +1195,18 @@ const bridge11Out=[
   ['上人家','南滨路'],
   ['西堤','至平路',[['礐石大桥',1],['安平路',0],['西堤路',1],['镇邦路',-1],['海墘内街',1],['至平路',1]]]
 ];
+// Confirmed terminal circuit: the return enters Yuejin Road from Li'an
+// Road; the common Yuejin arm is straight, not a rotated diagonal.
+const yuejinOut=[
+  ['工人文化宫','跃进路'],
+  ['跃进路','跃进路',[['跃进路',0]]],
+  ['总工会','南海路',[['南海路',1]]]
+],yuejinBack=[
+  ['总工会','南海路'],
+  ['新华','外马路',[['外马路',1]]],
+  ['利安路','利安路',[['利安路',1]]],
+  ['工人文化宫','跃进路',[['跃进路',-1]]]
+];
 function recordedSpan(chunk,profile){
   if(!chunk)return null;
   for(let i=0;i+profile.length<=chunk.stations.length;i++){
@@ -1248,6 +1260,64 @@ function rewriteLocal(chunk,span,legs,positions){
   const patches=new Map();span.legs.forEach((ss,i)=>ss.forEach((s,j)=>patches.set(s,legs[i][j])));
   return {...chunk,verifiedRoute11:true,segments:chunk.segments.map(s=>patches.get(s)||s),
     stations:chunk.stations.map(st=>positions.has(st.index)?{...st,point:positions.get(st.index)}:st)};
+}
+function syncYuejinLayers(layers){
+  const result=layers.slice(),eps=1e-6;
+  for(let i=0;i<result.length;i++){
+    const out=result[i];if(out.direction!=='outbound')continue;
+    const a=recordedSpan(out.chunk,yuejinOut);if(!a)continue;
+    const j=result.findIndex(l=>l.direction==='inbound'&&l.routeId===out.routeId&&recordedSpan(l.chunk,yuejinBack));
+    if(j<0)continue;
+    const back=result[j],b=recordedSpan(back.chunk,yuejinBack),P=a.stations[0].point,H=a.stations[1].point,T=a.stations[2].point;
+    if(!near(P,b.stations[3].point)||!near(T,b.stations[0].point))continue;
+    const refs=collectRoadRefs(a.legs);
+    if(refs.map(r=>r.road).join('|')!=='跃进路|南海路')continue;
+    const J=refs[0].points.at(-1),dx=J.x-P.x,dy=J.y-P.y,L=Math.hypot(dx,dy);
+    if(L<60||Math.abs(dx)>eps&&Math.abs(dy)>eps)continue;
+    const u={x:dx/L,y:dy/L},v={x:-u.y,y:u.x};
+    const at=(t,w)=>({x:P.x+u.x*t+v.x*w,y:P.y+u.y*t+v.y*w});
+    const local=p=>({t:(p.x-P.x)*u.x+(p.y-P.y)*u.y,w:(p.x-P.x)*v.x+(p.y-P.y)*v.y});
+    const h=local(H),end=local(T);
+    // Do not alter a curved/detoured outbound span or its fixed station
+    // positions. Only fit onto its existing straight, recorded road arms.
+    const monotone=(ref,axis,constant)=>ref.points.every((p,k)=>{
+      const q=local(p),prev=k&&local(ref.points[k-1]),other=axis==='t'?'w':'t';
+      return Math.abs(q[other]-constant)<eps&&(!k||q[axis]>=prev[axis]-eps);
+    });
+    if(h.t<=eps||h.t>=L-eps||end.w<40||Math.abs(end.t-L)>eps||
+       !monotone(refs[0],'t',0)||!monotone(refs[1],'w',L))continue;
+    const x=b.stations[1],li=b.stations[2];
+    // Preserve a shared station's already established network coordinate;
+    // move only the two unshared intermediate return stops when necessary.
+    const fixed=st=>result.some((l,k)=>k!==j&&l.chunk.stations.some(t=>stationKey(t)===stationKey(st)))||
+      back.chunk.stations.some(t=>t.index!==st.index&&stationKey(t)===stationKey(st));
+    const xFixed=fixed(x),liFixed=fixed(li),oldX=local(x.point),oldLi=local(li.point);
+    const lT=liFixed?oldLi.t:Math.min(h.t*.5,xFixed?oldX.t*.5:L*.4),
+      xT=xFixed?oldX.t:(lT+L)*.5,
+      xW=xFixed?oldX.w:Math.max(end.w+64,liFixed?oldLi.w+48:0),
+      lW=liFixed?oldLi.w:xW*.5;
+    // If the fixed network anchors cannot express the recorded turns,
+    // leave the existing global layout alone rather than move shared stops.
+    if(!(lT>eps&&xT>lT+eps&&L>xT+eps&&xW>end.w+eps&&lW>eps&&xW>lW+eps))continue;
+    const X=xFixed?x.point:at(xT,xW),Li=liFixed?li.point:at(lT,lW),A=at(L,xW),B=at(lT,xW),C=at(lT,0);
+    const collision=(p,st)=>result.some(l=>l.chunk.stations.some(t=>stationKey(t)!==stationKey(st)&&
+      stationKey(t)!==stationKey(x)&&stationKey(t)!==stationKey(li)&&Math.hypot(t.point.x-p.x,t.point.y-p.y)<STATION_CLEARANCE-1e-6));
+    if(!xFixed&&collision(X,x)||!liFixed&&collision(Li,li)||Math.hypot(X.x-Li.x,X.y-Li.y)<STATION_CLEARANCE-1e-6)continue;
+    // The return really shares only the existing Yuejin arm from Li'an
+    // junction to Gongren Wenhuagong, not the whole outgoing circuit.
+    const id='yuejin-loop:'+pointKey(P)+':'+pointKey(T)+':';
+    const road=(name,p,q)=>({road:name,points:[p,q],ids:[id+name]});
+    const shared=reverseRoadRef(roadRefSlice(refs[0],0,lT/L));
+    const r1=shapeRoadRefs(b.legs[0][0],[road('南海路',T,A),road('外马路',A,X)]),
+      r2=shapeRoadRefs(b.legs[1][0],[road('外马路',X,B),road('利安路',B,Li)]),
+      r3=shapeRoadRefs(b.legs[2][0],[road('利安路',Li,C),shared]);
+    const patches=new Map([[b.legs[0][0],r1],[b.legs[1][0],r2],[b.legs[2][0],r3]]),
+      positions=new Map([[x.index,X],[li.index,Li]]);
+    result[i]={...out,chunk:{...out.chunk,verifiedYuejinLoop:true}};
+    result[j]={...back,chunk:{...back.chunk,verifiedYuejinLoop:true,segments:back.chunk.segments.map(s=>patches.get(s)||s),
+      stations:back.chunk.stations.map(st=>positions.has(st.index)?{...st,point:positions.get(st.index)}:st)}};
+  }
+  return result;
 }
 function route11City(out,back,a,b){
   // Reuse the ACTUAL placed outbound geometry, including all of its existing
@@ -1351,7 +1421,7 @@ function syncRoute11Layers(layers){
 function route11Markers(markers,layers){
   const moved=new Map(),platforms=new Map();
   const refKey=(routeId,direction,index)=>JSON.stringify([routeId,direction,index]);
-  for(const l of layers.filter(l=>l.chunk.verifiedRoute11))for(const st of l.chunk.stations){
+  for(const l of layers.filter(l=>l.chunk.verifiedRoute11||l.chunk.verifiedYuejinLoop))for(const st of l.chunk.stations){
     moved.set(stationKey(st),st.point);
     if(st.separatePlatform)platforms.set(refKey(l.routeId,l.direction,st.index),st.point);
   }
@@ -1380,7 +1450,8 @@ function buildSingleRoute(direction,route=null,key=null){
        out.chunks.some(c=>xidiLoopLeg(c,'outbound'))&&back.chunks.some(c=>xidiLoopLeg(c,'inbound'))||
        out.chunks.some(c=>recordedSpan(c,wuqiaoOut))&&back.chunks.some(c=>recordedSpan(c,wuqiaoBack))||
        out.chunks.some(c=>recordedSpan(c,queshiOut))&&back.chunks.some(c=>recordedSpan(c,queshiBack))||
-       out.chunks.some(c=>recordedSpan(c,bridge11Out))&&back.chunks.some(c=>recordedSpan(c,bridge11Back))){
+       out.chunks.some(c=>recordedSpan(c,bridge11Out))&&back.chunks.some(c=>recordedSpan(c,bridge11Back))||
+       out.chunks.some(c=>recordedSpan(c,yuejinOut))&&back.chunks.some(c=>recordedSpan(c,yuejinBack))){
       return {...model,chunks:buildOverlay(route).layers.filter(l=>l.direction===key).map(l=>l.chunk)};
     }
   }
@@ -1448,7 +1519,7 @@ function buildOverlay(route){
     if(reverse){remember(reverse,'inbound',true);exactReverse=true;anchored++;continue}
     if(place(c,'inbound'))anchored++;else unanchored++;
   }
-  return {outbound,inbound,layers:syncRoute11Layers(syncXidiProfileLayers(layers)),exactReverse,anchored,unanchored};
+  return {outbound,inbound,layers:syncYuejinLayers(syncRoute11Layers(syncXidiProfileLayers(layers))),exactReverse,anchored,unanchored};
 }
 // Offset a drawn lane to the right of travel, preserving right-angle joins.
 function offsetPolyline(points,offset){
@@ -1881,7 +1952,7 @@ function buildNetworkSchematic(routes){
     // A single shared station is not enough to constrain a global grid.
     // Multi-anchor components need a simultaneous solve instead of a greedy fit.
     const grid=sharedCount>=3&&group.reduce((n,l)=>n+l.chunk.stations.length,0)>=12?gridNetwork(group,layers,anchors,roadHints):null;
-    const finalLayers=syncRoute11Layers(syncXidiProfileLayers(syncWestProfileLayers(grid?grid.layers:layers))),markers=route11Markers(grid?grid.stations:[...stations.values()],finalLayers),edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
+    const finalLayers=syncYuejinLayers(syncRoute11Layers(syncXidiProfileLayers(syncWestProfileLayers(grid?grid.layers:layers)))),markers=route11Markers(grid?grid.stations:[...stations.values()],finalLayers),edges=networkCorridors(finalLayers),labels=roadLabels(edges,markers);
     components.push({layers:finalLayers,stations:markers,edges,labels,routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:!!grid});
   }
   return {routes:routeList,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps};

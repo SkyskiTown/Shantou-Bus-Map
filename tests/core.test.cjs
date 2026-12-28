@@ -1360,3 +1360,54 @@ test('route 11 shares only the verified bridge/road spans, retains both Wuqiao p
   const changed=JSON.parse(before);changed.outbound.stops[3].via[0].movement='右转';
   assert.ok(D.buildOverlay(changed).layers.every(l=>l.chunk.segments.every(s=>!s.corridorIds?.some(id=>id?.startsWith('wuqiao:')))));
 });
+
+// Route 9's return circuit has a distinct Xin Hua / Li'an detour, but
+// enters the very same Yuejin Road at a right angle before Gongren Wenhuagong.
+test('Yuejin terminal loop keeps shared road straight and recorded turns in both directions',()=>{
+  const D=require('../diagram.js');
+  const r=route('yuejin-9','9',{heading:'',stops:[
+    stop('大华路南','大华路'),stop('科技馆','海滨路','右转'),stop('广场轮渡','海滨路','直行'),{...stop('工人文化宫','跃进路','左转'),via:[{road:'同益路',movement:'右转'}]},
+    stop('跃进路','跃进路','直行'),stop('总工会','南海路','右转')
+  ]},{heading:'',stops:[
+    stop('总工会','南海路'),stop('新华','外马路','右转'),stop('利安路','利安路','右转'),
+    stop('工人文化宫','跃进路','左转'),{...stop('广场轮渡','海滨路','左转'),via:[{road:'同益路',movement:'右转'}]}
+  ]});
+  const before=JSON.stringify(r),same=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<1e-6;
+  function check(ls,edges,markers=[]){
+    const o=ls.find(l=>l.routeId===r.id&&l.direction==='outbound').chunk,b=ls.find(l=>l.routeId===r.id&&l.direction==='inbound').chunk;
+    assert.ok(o.verifiedYuejinLoop&&b.verifiedYuejinLoop);
+    const palace=o.stations.find(s=>s.name==='工人文化宫');
+    const out=o.segments.filter(s=>s.stationIndex>palace.index),back=b.segments.filter(s=>s.stationIndex<=4);
+    const directions=ss=>{
+      const ds=[];
+      for(const s of ss)for(let i=1;i<s.points.length;i++){
+        const p=s.points[i-1],q=s.points[i],dx=q.x-p.x,dy=q.y-p.y;
+        assert.ok(Math.abs(dx)<1e-6||Math.abs(dy)<1e-6,'no slant');
+        const u=[Math.sign(Math.abs(dx)<1e-6?0:dx),Math.sign(Math.abs(dy)<1e-6?0:dy)];
+        if(!ds.length||u.some((v,k)=>v!==ds.at(-1)[k]))ds.push(u);
+      }
+      return ds;
+    };
+    const turns=ds=>ds.slice(1).map((u,i)=>ds[i][0]*u[1]-ds[i][1]*u[0]);
+    assert.deepEqual(turns(directions(out)),[1]);assert.deepEqual(turns(directions(back)),[1,1,-1]);
+    const outDirs=directions(out),backDirs=directions(back);
+    assert.deepEqual(backDirs[0],outDirs.at(-1),'continue in same direction out of terminal');
+    assert.deepEqual(backDirs.at(-1),outDirs[0].map(v=>v?-v:0),'return along common Yuejin road in reverse');
+    assert.ok(same(palace.point,b.stations[3].point));
+    assert.ok(same(o.stations.at(-1).point,b.stations[0].point));
+    const common=edges.filter(e=>e.road==='跃进路'&&e.lanes.some(l=>l.routeId===r.id&&l.directions.length===2));
+    assert.ok(common.length,'common road must be a shared corridor, not separate overlapping lines');
+    for(const st of b.stations){
+      const marker=markers.find(m=>m.name===st.name&&m.road===st.road);
+      if(marker)assert.ok(same(marker.point,st.point),'network marker stays on its leg');
+    }
+  }
+  const m=D.buildOverlay(r),ls=m.layers.map(l=>({...l,routeId:r.id}));check(ls,D.networkCorridors(ls));
+  for(const key of ['outbound','inbound'])assert.deepEqual(D.buildSingleRoute(r[key],r,key).chunks,ls.filter(l=>l.direction===key).map(l=>l.chunk));
+  const c=D.buildNetworkSchematic([r]).components[0];check(c.layers,c.edges,c.stations);
+  const changed=JSON.parse(before);changed.inbound.stops[3].movement='右转';
+  assert.ok(D.buildOverlay(changed).layers.every(l=>!l.chunk.verifiedYuejinLoop),'different recorded turn must not be corrected by the profile');
+  const partial=JSON.parse(before);partial.inbound.stops[2].movement='';
+  assert.ok(D.buildOverlay(partial).layers.every(l=>!l.chunk.verifiedYuejinLoop),'unknown turn must not be inferred');
+  assert.equal(JSON.stringify(r),before);
+});
