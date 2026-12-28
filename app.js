@@ -523,8 +523,9 @@ function lineChunkSvg(chunk,i,color,routeId,services,virtuals=[]){
   }).join('');
   const stationGroups=new Map();
   for(const s of chunk.stations){
-    const key=JSON.stringify([s.name,s.road,s.point.x,s.point.y]);
+    const key=diagramStationKey(s);
     if(!stationGroups.has(key))stationGroups.set(key,{...s,indexes:[]});
+    addDiagramAlias(stationGroups.get(key),s.name);
     stationGroups.get(key).indexes.push(s.index);
     if(s.isStart)stationGroups.get(key).isStart=true;
     if(s.isEnd)stationGroups.get(key).isEnd=true;
@@ -532,7 +533,7 @@ function lineChunkSvg(chunk,i,color,routeId,services,virtuals=[]){
   const stations=[...stationGroups.values()];
   const points=stations.map(s=>{
     const status=services[s.index]||'unknown',single=singleStop(status);
-    return '<g class="diagram-station"'+(s.isStart?' data-official-start="true"':'')+(s.isEnd?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+' · '+s.road+' · '+serviceLabel(status))+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/>'+(single?serviceRing(s.point.x,s.point.y,12):'')+'<text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>';
+    return '<g class="diagram-station"'+(s.isStart?' data-official-start="true"':'')+(s.isEnd?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+diagramAliasNote(s)+' · '+s.road+' · '+serviceLabel(status))+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/>'+(single?serviceRing(s.point.x,s.point.y,12):'')+'<text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>';
   }).join('');
   for(const s of stations){const r=singleStop(services[s.index])?19:15;occupied.push({x:s.point.x-r,y:s.point.y-r,w:2*r,h:2*r})}
   for(const s of stations){const status=services[s.index],single=singleStop(status);place(s.point,(s.isStart?'首站 · ':'')+(s.isEnd?'终点站 · ':'')+(single?serviceShort(status)+' · ':'')+s.name,14,[[0,-30],[0,30],[0,-49],[0,49]],'#20363c')}
@@ -542,6 +543,14 @@ function lineChunkSvg(chunk,i,color,routeId,services,virtuals=[]){
   const origin=chunk.stations.some(s=>s.point.x===0&&s.point.y===0)?'':'<circle cx="0" cy="0" r="5" fill="white" stroke="#829b9e" stroke-width="2"/>';
   return '<div class="diagram-block">'+(chunk.note?'<h4>'+esc(chunk.note)+'</h4>':'')+diagramSvg(w,h,[minX,minY,w,h].join(' '),'线路片段 '+(i+1),paths+(chunk.aotouProfile?aotouCrossingSvg(roads.edges,['active'],()=>color):'')+origin+points+virtual+labels.join('')+roadText)+'</div>';
 }
+function diagramStationKey(s){return JSON.stringify([C.canonicalStationName(s.name,s.road),s.road,s.point.x,s.point.y])}
+function addDiagramAlias(group,name){
+  if(name!==group.name){
+    if(!group.aliases)group.aliases=[];
+    if(!group.aliases.includes(name))group.aliases.push(name);
+  }
+}
+function diagramAliasNote(st){return st.aliases?.length?' · 同站异名：'+st.aliases.join('、'):''}
 function overlaySvg(model,color,routeId,services,virtuals=[],route=null){
   const layers=model.layers.map(l=>({...l,chunk:D.rotateRouteChunk(l.chunk,diagramRotation.line)}));
   const name=k=>C.directionLabel(route,k);
@@ -561,8 +570,9 @@ function overlaySvg(model,color,routeId,services,virtuals=[],route=null){
     occupied.push(best.box);labels.push(lineText(best.x,best.y,value,size,color));
   }
   for(const l of layers)for(const st of l.chunk.stations){
-    const key=JSON.stringify([st.name,st.road,st.point.x,st.point.y]);
-    if(!groups.has(key))groups.set(key,{...st,refs:[]});
+    const key=diagramStationKey(st);
+    if(!groups.has(key))groups.set(key,{...st,name:C.canonicalStationName(st.name,st.road),refs:[]});
+    addDiagramAlias(groups.get(key),st.name);
     groups.get(key).refs.push({direction:l.direction,index:st.index,isStart:st.isStart===true,isEnd:st.isEnd===true});
   }
   for(const st of groups.values()){const single=st.refs.some(r=>singleStop(services[r.direction][r.index])),r=single?21:16;occupied.push({x:st.point.x-r,y:st.point.y-r,w:2*r,h:2*r})}
@@ -571,7 +581,7 @@ function overlaySvg(model,color,routeId,services,virtuals=[],route=null){
     const indexes=st.refs.map(r=>C.directionShort(route,r.direction)+r.index).join(' / ');
     const starts=st.refs.filter(r=>r.isStart).map(r=>(route?.dispatchMode?C.directionShort(route,r.direction):name(r.direction))+'首站'),ends=st.refs.filter(r=>r.isEnd).map(r=>(route?.dispatchMode?C.directionShort(route,r.direction):name(r.direction))+'终点站'),terminals=[...starts,...ends];
     place(st.point,indexes+' '+(terminals.length?terminals.join(' / ')+' · ':'')+(single?serviceShort(status)+' · ':'')+st.name,14,[[0,-34],[0,34],[0,-58],[0,58],[92,0],[-92,0]],'#20363c');
-    return '<g class="overlay-station diagram-station"'+(starts.length?' data-official-start="true"':'')+(ends.length?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-shared="'+shared+'" data-station-name="'+esc(st.name)+'" data-station-road="'+esc(st.road)+'"><title>'+esc(indexes+' · '+st.name+' · '+st.road+' · '+serviceLabel(status))+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(single?serviceRing(x,y,14):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+C.directionShort(route,st.refs[0].direction)+'</text>')+'</g>';
+    return '<g class="overlay-station diagram-station"'+(starts.length?' data-official-start="true"':'')+(ends.length?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-shared="'+shared+'" data-station-name="'+esc(st.name)+'" data-station-road="'+esc(st.road)+'"><title>'+esc(indexes+' · '+st.name+diagramAliasNote(st)+' · '+st.road+' · '+serviceLabel(status))+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(single?serviceRing(x,y,14):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+C.directionShort(route,st.refs[0].direction)+'</text>')+'</g>';
   }).join('');
   const arrowLayers=[];
   const paths=layers.map(l=>{
@@ -612,7 +622,7 @@ function renderOverlay(r,color){
   const model=D.buildOverlay(r),a=model.outbound,b=model.inbound,services=D.stopServices(r);
   $('diagram-summary').textContent=C.companyLabel(r)+' · '+(r.number||'当前未编号线路')+' · '+C.periodLabel(r)+ ' · '+C.directionLabel(r,'outbound')+' '+a.stations+' 站 / '+C.directionLabel(r,'inbound')+' '+b.stations+' 站'+(r.inboundProvisional?'（待校对）':'')+' · '+(a.stepCount+b.stepCount)+' 个行驶步骤'+(a.gaps+b.gaps?' · '+(a.gaps+b.gaps)+' 处断开':'');
   $('diagram-legend').innerHTML=diagramKey((r.dispatchMode?C.directionShort(r,'outbound')+' ':'')+C.directionLabel(r,'outbound')+'（实线）','arrow',color)+diagramKey((r.dispatchMode?C.directionShort(r,'inbound')+' ':'')+C.directionLabel(r,'inbound')+'（虚线）','dashed',color)+diagramKey('公交站点（'+C.directionShort(r,'outbound')+'/'+C.directionShort(r,'inbound')+'序号）','dot',color)+serviceLegend();
-  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'仅同路同名站点共用标记；不同站点自动错开。双向行驶步骤分别绘制；相同道路上的重合区段贴合，进出站时不同的弯折及走向保留，不强制原路返回。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' '+C.directionLabel(r,'outbound')+'暂无完整站点。':'')+(!b.stations?' '+C.directionLabel(r,'inbound')+'暂无完整站点。':'')+(a.incomplete+b.incomplete?' '+(a.incomplete+b.incomplete)+' 个站点尚缺道路或站名，已列于下方，不推测位置。':'');
+  $('diagram-note').textContent=(model.exactReverse?'原路返回：去程、回程共用同一条线和站点，箭头分开显示方向。':'同路同名及已确认的同站异名共用标记；不同站点自动错开。双向行驶步骤分别绘制；相同道路上的重合区段贴合，进出站时不同的弯折及走向保留，不强制原路返回。无共同站点的片段分开放置。')+' 路名的细引线指向对应道路。图示距离、起始方向及交叉位置不代表真实地理；转向缺失处不猜测连接。'+(!a.stations?' '+C.directionLabel(r,'outbound')+'暂无完整站点。':'')+(!b.stations?' '+C.directionLabel(r,'inbound')+'暂无完整站点。':'')+(a.incomplete+b.incomplete?' '+(a.incomplete+b.incomplete)+' 个站点尚缺道路或站名，已列于下方，不推测位置。':'');
   $('diagram-note').textContent+=' '+serviceNote;
   if(model.layers.some(l=>l.chunk.aotouProfile))$('diagram-note').textContent+=' '+aotouCrossingNote;
   if(!model.layers.length)diagramEmpty('暂无可绘制的道路资料。已录站名仍可在下方站点列表查看，并可报站。补录道路与行驶方式后将生成道路示意图。');
@@ -669,8 +679,8 @@ function networkSvg(components,colors,routeList,serviceByRoute){
       const {x,y}=s.point,ids=[...new Set(s.refs.map(r=>r.routeId))],shared=ids.length>1,r=radius(s),single=oneWayRefs(s),status=single.length===0?'none':ids.length===1?single[0].status:'route-specific';
       const prefix=single.length?(ids.length===1?serviceShort(status):'线路单向')+' · ':'';
       place(s.point,prefix+s.name,13,[[0,-24],[0,24],[0,-42],[0,42],[83,0],[-83,0],[83,-25],[-83,25]],'#20363c',true,'network-station-label');
-      const refs=s.refs.map(ref=>routeName(ref.routeId)+' '+(ref.direction==='outbound'?'去':'回')+ref.index+(ref.isStart?'（首站）':'')+(ref.isEnd?'（终点站）':'')).join('；');
-      return '<g class="network-station diagram-station" data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+' · '+s.road+' · '+refs+(single.length?'；单向停靠：'+single.map(v=>routeName(v.routeId)+' '+serviceLabel(v.status)).join('；'):''))+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(single.length?serviceRing(x,y,r):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
+      const refs=s.refs.map(ref=>routeName(ref.routeId)+' '+(ref.direction==='outbound'?'去':'回')+ref.index+(ref.sourceName?'（'+ref.sourceName+'）':'')+(ref.isStart?'（首站）':'')+(ref.isEnd?'（终点站）':'')).join('；');
+      return '<g class="network-station diagram-station" data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+diagramAliasNote(s)+' · '+s.road+' · '+refs+(single.length?'；单向停靠：'+single.map(v=>routeName(v.routeId)+' '+serviceLabel(v.status)).join('；'):''))+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(single.length?serviceRing(x,y,r):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
     }).join('');
     const virtual=(c.layers||[]).map(l=>virtualMarkerSvg(l.chunk,diagramVirtualRows({id:l.routeId},l.direction),colors.get(l.routeId)||'#176d73',place)).join('');
     const roadText=roadLabelSvg(c.labels,c.edges,occupied,{x:c.bounds.x,y:c.bounds.y,w:c.bounds.width,h:c.bounds.height},'network-road-label');

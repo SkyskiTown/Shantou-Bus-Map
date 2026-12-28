@@ -25,7 +25,7 @@ function stopServices(route){
     const opposite=key==='outbound'?'inbound':'outbound';
     for(const s of rows[key]){
       if(!s.name)continue;
-      const sameName=rows[opposite].filter(t=>t.name===s.name);
+      const sameName=rows[opposite].filter(t=>t.name===s.name||!!s.road&&s.road===t.road&&C.canonicalStationName(t.name,t.road)===C.canonicalStationName(s.name,s.road));
       const shared=!!s.road&&sameName.some(t=>t.road===s.road);
       // A name occurring on another road might be the opposite platform;
       // keep geometry separate, but do not infer a one-way-only stop.
@@ -131,7 +131,18 @@ function buildRoute(direction){
 }
 
 // Overlay independently recorded directions without inventing real coordinates.
-const stationKey=s=>JSON.stringify([s.name,s.road]);
+const stationKey=s=>JSON.stringify([C.canonicalStationName(s.name,s.road),s.road]);
+function addStationMarker(stations,st,point,ref){
+  const key=stationKey(st),name=C.canonicalStationName(st.name,st.road);
+  if(!stations.has(key))stations.set(key,{id:key,name,road:st.road,point:{...point},refs:[]});
+  const marker=stations.get(key);
+  if(name!==st.name){
+    if(!marker.aliases)marker.aliases=[];
+    if(!marker.aliases.includes(st.name))marker.aliases.push(st.name);
+    ref={...ref,sourceName:st.name};
+  }
+  marker.refs.push(ref);
+}
 function chunkBounds(chunk){
   const points=chunk.segments.flatMap(s=>s.points).concat(chunk.stations.map(s=>s.point));
   return points.reduce((b,p)=>({minX:Math.min(b.minX,p.x),minY:Math.min(b.minY,p.y),maxX:Math.max(b.maxX,p.x),maxY:Math.max(b.maxY,p.y)}),{minX:0,minY:0,maxX:0,maxY:0});
@@ -1867,8 +1878,7 @@ function gridNetwork(group,initialLayers,initialAnchors,roadHints=[]){
     const layer={...item,chunk};layers.push(layer);placed.push({chunk,path:indexedPath(chunk),routeId:item.routeId,direction:item.direction});
     for(const st of chunk.stations){
       const key=stationKey(st);anchors.set(key,st.point);
-      if(!stations.has(key))stations.set(key,{id:key,name:st.name,road:st.road,point:st.point,refs:[]});
-      stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:st.index,...(st.isStart?{isStart:true}:{}),...(st.isEnd?{isEnd:true}:{})});
+      addStationMarker(stations,st,st.point,{routeId:item.routeId,direction:item.direction,index:st.index,...(st.isStart?{isStart:true}:{}),...(st.isEnd?{isEnd:true}:{})});
     }
   }
   return {layers,stations:[...stations.values()]};
@@ -1882,6 +1892,7 @@ function adjacentRoadHints(routes){
       const a=rows[i-1],b=rows[i],road=txt(a.road);
       if(!road||road!==txt(b.road)||!txt(a.station)||!txt(b.station)||txt(a.station)===txt(b.station)||b.gapBefore||a.isEnd||b.isStart)continue;
       const keys=[stationKey({name:txt(a.station),road}),stationKey({name:txt(b.station),road})].sort(),key=JSON.stringify(keys);
+      if(keys[0]===keys[1])continue;
       if(C.hasIncomingSteps(b)){
         if(!C.stopSteps(b).every(s=>txt(s.road)===road&&C.parseMovement(s.movement,road,road).delta===0))conflicts.add(key);
         continue;
@@ -1944,8 +1955,7 @@ function buildNetworkSchematic(routes){
       for(const s of chunk.stations){
         const key=stationKey(s);
         if(!anchors.has(key)){anchors.set(key,s.point);headings.set(key,{heading:stationHeading(chunk,s),routeId:item.routeId,direction:item.direction})}
-        if(!stations.has(key))stations.set(key,{id:key,name:s.name,road:s.road,point:{...anchors.get(key)},refs:[]});
-        stations.get(key).refs.push({routeId:item.routeId,direction:item.direction,index:s.index,...(s.isStart?{isStart:true}:{}),...(s.isEnd?{isEnd:true}:{})});
+        addStationMarker(stations,s,anchors.get(key),{routeId:item.routeId,direction:item.direction,index:s.index,...(s.isStart?{isStart:true}:{}),...(s.isEnd?{isEnd:true}:{})});
       }
     }
     const sharedCount=[...stations.values()].filter(s=>new Set(s.refs.map(r=>r.routeId)).size>1).length;

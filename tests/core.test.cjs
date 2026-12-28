@@ -1411,3 +1411,29 @@ test('Yuejin terminal loop keeps shared road straight and recorded turns in both
   assert.ok(D.buildOverlay(partial).layers.every(l=>!l.chunk.verifiedYuejinLoop),'unknown turn must not be inferred');
   assert.equal(JSON.stringify(r),before);
 });
+
+test('confirmed old station names share one physical station only on Chao Shan Road',()=>{
+  const D=require('../diagram.js'),tech='农业科技园',science='农业科学园',road='潮汕路';
+  const rows=(name,road)=>({heading:'',stops:[stop('电视塔',road),stop(name,road,'直行'),stop('下岐',road,'直行')]});
+  const back=(name,road)=>({heading:'',stops:[stop('下岐',road),stop(name,road,'直行'),stop('电视塔',road,'直行')]});
+  const a=route('alias-13','13',rows(tech,road),back(science,road)),
+    b=route('alias-42','42',rows(science,road),back(science,road)),
+    c=route('alias-other-road','50',rows(science,'金凤路'),back(science,'金凤路'));
+  const original=JSON.stringify([a,b,c]);
+  assert.equal(C.canonicalStationName(science,road),tech);
+  assert.equal(C.canonicalStationName(science,'金凤路'),science);
+  assert.equal(C.canonicalStationName(science,''),science);
+  assert.equal(D.stopServices(a).outbound[2],'both');
+  assert.equal(D.stopServices(a).inbound[2],'both');
+  const model=D.buildOverlay(a),out=model.layers.find(l=>l.direction==='outbound').chunk.stations[1],
+    inbound=model.layers.find(l=>l.direction==='inbound').chunk.stations[1];
+  assert.deepEqual(out.point,inbound.point);
+  assert.equal(out.name,tech);assert.equal(inbound.name,science);
+  const all=D.buildNetworkSchematic([a,b,c]),stations=all.components.flatMap(c=>c.stations),
+    shared=stations.filter(s=>s.road===road&&[tech,science].includes(s.name)),
+    other=stations.filter(s=>s.road==='金凤路'&&[tech,science].includes(s.name));
+  assert.equal(shared.length,1);assert.equal(shared[0].name,tech);assert.deepEqual(shared[0].aliases,[science]);
+  assert.equal(shared[0].refs.length,4);assert.ok(shared[0].refs.some(x=>x.routeId===a.id&&x.direction==='inbound'&&x.sourceName===science));
+  assert.equal(other.length,1);assert.equal(other[0].name,science);assert.equal(other[0].aliases,undefined);
+  assert.equal(JSON.stringify([a,b,c]),original,'preserve original input names and data');
+});

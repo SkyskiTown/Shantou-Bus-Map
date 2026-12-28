@@ -5,6 +5,13 @@
 'use strict';
 const FORMAT='shantou-bus-route-records',VERSION=1,MAX_STOPS=500,DEFAULT_STOPS=2,MAX_STEPS=100;
 const text=v=>typeof v==='string'?v.trim():'';
+// Verified historic aliases are scoped to the actual road. This affects
+// identification only: route records, stop labels and audio keep their input names.
+function canonicalStationName(name,road){
+  const n=text(name).normalize('NFKC'),r=text(road).normalize('NFKC');
+  return r==='潮汕路'&&n==='农业科学园'?'农业科技园':n;
+}
+
 const emptyRow=()=>({station:'',road:'',movement:''});
 const hasStepData=s=>!!(text(s.road)||text(s.movement));
 const hasStopData=r=>!!(text(r.station)||hasStepData(r)||(r.via||[]).some(hasStepData)||r.isStart===true||r.isEnd===true);
@@ -362,5 +369,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,canonicalStationName,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

@@ -1602,5 +1602,34 @@ with sync_playwright() as p:
     expect(double_page.locator("#inbound-provisional")).not_to_be_checked()
     assert not double_errors,double_errors
     double_ctx.close()
+    # Verified historic alias: same Chao Shan Road marker, different source names.
+    alias_ctx=browser.new_context(viewport={"width":1366,"height":950})
+    alias=alias_ctx.new_page()
+    alias_errors=[]
+    alias.on("pageerror",lambda error:alias_errors.append(str(error)))
+    def alias_route(rid,number,outname,backname):
+        def direction(first,name,last):
+            return {"heading":"","stops":[{"station":first,"road":"潮汕路","movement":""},{"station":name,"road":"潮汕路","movement":"直行"},{"station":last,"road":"潮汕路","movement":"直行"}]}
+        return {"id":rid,"number":number,"start":"电视塔","end":"下岐","outbound":direction("电视塔",outname,"下岐"),"inbound":direction("下岐",backname,"电视塔")}
+    alias_one=alias_route("alias-13","13","农业科技园","农业科学园")
+    alias_two=alias_route("alias-42","42","农业科学园","农业科学园")
+    alias_data={"format":"shantou-bus-route-records","version":1,"routes":[alias_one,alias_two],"draft":alias_one,"draftRevision":2}
+    alias.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(alias_data,ensure_ascii=False))+")")
+    alias.goto("http://127.0.0.1:8765/")
+    expect(alias.locator("#outbound-rows .station-row").nth(1).locator("[data-field=station]")).to_have_value("农业科技园")
+    expect(alias.locator("#inbound-rows .station-row").nth(1).locator("[data-field=station]")).to_have_value("农业科学园")
+    alias.click("#tab-diagram")
+    overlay_alias=alias.locator('.overlay-station[data-station-name="农业科技园"][data-station-road="潮汕路"]')
+    expect(overlay_alias).to_have_count(1)
+    expect(overlay_alias).to_have_attribute("data-shared","true")
+    expect(overlay_alias.locator("title")).to_contain_text("农业科学园")
+    expect(alias.locator('.overlay-station[data-station-name="农业科学园"]')).to_have_count(0)
+    alias.click("#tab-network")
+    network_alias=alias.locator('.network-station[data-station-name="农业科技园"][data-station-road="潮汕路"]')
+    expect(network_alias).to_have_count(1)
+    expect(network_alias).to_have_attribute("data-route-count","2")
+    expect(network_alias.locator("title")).to_contain_text("农业科学园")
+    assert not alias_errors,alias_errors
+    alias_ctx.close()
     browser.close()
 print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, atomic mocked GitHub save and recovery, mobile layout")
