@@ -9,7 +9,13 @@ const text=v=>typeof v==='string'?v.trim():'';
 // identification only: route records, stop labels and audio keep their input names.
 function canonicalStationName(name,road){
   const n=text(name).normalize('NFKC'),r=text(road).normalize('NFKC');
-  return r==='潮汕路'&&n==='农业科学园'?'农业科技园':n;
+  if(r==='潮汕路'){
+    if(n==='农业科学园')return '农业科技园';
+    // Route 13 historic records omit the road qualifier on the return.
+    // Keep the Chaoshan Road stops distinct from their Hudi Road namesakes.
+    if(n==='中岐'||n==='下岐')return n+'(潮汕路)';
+  }
+  return n;
 }
 
 const emptyRow=()=>({station:'',road:'',movement:''});
