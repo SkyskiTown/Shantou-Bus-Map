@@ -5,6 +5,7 @@
 })(typeof self!=='undefined'?self:this,function(){
 'use strict';
 const REPO='SkyskiTown/Shantou-Bus-Map',BRANCH='bus-data',BASE='https://api.github.com/repos/'+REPO;
+const RAW_BASE='https://raw.githubusercontent.com/'+REPO+'/';
 const ROUTES='data/routes.json',AUDIO='data/announcement.json',AUDIO_PATH=/^data\/audio\/[a-f0-9]{40}\.bin$/;
 const STORAGE='shantou-bus-github-sync-v1',encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const isSha=s=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s);
@@ -30,9 +31,11 @@ function createApi(token,fetcher=fetch){
     if(token)headers.Authorization='Bearer '+token;
     if(body!==undefined)headers['Content-Type']='application/json';
     let res;try{res=await fetcher(BASE+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',redirect:'error'})}
-    catch(_){throw Error('GitHub 网络连接失败，请检查网络后重试')}
+    catch(_){throw Object.assign(Error('GitHub 网络连接失败，请检查网络后重试'),{network:true})}
     if(!res.ok){
-      const err=Error(res.status===401?'GitHub 授权无效或已过期':res.status===403?'GitHub 权限不足或请求受限，请检查 Contents 写入权限和令牌有效期':res.status===409||res.status===422?'GitHub 更新冲突或请求受限，请检查仓库后重试':'GitHub 请求失败（HTTP '+res.status+'）');
+      const limited=res.status===429||res.headers?.get('x-ratelimit-remaining')==='0'||!!res.headers?.get('retry-after');
+      const reading=method==='GET';
+      const err=Error(limited?'GitHub API 请求频率受限，请稍后重试':res.status===401?'GitHub 授权无效或已过期':res.status===403?(reading?'GitHub API 读取受限（HTTP 403）':'GitHub 写入权限不足，请检查 Contents 写入权限和令牌有效期'):res.status===409||res.status===422?'GitHub 更新冲突或请求受限，请检查仓库后重试':'GitHub 请求失败（HTTP '+res.status+'）');
       err.status=res.status;throw err;
     }
     return res.json();
@@ -102,23 +105,81 @@ async function readFile(api,sha,max){
   if(bytes.length!==f.size||await gitSha(blob)!==sha)throw Error('仓库文件校验失败');
   return bytes;
 }
-async function pullSnapshot(api,remote){
-  if(!remote.has)throw Error('数据分支尚无已保存资料');
-  const routes=JSON.parse(decoder.decode(await readFile(api,remote.files.get(ROUTES),25*1024*1024)));
-  const manifest=JSON.parse(decoder.decode(await readFile(api,remote.files.get(AUDIO),25*1024*1024)));
+async function decodeSnapshot(read,files){
+  const routes=JSON.parse(decoder.decode(await read(ROUTES,files?.get(ROUTES),25*1024*1024)));
+  const manifest=JSON.parse(decoder.decode(await read(AUDIO,files?.get(AUDIO),25*1024*1024)));
   if(manifest.format!=='shantou-bus-repository-audio'||manifest.version!==1||!Array.isArray(manifest.settings)||!Array.isArray(manifest.clips)||manifest.clips.length>10000)throw Error('音频索引格式无效');
   const cache=new Map(),clips=[];let total=0;
   for(const c of manifest.clips){
-    if(!isSha(c.sha)||c.path!=='data/audio/'+c.sha+'.bin'||remote.files.get(c.path)!==c.sha||!Number.isInteger(c.size)||c.size<=0||c.size>15*1024*1024)throw Error('仓库音频索引校验失败');
+    if(!isSha(c.sha)||c.path!=='data/audio/'+c.sha+'.bin'||(files&&files.get(c.path)!==c.sha)||!Number.isInteger(c.size)||c.size<=0||c.size>15*1024*1024)throw Error('仓库音频索引校验失败');
     total+=c.size;if(total>100*1024*1024)throw Error('音频库超过 100 MB');
-    if(!cache.has(c.sha))cache.set(c.sha,await readFile(api,c.sha,15*1024*1024));
+    if(!cache.has(c.sha))cache.set(c.sha,await read(c.path,c.sha,15*1024*1024));
     const bytes=cache.get(c.sha);if(bytes.length!==c.size)throw Error('仓库录音大小校验失败');
     const {path,sha,size,mime,...meta}=c;clips.push({...meta,blob:new Blob([bytes],{type:typeof mime==='string'?mime:'application/octet-stream'})});
   }
   return {routes,audio:{settings:manifest.settings,clips}};
 }
+async function pullSnapshot(api,remote){
+  if(!remote.has)throw Error('数据分支尚无已保存资料');
+  return decodeSnapshot((path,sha,max)=>readFile(api,sha,max),remote.files);
+}
+// Public raw reads never receive a token. With a verified API head, each
+// payload is pinned to that immutable commit and checked against its tree.
+// When the API itself is unavailable, read the branch and check both indexes
+// again before restoring; do not pretend to know the head in this case.
+let rawSequence=0;
+async function readRawFile(path,ref,sha,max,fetcher=fetch){
+  if(!managed(path)||!(ref===BRANCH||isSha(ref)))throw Error('公开资料文件路径无效');
+  const live=ref===BRANCH,url=RAW_BASE+ref+'/'+path+(live?'?snapshot='+Date.now()+'-'+(++rawSequence):'');
+  let res;try{res=await fetcher(url,{method:'GET',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'})}
+  catch(_){throw Error('公开资料下载失败，请检查网络后重试')}
+  if(!res.ok)throw Error('公开资料读取失败（HTTP '+res.status+'）');
+  const declared=Number(res.headers?.get('content-length'));
+  if(declared>max)throw Error('公开资料文件过大');
+  const bytes=new Uint8Array(await res.arrayBuffer());
+  if(bytes.length>max)throw Error('公开资料文件过大');
+  const digest=await gitSha(new Blob([bytes]));
+  if(sha&&digest!==sha)throw Error('公开资料文件校验失败，未恢复');
+  return {bytes,sha:digest};
+}
+function validReadFiles(value){
+  return !!value&&isSha(value.routes)&&isSha(value.audio);
+}
+function matchesReadFiles(remote,value){
+  return remote.has&&validReadFiles(value)&&remote.files.get(ROUTES)===value.routes&&remote.files.get(AUDIO)===value.audio;
+}
+async function pullPublicSnapshot(remote=null,fetcher=fetch){
+  if(remote&&!remote.has)throw Error('数据分支尚无已保存资料');
+  const ref=remote?remote.head:BRANCH,readFiles={};
+  const data=await decodeSnapshot(async(path,sha,max)=>{
+    const f=await readRawFile(path,ref,sha,max,fetcher);
+    if(path===ROUTES)readFiles.routes=f.sha;
+    if(path===AUDIO)readFiles.audio=f.sha;
+    return f.bytes;
+  },remote?.files);
+  if(!remote){
+    // Audio files are content-addressed and verified above. A second, fresh
+    // read of both indexes prevents restoring a moving branch unnoticed.
+    const [routes,audio]=await Promise.all([readRawFile(ROUTES,ref,null,25*1024*1024,fetcher),readRawFile(AUDIO,ref,null,25*1024*1024,fetcher)]);
+    if(routes.sha!==readFiles.routes||audio.sha!==readFiles.audio)throw Error('恢复期间仓库资料已改变，请重试');
+  }
+  return {data,head:remote?.head||null,readFiles:remote?null:readFiles,publicRead:true};
+}
+const canFallback=e=>e.network||[401,403,429,500,502,503,504].includes(e.status);
+async function restoreSnapshot(reader,fetcher=fetch,onFallback=()=>{}){
+  let remote=null;
+  try{
+    remote=await remoteState(reader);
+    return {data:await pullSnapshot(reader,remote),head:remote.head,readFiles:null,publicRead:false};
+  }catch(e){
+    // Never retry integrity/format errors as though they were API limits.
+    if(!canFallback(e))throw e;
+    onFallback();
+    return pullPublicSnapshot(remote,fetcher);
+  }
+}
 // UI orchestration. A token exists only in this page's closure.
-let deps=null,api=null,expected=null,busy=false,paused=false,revision=0,timer=null,pending=false,restoring=false,connected=false,prefs={head:null,drafts:true,pending:false};
+let deps=null,api=null,expected=null,busy=false,paused=false,revision=0,timer=null,pending=false,restoring=false,connected=false,prefs={head:null,readFiles:null,drafts:true,pending:false};
 const $=id=>document.getElementById(id);
 function storePrefs(){
   try{localStorage.setItem(STORAGE,JSON.stringify(prefs))}catch(_){}
@@ -158,7 +219,7 @@ async function syncNow(force=false){
     }
     const snapshot=deps.routes(prefs.drafts),audio=await deps.audio();
     const result=await pushSnapshot(api,remote,expected,snapshot,audio);
-    expected=result.head;prefs.head=result.head;paused=false;setPending(revision!==at);
+    expected=result.head;prefs.head=result.head;prefs.readFiles=null;paused=false;setPending(revision!==at);
     status(pending?'GitHub 已保存一版，仍有待同步修改':'GitHub 已同步 · '+result.head.slice(0,8),pending?'working':'ok');
   }catch(e){paused=!!e.conflict||/仓库.*变|更新冲突|未覆盖/.test(e.message);setPending(true);status(e.message,'error')}
   finally{busy=false;status($('repo-status').textContent,$('repo-status').dataset.state);if(pending&&!paused&&connected&&revision!==at)timer=setTimeout(syncNow,800)}
@@ -172,6 +233,9 @@ async function connect(){
   try{
     const remote=await remoteState(api);
     expected=remote.head;connected=true;
+    // A read-only fallback has no trusted branch head. Only resume writing
+    // when the authenticated Git tree matches both downloaded indexes.
+    if(matchesReadFiles(remote,prefs.readFiles)){prefs.head=remote.head;prefs.readFiles=null;storePrefs()}
     if(remote.has&&prefs.head!==remote.head){
       paused=true;status('仓库已有资料；请先从 GitHub 恢复，或确认用本机资料覆盖。未自动上传。','error');
     }else if(remote.has&&!pending){paused=false;status('GitHub 已连接 · '+remote.head.slice(0,8),'ok')}else{paused=false;setPending(true);status('已连接，准备同步本机全部资料','working')}
@@ -183,16 +247,19 @@ async function pull(){
   if(busy)return;
   if(!confirm('从 GitHub 读取将替换本机当前线路、草稿和整个音频库（包括报站格式和借用规则）。未同步修改将丢失，请先导出备份。是否继续？'))return;
   clearTimeout(timer);busy=true;restoring=true;status('正在下载并校验 GitHub 资料…','working');
+  let applying=false;
   try{
-    const reader=api||createApi(''),remote=await remoteState(reader),data=await pullSnapshot(reader,remote);
-    await deps.restore(data);
-    expected=remote.head;prefs.head=remote.head;paused=false;setPending(false);status('已从 GitHub 恢复 · '+remote.head.slice(0,8),'ok');
-  }catch(e){status('恢复失败：'+e.message,'error')}
+    const reader=api||createApi(''),result=await restoreSnapshot(reader,fetch,()=>status('GitHub API 暂不可用，正在从公开文件下载并校验…','working'));
+    applying=true;await deps.restore(result.data);
+    expected=result.head;prefs.head=result.head;prefs.readFiles=result.readFiles;
+    paused=connected&&!result.head;setPending(false);
+    status(result.head?'已从 GitHub 恢复 · '+result.head.slice(0,8):'已从 GitHub 公开文件恢复；未确认提交版本，'+(connected?'请断开并重新连接以校验版本后同步':'连接写入时将校验仓库版本'),result.head?'ok':'idle');
+  }catch(e){status('恢复失败：'+e.message+(applying?'':'；本机原有资料未覆盖'),'error')}
   finally{busy=false;restoring=false;status($('repo-status').textContent,$('repo-status').dataset.state)}
 }
 function init(options){
   deps=options;
-  try{const p=JSON.parse(localStorage.getItem(STORAGE)||'{}');prefs={head:isSha(p.head)?p.head:null,drafts:p.drafts!==false,pending:!!p.pending}}catch(_){}
+  try{const p=JSON.parse(localStorage.getItem(STORAGE)||'{}');prefs={head:isSha(p.head)?p.head:null,readFiles:!isSha(p.head)&&validReadFiles(p.readFiles)?p.readFiles:null,drafts:p.drafts!==false,pending:!!p.pending}}catch(_){}
   pending=prefs.pending;
   $('repo-drafts').checked=prefs.drafts;
   $('repo-drafts').onchange=()=>{prefs.drafts=$('repo-drafts').checked;changed('data');storePrefs()};
@@ -231,5 +298,5 @@ function init(options){
   window.addEventListener('beforeunload',e=>{if(connected&&(busy||pending)){e.preventDefault();e.returnValue=''}});
   status(pending?'本机有待同步资料，请连接 GitHub':'未授权 GitHub 写入；可读取公开数据分支','idle');
 }
-return {init,changed,createApi,gitSha,remoteState,desiredFiles,pushSnapshot,pullSnapshot,managed,REPO,BRANCH};
+return {init,changed,createApi,gitSha,remoteState,desiredFiles,pushSnapshot,pullSnapshot,pullPublicSnapshot,restoreSnapshot,matchesReadFiles,managed,REPO,BRANCH};
 });
