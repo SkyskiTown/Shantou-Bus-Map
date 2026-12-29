@@ -144,3 +144,34 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 @media(max-width:620px){.virtual-fields{grid-template-columns:minmax(0,1fr)}.virtual-bulk label{width:100%}.virtual-mode-grid{gap:6px}.virtual-mode-grid>div{padding:8px}}
 
 .sidebar-virtual-toggle{margin:8px 14px}
+
+/* V10.5.29: constrain the page and keep the native sync dialog in the
+   currently visible mobile viewport (including after focus/keyboard/zoom). */
+.repo-dialog{
+  position:fixed;inset:auto;margin:0;left:var(--repo-vv-center-x,50%);top:var(--repo-vv-center-y,50%);
+  transform:translate(-50%,-50%);width:min(620px,calc(var(--repo-vv-width,100vw) - 24px));
+  max-width:calc(var(--repo-vv-width,100vw) - 24px);height:auto;
+  max-height:calc(var(--repo-vv-height,100vh) - 24px);max-height:calc(var(--repo-vv-height,100dvh) - 24px);
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+  color:#20363c;
+}
+.repo-head{position:sticky;top:0;z-index:1;background:#fff;padding:5px 0 8px;border-bottom:1px solid var(--line)}
+.repo-head h2{min-width:0;overflow-wrap:anywhere}.repo-head button{flex:none}
+.repo-dialog>label:not(.repo-check){display:block;min-width:0;overflow-wrap:anywhere}
+.repo-buttons{min-width:0;max-width:100%}.repo-buttons button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
+@media(max-width:760px){
+  html,body{max-width:100%;overflow-x:clip}
+  .topbar,.top-actions,.workspace-tabs,.workspace,.workspace>.sidebar,.workspace>main{min-width:0;max-width:100%}
+  .sidebar-head{grid-template-columns:minmax(0,1fr) auto}
+  .sidebar-head>*{min-width:0;max-width:100%}
+  .route-list{max-width:100%;min-width:0;overscroll-behavior-x:contain}
+  .top-actions #save-status{min-width:0;overflow-wrap:anywhere}
+  .page-head>div:first-child,.form-card{min-width:0;overflow-wrap:anywhere}
+  .route-page-actions button{max-width:100%;white-space:normal}
+  .repo-dialog{padding:12px}
+  .repo-head h2{font-size:18px}
+  #repo-token{font-size:16px}
+  .repo-buttons button{min-height:40px}
+}
+@media(max-width:360px){.repo-buttons button{flex:1 1 100%}}
