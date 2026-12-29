@@ -433,6 +433,76 @@ function partialStreetFit(path,lo,hi,reuse,start,end){
   }
   return best;
 }
+// Two directions may use different parallel connecting streets between
+// common stops on the same two outer roads. Keep the recorded axes and turn
+// signs; reuse only the collinear portions of the actual common outer arms.
+// A rotated similarity fit would turn both straight streets into diagonals.
+function fitDifferentConnector(path,lo,hi,placed,context,start,end,first,last){
+  if(!context)return null;
+  const raw=path.points.slice(lo,hi+1),roads=path.edgeRoads.slice(lo,hi),runs=roadRuns(roads);
+  if(runs.length!==3||new Set(runs.map(r=>r.road)).size!==3)return null;
+  const straight=(points,run)=>{
+    let axis=null,sign=0;
+    for(let i=run.start;i<run.end;i++){
+      const a=points[i],b=points[i+1],dx=b.x-a.x,dy=b.y-a.y;
+      if(Math.hypot(dx,dy)<1e-7||Math.abs(dx)>1e-6&&Math.abs(dy)>1e-6)return null;
+      const d=Math.abs(dx)>Math.abs(dy)?'x':'y',s=Math.sign(b[d]-a[d]);
+      if(axis!==null&&(axis!==d||sign!==s))return null;
+      axis=d;sign=s;
+    }
+    return {axis,sign};
+  };
+  const axes=runs.map(r=>straight(raw,r));
+  if(axes.some(a=>!a)||axes[0].axis===axes[1].axis||axes[0].axis!==axes[2].axis)return null;
+  for(const l of placed){
+    if(l.routeId!==context.routeId||l.direction===context.direction)continue;
+    const refs=l.chunk.stations;
+    for(let k=1;k<refs.length;k++){
+      const s=refs[k-1],t=refs[k],reverse=stationKey(t)===first&&stationKey(s)===last;
+      if(!reverse&&!(stationKey(s)===first&&stationKey(t)===last))continue;
+      const u=l.path.stations.get(s.index),v=l.path.stations.get(t.index);
+      if(u===v)continue;
+      const points=l.path.points.slice(u,v+1),refRoads=l.path.edgeRoads.slice(u,v);
+      if(reverse){points.reverse();refRoads.reverse()}
+      if(!near(points[0],start)||!near(points.at(-1),end))continue;
+      const target=roadRuns(refRoads);
+      if(target.length!==3||target[0].road!==runs[0].road||target[2].road!==runs[2].road||
+        target[1].road===runs[1].road||new Set(target.map(r=>r.road)).size!==3)continue;
+      const refAxes=target.map(r=>straight(points,r));
+      if(refAxes.some((a,i)=>!a||a.axis!==axes[i].axis))continue;
+      const fit=fitOrthogonalSpan(raw,start,end);
+      // Do not invent jogs or move a common station when the recorded
+      // directions cannot be expressed by these existing anchors.
+      if(fit.jog||fit.shapes.some((s,i)=>{
+        if(s.length!==2)return true;
+        const before=straight(raw,{start:i,end:i+1}),after=straight(s,{start:0,end:1});
+        return !before||!after||before.axis!==after.axis||before.sign!==after.sign;
+      }))continue;
+      const a=fit.vertices[runs[1].start],b=points[target[1].start],normal=axes[0].axis;
+      if(Math.abs(a[normal]-b[normal])<24)continue;
+      let overlap=0;const shapes=[],flags=[];
+      for(let i=0;i<roads.length;i++){
+        const p=fit.vertices[i],q=fit.vertices[i+1],ranges=[];
+        // Only the terminal approaches have shared road identity; the
+        // distinct connector is deliberately not eligible for sharing.
+        if(roads[i]!==runs[1].road)for(let j=0;j<refRoads.length;j++){
+          if(roads[i]!==refRoads[j])continue;
+          const c=edgeCoverage(p,q,points[j],points[j+1]);
+          if(c&&c.overlap>1e-6)ranges.push([Math.max(0,c.lo/c.len),Math.min(1,c.hi/c.len)]);
+        }
+        const cuts=[0,1,...ranges.flat()].sort((a,b)=>a-b).filter((t,j,all)=>!j||t-all[j-1]>1e-8);
+        const shape=cuts.map(t=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t})),shared=[];
+        for(let j=1;j<cuts.length;j++){
+          const m=(cuts[j-1]+cuts[j])/2,ok=ranges.some(([a,b])=>m>=a-1e-8&&m<=b+1e-8);
+          shared.push(ok);if(ok)overlap+=Math.hypot(q.x-p.x,q.y-p.y)*(cuts[j]-cuts[j-1]);
+        }
+        shapes.push(shape);flags.push(shared);
+      }
+      if(overlap>1e-6)return {vertices:fit.vertices,shapes,flags};
+    }
+  }
+  return null;
+}
 // A calibrated physical span is reusable only for the exact adjacent
 // station identities and recorded road/turn sequence (or its inverse).
 const WEST_PROFILE={crossApproach:100,along:222,across:200,stationT:.38};
@@ -807,7 +877,7 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
     const candidate=terminalSpans.get(JSON.stringify([a.key,b.key]))||sharedSpan(placed,a.key,b.key,spanSignature(path,lo,hi),context,terminalDeparture);
     const reuse=candidate?.terminalLoop?null:roadMatchedReuse(path,lo,hi,candidate);
     const noInner=!chunk.stations.some(s=>{const i=path.stations.get(s.index);return i>lo&&i<hi});
-    const partial=noInner?(candidate?.terminalLoop?terminalLoopFit(path,lo,hi,candidate,a.point,b.point):reuse?.partial?partialStreetFit(path,lo,hi,reuse,a.point,b.point):null):null;
+    const partial=noInner?(candidate?.terminalLoop?terminalLoopFit(path,lo,hi,candidate,a.point,b.point):reuse?.partial?partialStreetFit(path,lo,hi,reuse,a.point,b.point):!reuse?fitDifferentConnector(path,lo,hi,placed,context,a.point,b.point,a.key,b.key):null):null;
     if(partial){
       if(partial.verifiedWestCurve)verifiedWestCurve=true;
       for(let i=lo;i<=hi;i++)mapped[i]=partial.vertices[i-lo];
