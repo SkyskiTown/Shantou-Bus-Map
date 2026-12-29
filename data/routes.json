@@ -4003,7 +4003,7 @@
           {
             "station": "广场轮渡",
             "road": "海滨路",
-            "movement": "左转",
+            "movement": "右转",
             "via": [
               {
                 "road": "博爱路",
@@ -26736,7 +26736,7 @@
         {
           "station": "广场轮渡",
           "road": "海滨路",
-          "movement": "左转",
+          "movement": "右转",
           "via": [
             {
               "road": "博爱路",
