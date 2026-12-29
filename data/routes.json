@@ -4202,13 +4202,23 @@
           },
           {
             "station": "人民广场",
-            "road": "",
-            "movement": ""
+            "road": "跃进路",
+            "movement": "左转"
           },
           {
             "station": "科技馆(迎宾馆)",
-            "road": "海滨路",
-            "movement": ""
+            "road": "大华路",
+            "movement": "左转",
+            "via": [
+              {
+                "road": "博爱路",
+                "movement": "右转"
+              },
+              {
+                "road": "海滨路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "大华路南",
@@ -4241,7 +4251,7 @@
             "movement": "直行"
           },
           {
-            "station": "农业科学园",
+            "station": "农业科技园",
             "road": "潮汕路",
             "movement": "直行"
           },
@@ -26635,8 +26645,18 @@
         },
         {
           "station": "科技馆(迎宾馆)",
-          "road": "海滨路",
-          "movement": ""
+          "road": "大华路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "博爱路",
+              "movement": "右转"
+            },
+            {
+              "road": "海滨路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "大华路南",
@@ -26669,7 +26689,7 @@
           "movement": "直行"
         },
         {
-          "station": "农业科学园",
+          "station": "农业科技园",
           "road": "潮汕路",
           "movement": "直行"
         },
