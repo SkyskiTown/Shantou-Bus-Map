@@ -842,9 +842,28 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
         const {s,i,d,fixed}=events[n],min=controls.at(-1).d,max=events[n+1]?.d??target.total;
         let selected=d;
         if(!fixed&&!boundary.has(i)){
-          const free=x=>{const p=target.at(x);return occupied.every(o=>o.key===stationKey(s)||Math.hypot(o.point.x-p.x,o.point.y-p.y)>=STATION_CLEARANCE)};
-          if(!free(d))for(const shift of [46,-46,64,-64,82,-82,100,-100,23,-23]){
-            const c=d+shift;if(c>min+16&&c<max-16&&free(c)){selected=c;break}
+          const free=(x,clearance=STATION_CLEARANCE)=>{const p=target.at(x);return occupied.every(o=>o.key===stationKey(s)||Math.hypot(o.point.x-p.x,o.point.y-p.y)>=clearance-1e-6)};
+          if(!free(d)){
+            for(const shift of [46,-46,64,-64,82,-82,100,-100,23,-23]){
+              const c=d+shift;if(c>min+16&&c<max-16&&free(c)){selected=c;break}
+            }
+            // A direction-specific stop can be on the short approach just
+            // beyond a shared corner. Keep it on its recorded road instead
+            // of pushing it off the verified corridor to satisfy ideal spacing.
+            if(!free(selected)){
+              const margin=Math.min(8,(max-min)/4),low=min+margin,high=max-margin;
+              if(high>=low){
+                const nearest=Math.max(low,Math.min(high,d)),choices=[nearest,low,high];
+                for(let shift=2;shift<=Math.min(high-low,120);shift+=2){
+                  if(nearest-shift>=low)choices.push(nearest-shift);
+                  if(nearest+shift<=high)choices.push(nearest+shift);
+                }
+                choices.sort((a,b)=>Math.abs(a-d)-Math.abs(b-d));
+                const normal=choices.find(x=>free(x));
+                const compact=normal??choices.find(x=>free(x,SHARED_STATION_CLEARANCE));
+                if(compact!==undefined)selected=compact;
+              }
+            }
           }
         }
         if(controls.at(-1).i!==i)controls.push({i,d:selected});
@@ -912,6 +931,9 @@ function alignChunk(chunk,anchors,placed,orthogonal=false,terminalSpans=new Map(
 // different station identities a full marker diameter apart, even if alignment
 // (or an extra stop on a common road) initially puts them at the same point.
 const STATION_CLEARANCE=46;
+// The overlay marker diameter including its border is 31 units.
+// Prefer 46 for labels, but allow a compact 34 on validated shared roads.
+const SHARED_STATION_CLEARANCE=34;
 function separateStations(chunk,anchors,placed){
   const positions=new Map(anchors),path=indexedPath(chunk),controls=[];
   const earlier=placed.flatMap(l=>l.chunk.segments.flatMap(s=>s.points.slice(1).map((p,i)=>[s.points[i],p])));
@@ -919,7 +941,8 @@ function separateStations(chunk,anchors,placed){
     const key=stationKey(st),at=path.stations.get(st.index);
     if(!positions.has(key)){
       const p=st.point,shared=path.segments.some(s=>s.segment.sharedPath&&(s.start===at||s.end===at));
-      const free=q=>[...positions.values()].every(v=>Math.hypot(v.x-q.x,v.y-q.y)>=STATION_CLEARANCE-1e-6)&&
+      const clearance=shared?SHARED_STATION_CLEARANCE:STATION_CLEARANCE;
+      const free=q=>[...positions.values()].every(v=>Math.hypot(v.x-q.x,v.y-q.y)>=clearance-1e-6)&&
         (shared||earlier.every(([a,b])=>pointSegmentDistance(q,a,b)>=24));
       let chosen=p;
       if(!free(p)){
