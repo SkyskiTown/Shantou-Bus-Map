@@ -196,7 +196,33 @@ function init(options){
   pending=prefs.pending;
   $('repo-drafts').checked=prefs.drafts;
   $('repo-drafts').onchange=()=>{prefs.drafts=$('repo-drafts').checked;changed('data');storePrefs()};
-  $('repo-sync-open').onclick=()=>$('repo-dialog').showModal();
+  // A fixed dialog is positioned relative to the layout viewport by CSS.
+  // On mobile that viewport can differ from what is visible after zoom,
+  // navigation-bar movement, or the software keyboard; track its real bounds.
+  const dialog=$('repo-dialog');
+  const updateDialogViewport=()=>{
+    const vv=window.visualViewport;
+    const w=vv?.width||window.innerWidth,h=vv?.height||window.innerHeight;
+    const x=vv?.offsetLeft||0,y=vv?.offsetTop||0;
+    dialog.style.setProperty('--repo-vv-width',w+'px');
+    dialog.style.setProperty('--repo-vv-height',h+'px');
+    dialog.style.setProperty('--repo-vv-center-x',(x+w/2)+'px');
+    dialog.style.setProperty('--repo-vv-center-y',(y+h/2)+'px');
+  };
+  const updateOpenDialog=()=>{if(dialog.open)updateDialogViewport()};
+  window.addEventListener('resize',updateOpenDialog);
+  window.visualViewport?.addEventListener('resize',updateOpenDialog);
+  window.visualViewport?.addEventListener('scroll',updateOpenDialog);
+  $('repo-sync-open').onclick=()=>{
+    if(dialog.open)return;
+    // Clear a stale horizontal document scroll without changing vertical position.
+    if(window.scrollX&&(!window.visualViewport||window.visualViewport.scale===1))window.scrollTo(0,window.scrollY);
+    updateDialogViewport();
+    dialog.showModal();
+    dialog.scrollTop=0;
+    updateDialogViewport();
+    window.requestAnimationFrame(updateOpenDialog);
+  };
   $('repo-close').onclick=()=>$('repo-dialog').close();
   $('repo-dialog').addEventListener('close',()=>{$('repo-token').value=''});
   $('repo-connect').onclick=connect;$('repo-sync-now').onclick=()=>syncNow();
