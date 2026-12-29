@@ -18878,33 +18878,43 @@
         },
         {
           "station": "邮电技工学校",
-          "road": "",
-          "movement": ""
+          "road": "澄海路",
+          "movement": "右转"
         },
         {
           "station": "万年青制药公司",
-          "road": "",
-          "movement": ""
+          "road": "潮阳路",
+          "movement": "左转"
         },
         {
           "station": "万丰热电厂",
-          "road": "",
-          "movement": ""
+          "road": "金环西路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "南澳路",
+              "movement": "右转"
+            },
+            {
+              "road": "普宁路",
+              "movement": "左转"
+            }
+          ]
         },
         {
           "station": "东风印刷",
-          "road": "",
-          "movement": ""
+          "road": "金环北路",
+          "movement": "直行"
         },
         {
           "station": "金环西路",
-          "road": "",
-          "movement": ""
+          "road": "金环北路",
+          "movement": "直行"
         },
         {
           "station": "中岐(潮汕路)",
           "road": "潮汕路",
-          "movement": ""
+          "movement": "右转"
         },
         {
           "station": "下岐(潮汕路)",
@@ -18943,23 +18953,18 @@
         },
         {
           "station": "共和路口",
-          "road": "",
-          "movement": ""
-        },
-        {
-          "station": "东征纪念馆",
-          "road": "外马路",
-          "movement": ""
+          "road": "大华路",
+          "movement": "直行"
         },
         {
           "station": "大华路南",
           "road": "大华路",
-          "movement": ""
+          "movement": "直行"
         },
         {
           "station": "科技馆(迎宾馆)",
-          "road": "",
-          "movement": ""
+          "road": "海滨路",
+          "movement": "右转"
         },
         {
           "station": "人民广场",
