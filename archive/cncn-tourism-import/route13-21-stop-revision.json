@@ -1,0 +1,939 @@
+{
+  "period": "欣欣旅游网资料（年代待考）",
+  "routeId": "import-cncn-13",
+  "oldBlob": "1feaf8d21a46c97b695c755e6a9445736b9bb0c6",
+  "previousSavedVersion": {
+    "id": "import-cncn-13",
+    "number": "13",
+    "start": "华新城",
+    "end": "西堤",
+    "period": "欣欣旅游网资料（年代待考）",
+    "outbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "华新城",
+          "road": "揭阳路",
+          "movement": ""
+        },
+        {
+          "station": "澄海路",
+          "road": "澄海路",
+          "movement": "左转"
+        },
+        {
+          "station": "岐山中学",
+          "road": "潮汕路",
+          "movement": "右转"
+        },
+        {
+          "station": "中岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "下岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "香江家私城",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "潮汕路客运站",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": ""
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": "右转"
+        },
+        {
+          "station": "共和路",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "新兴路",
+          "road": "外马路",
+          "movement": ""
+        },
+        {
+          "station": "市政府",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "新华",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "西堤",
+          "road": "至平路",
+          "movement": ""
+        }
+      ]
+    },
+    "inbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "西堤",
+          "road": "至平路",
+          "movement": ""
+        },
+        {
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": ""
+        },
+        {
+          "station": "新华",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "市政府",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "新兴路",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "共和路",
+          "road": "大华路",
+          "movement": ""
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": "左转"
+        },
+        {
+          "station": "潮汕路客运站",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": ""
+        },
+        {
+          "station": "香江家私城",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "下岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "中岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "岐山中学",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "澄海路",
+          "road": "澄海路",
+          "movement": "左转"
+        },
+        {
+          "station": "华新城",
+          "road": "揭阳路",
+          "movement": "右转"
+        }
+      ]
+    },
+    "inboundProvisional": true,
+    "sourceNote": "来源：欣欣旅游网《汕头市公交查询，路线一览表》https://m.cncn.com/info/shantou/5433；未注明资料年代，未注明运营公司；站序以此表为准，不从2013年资料补站。 原表未单列回程，暂按去程逆序生成待校对回程，不代表历史实况。 原表没有人民广场、广场轮渡或工人文化宫，不从2013年版补入。 道路复用来自2013年版的对应站及相邻站对；别名仅用于匹配，源站名照录，冲突或不能匹配的留空。道路与转向可能随年代改变，仍须复核。"
+  },
+  "previousDraft": {
+    "id": "import-cncn-13",
+    "number": "13",
+    "start": "华新城",
+    "end": "西堤",
+    "period": "欣欣旅游网资料（年代待考）",
+    "outbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "华新城",
+          "road": "揭阳路",
+          "movement": ""
+        },
+        {
+          "station": "澄海路",
+          "road": "澄海路",
+          "movement": "左转"
+        },
+        {
+          "station": "岐山中学",
+          "road": "潮汕路",
+          "movement": "右转"
+        },
+        {
+          "station": "中岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "下岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "香江家私城",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "潮汕路客运站",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": ""
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": "右转"
+        },
+        {
+          "station": "共和路",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "新兴路",
+          "road": "外马路",
+          "movement": ""
+        },
+        {
+          "station": "市政府",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "新华",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "西堤",
+          "road": "至平路",
+          "movement": ""
+        }
+      ]
+    },
+    "inbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "西堤",
+          "road": "至平路",
+          "movement": ""
+        },
+        {
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": ""
+        },
+        {
+          "station": "新华",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "市政府",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "新兴路",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "共和路",
+          "road": "大华路",
+          "movement": ""
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": "左转"
+        },
+        {
+          "station": "潮汕路客运站",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": ""
+        },
+        {
+          "station": "香江家私城",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "下岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "中岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "岐山中学",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "澄海路",
+          "road": "澄海路",
+          "movement": "左转"
+        },
+        {
+          "station": "华新城",
+          "road": "揭阳路",
+          "movement": "右转"
+        }
+      ]
+    },
+    "inboundProvisional": true,
+    "sourceNote": "来源：欣欣旅游网《汕头市公交查询，路线一览表》https://m.cncn.com/info/shantou/5433；未注明资料年代，未注明运营公司；站序以此表为准，不从2013年资料补站。 原表未单列回程，暂按去程逆序生成待校对回程，不代表历史实况。 原表没有人民广场、广场轮渡或工人文化宫，不从2013年版补入。 道路复用来自2013年版的对应站及相邻站对；别名仅用于匹配，源站名照录，冲突或不能匹配的留空。道路与转向可能随年代改变，仍须复核。"
+  },
+  "sourceLists": {
+    "outbound": [
+      "华新城",
+      "邮电技工学校",
+      "万年青制药公司",
+      "万丰热电厂",
+      "东风印刷",
+      "金环西路",
+      "中岐",
+      "下歧",
+      "香江家私城",
+      "电视塔",
+      "潮汕路客运站",
+      "汽车总站",
+      "大华路中",
+      "共和路口",
+      "大华路南",
+      "迎宾馆",
+      "人民广场",
+      "利安路",
+      "市二医院",
+      "外马路西",
+      "西堤"
+    ],
+    "inbound": [
+      "西堤",
+      "外马路西",
+      "市二医院",
+      "利安路",
+      "人民广场",
+      "迎宾馆",
+      "大华路南",
+      "共和路口",
+      "大华路中",
+      "汽车总站",
+      "潮汕路客运站",
+      "电视塔",
+      "香江家私城",
+      "下歧",
+      "中岐",
+      "金环西路",
+      "东风印刷",
+      "万丰热电厂",
+      "万年青制药公司",
+      "邮电技工学校",
+      "华新城"
+    ]
+  },
+  "sourceUrls": [
+    "https://cha.zuzuche.com/bus/8965.html",
+    "https://www.bashi.cn/shantou/huaxinchenggongjiaozhan"
+  ],
+  "sourceRoadEvidence": [
+    "https://m-cha.zuzuche.com/che/z/119_929.html",
+    "https://jt.zs.gov.cn/Dymoware/WebEditor/uploadfile/201232895028704.pdf#page=13"
+  ],
+  "roadMatch": {
+    "outbound": [
+      {
+        "index": 1,
+        "station": "华新城",
+        "source": "2013年版13路同站道路：华新城"
+      },
+      {
+        "index": 2,
+        "station": "邮电技工学校",
+        "source": "2013年版13路同站道路：邮电技工学校",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 3,
+        "station": "万年青制药公司",
+        "source": "2013年版13路同站道路：万年青制药公司",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 4,
+        "station": "万丰热电厂",
+        "source": "2013年版13路同站道路：万丰热电厂",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 5,
+        "station": "东风印刷",
+        "source": "2013年版13路同站道路：东风印刷",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 6,
+        "station": "金环西路",
+        "source": "2013年版13路同站道路：金环西路",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 7,
+        "station": "中岐",
+        "source": "2013年版13路同站道路：中岐(潮汕路)",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 8,
+        "station": "下歧",
+        "source": "2013年版13路同站道路：下岐(潮汕路)",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 9,
+        "station": "香江家私城",
+        "source": "2013年版13路同站道路：农业科技园",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 10,
+        "station": "电视塔",
+        "source": "2013年版13路同站道路：电视塔",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 11,
+        "station": "潮汕路客运站",
+        "source": "租租车潮汕路汽车客运站（南翔）地址潮汕路19号；2012年广东客运站名录旁证；旧公交站牌确切位置待考",
+        "pathSource": "根据2013年同线路已录连续道路走向补入；旧版站牌精确位置及实际转向仍待核实"
+      },
+      {
+        "index": 12,
+        "station": "汽车总站",
+        "source": "2013年版13路同站道路：汽车总站",
+        "pathSource": "根据2013年同线路已录连续道路走向补入；旧版站牌精确位置及实际转向仍待核实"
+      },
+      {
+        "index": 13,
+        "station": "大华路中",
+        "source": "2013年版13路同站道路：大华路中",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 14,
+        "station": "共和路口",
+        "source": "2013年版13路同站道路：共和路口",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 15,
+        "station": "大华路南",
+        "source": "2013年版13路同站道路：大华路南",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 16,
+        "station": "迎宾馆",
+        "source": "2013年版13路同站道路：科技馆(迎宾馆)",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 17,
+        "station": "人民广场",
+        "source": "站位与道路待证实；不与人民广场(体育馆)、广场轮渡、人民广场北/东合并"
+      },
+      {
+        "index": 18,
+        "station": "利安路",
+        "source": "2013年版13路同站道路：利安路"
+      },
+      {
+        "index": 19,
+        "station": "市二医院",
+        "source": "2013年版13路同站道路：市二医院",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 20,
+        "station": "外马路西",
+        "source": "2013年版13路同站道路：外马路西",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 21,
+        "station": "西堤",
+        "source": "2013年版13路同站道路：西堤",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      }
+    ],
+    "inbound": [
+      {
+        "index": 1,
+        "station": "西堤",
+        "source": "2013年版13路同站道路：西堤"
+      },
+      {
+        "index": 2,
+        "station": "外马路西",
+        "source": "2013年版13路同站道路：外马路西",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 3,
+        "station": "市二医院",
+        "source": "2013年版13路同站道路：市二医院",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 4,
+        "station": "利安路",
+        "source": "2013年版13路同站道路：利安路",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 5,
+        "station": "人民广场",
+        "source": "站位与道路待证实；不与人民广场(体育馆)、广场轮渡、人民广场北/东合并"
+      },
+      {
+        "index": 6,
+        "station": "迎宾馆",
+        "source": "2013年版13路同站道路：科技馆(迎宾馆)"
+      },
+      {
+        "index": 7,
+        "station": "大华路南",
+        "source": "2013年版13路同站道路：大华路南",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 8,
+        "station": "共和路口",
+        "source": "2013年版13路同站道路：共和路口",
+        "pathSource": "根据2013年同线路已录连续道路走向补入；旧版站牌精确位置及实际转向仍待核实"
+      },
+      {
+        "index": 9,
+        "station": "大华路中",
+        "source": "2013年版13路同站道路：大华路中",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 10,
+        "station": "汽车总站",
+        "source": "2013年版13路同站道路：汽车总站",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 11,
+        "station": "潮汕路客运站",
+        "source": "租租车潮汕路汽车客运站（南翔）地址潮汕路19号；2012年广东客运站名录旁证；旧公交站牌确切位置待考",
+        "pathSource": "根据2013年同线路已录连续道路走向补入；旧版站牌精确位置及实际转向仍待核实"
+      },
+      {
+        "index": 12,
+        "station": "电视塔",
+        "source": "2013年版13路同站道路：电视塔",
+        "pathSource": "根据2013年同线路已录连续道路走向补入；旧版站牌精确位置及实际转向仍待核实"
+      },
+      {
+        "index": 13,
+        "station": "香江家私城",
+        "source": "2013年版13路同站道路：农业科学园",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 14,
+        "station": "下歧",
+        "source": "2013年版13路同站道路：下岐",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 15,
+        "station": "中岐",
+        "source": "2013年版13路同站道路：中岐",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 16,
+        "station": "金环西路",
+        "source": "2013年版13路同站道路：金环西路",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 17,
+        "station": "东风印刷",
+        "source": "2013年版13路同站道路：东风印刷",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 18,
+        "station": "万丰热电厂",
+        "source": "2013年版13路同站道路：万丰热电厂",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 19,
+        "station": "万年青制药公司",
+        "source": "2013年版13路同站道路：万年青制药公司",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 20,
+        "station": "邮电技工学校",
+        "source": "2013年版13路同站道路：邮电技工学校",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      },
+      {
+        "index": 21,
+        "station": "华新城",
+        "source": "2013年版13路同站道路：华新城",
+        "pathSource": "2013年版同向、同线路、相邻站对；原道路步骤照录"
+      }
+    ]
+  },
+  "revisedRoute": {
+    "id": "import-cncn-13",
+    "number": "13",
+    "start": "华新城",
+    "end": "西堤",
+    "period": "欣欣旅游网资料（年代待考）",
+    "outbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "华新城",
+          "road": "揭阳路",
+          "movement": ""
+        },
+        {
+          "station": "邮电技工学校",
+          "road": "澄海路",
+          "movement": "右转"
+        },
+        {
+          "station": "万年青制药公司",
+          "road": "潮阳路",
+          "movement": "左转"
+        },
+        {
+          "station": "万丰热电厂",
+          "road": "金环西路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "南澳路",
+              "movement": "右转"
+            },
+            {
+              "road": "普宁路",
+              "movement": "左转"
+            }
+          ]
+        },
+        {
+          "station": "东风印刷",
+          "road": "金环北路",
+          "movement": "直行"
+        },
+        {
+          "station": "金环西路",
+          "road": "金环北路",
+          "movement": "直行"
+        },
+        {
+          "station": "中岐",
+          "road": "潮汕路",
+          "movement": "右转"
+        },
+        {
+          "station": "下歧",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "香江家私城",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "潮汕路客运站",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": "左转"
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": "右转"
+        },
+        {
+          "station": "共和路口",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "大华路南",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "迎宾馆",
+          "road": "海滨路",
+          "movement": "右转"
+        },
+        {
+          "station": "人民广场",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "利安路",
+          "road": "利安路",
+          "movement": ""
+        },
+        {
+          "station": "市二医院",
+          "road": "外马路",
+          "movement": "左转"
+        },
+        {
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "西堤",
+          "road": "至平路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "海滨路",
+              "movement": "右转"
+            },
+            {
+              "road": "至平路",
+              "movement": "右转"
+            },
+            {
+              "road": "至平路",
+              "movement": "左转"
+            }
+          ]
+        }
+      ]
+    },
+    "inbound": {
+      "heading": "",
+      "stops": [
+        {
+          "station": "西堤",
+          "road": "至平路",
+          "movement": ""
+        },
+        {
+          "station": "外马路西",
+          "road": "外马路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "海滨路",
+              "movement": "左转"
+            }
+          ]
+        },
+        {
+          "station": "市二医院",
+          "road": "外马路",
+          "movement": "直行"
+        },
+        {
+          "station": "利安路",
+          "road": "利安路",
+          "movement": "右转"
+        },
+        {
+          "station": "人民广场",
+          "road": "",
+          "movement": ""
+        },
+        {
+          "station": "迎宾馆",
+          "road": "海滨路",
+          "movement": ""
+        },
+        {
+          "station": "大华路南",
+          "road": "大华路",
+          "movement": "左转"
+        },
+        {
+          "station": "共和路口",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "大华路中",
+          "road": "大华路",
+          "movement": "直行"
+        },
+        {
+          "station": "汽车总站",
+          "road": "杏花路",
+          "movement": "左转"
+        },
+        {
+          "station": "潮汕路客运站",
+          "road": "潮汕路",
+          "movement": "右转"
+        },
+        {
+          "station": "电视塔",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "香江家私城",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "下歧",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "中岐",
+          "road": "潮汕路",
+          "movement": "直行"
+        },
+        {
+          "station": "金环西路",
+          "road": "金环北路",
+          "movement": "左转"
+        },
+        {
+          "station": "东风印刷",
+          "road": "金环北路",
+          "movement": "直行"
+        },
+        {
+          "station": "万丰热电厂",
+          "road": "金环西路",
+          "movement": "直行"
+        },
+        {
+          "station": "万年青制药公司",
+          "road": "潮阳路",
+          "movement": "左转",
+          "via": [
+            {
+              "road": "普宁路",
+              "movement": "右转"
+            },
+            {
+              "road": "南澳路",
+              "movement": "右转"
+            }
+          ]
+        },
+        {
+          "station": "邮电技工学校",
+          "road": "澄海路",
+          "movement": "右转"
+        },
+        {
+          "station": "华新城",
+          "road": "揭阳路",
+          "movement": "左转"
+        }
+      ]
+    },
+    "sourceNote": "本时期其余线路采用欣欣旅游网资料（年代待考）；13路按用户指定，改为租租车《汕头13路公交车线路》https://cha.zuzuche.com/bus/8965.html 及汕头巴士网《华新城站》https://www.bashi.cn/shantou/huaxinchenggongjiaozhan 的旧版21站站序，保留原欣欣旅游网16站记录于archive。租租车所见页面列去程，巴士网明确列上、下行各21站且完全逆序；去程两站序一致，可能同源、年代不明，不赋予具体年份或运营公司。两方向保留原名下歧、香江家私城、迎宾馆、人民广场；不增列广场轮渡、工人文化宫、人民广场(体育馆)、东征纪念馆。2013年版同路线、同方向、相邻站对已有道路及行驶步骤予以复用；非同一时期，仍待校核。潮汕路客运站据租租车南翔汽车站（潮汕路19号，https://m-cha.zuzuche.com/che/z/119_929.html）及2012年3月广东省汽车客运站名录（https://jt.zs.gov.cn/Dymoware/WebEditor/uploadfile/201232895028704.pdf）暂定潮汕路，电视塔至汽车总站连续路段的直行与转弯据2013年录入路线推定；大华路南至共和路口回程按同路直行补入。人民广场站位尚未确认，两方向该站道路及相邻转向均留空，不将它等同于人民广场东/北、广场轮渡或人民广场(体育馆)。西堤与外马路西之间沿用2013年13路已经录入的道路序列，其他线路存在不同录法，待同源旧图核查。"
+  }
+}
