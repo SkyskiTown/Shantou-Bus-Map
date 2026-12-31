@@ -1701,6 +1701,90 @@ function buildOverlay(route){
   }
   return {outbound,inbound,layers:appendJinfengTurnback(route,syncYuejinLayers(syncRoute11Layers(syncXidiProfileLayers(layers)))),exactReverse:exactReverse&&!route._diagramVariant?.roundabout,anchored,unanchored};
 }
+// Apply confirmed arm identities to actual recorded road edges. Matching
+// requires the adjoining station if one is specified; ambiguous candidates
+// are not guessed. A through service can add a junction guide between its
+// two explicitly identified stops without inventing a stop.
+function annotateJunctions(layers,route,topology){
+  const junctions=(topology?.junctions||[]).filter(j=>j.period===C.periodKey(route));
+  if(!junctions.length)return layers;
+  return layers.map(l=>{
+    let changed=false;
+    const segments=l.chunk.segments.map(s=>{
+      const prior=l.chunk.stations.filter(t=>t.index<s.stationIndex).at(-1),next=l.chunk.stations.find(t=>t.index===s.stationIndex);
+      const armMatch=(a,road,station)=>a.road===road&&(!a.station||station&&C.canonicalStationName(a.station,road)===C.canonicalStationName(station.name,station.road)&&station.road===road);
+      let points=s.points,edgeRoads=s.edgeRoads,corridorIds=s.corridorIds,marks=[];
+      for(const j of junctions){
+        const candidates=[];
+        for(let k=1;k<points.length-1;k++){
+          const a=j.arms.filter(a=>armMatch(a,edgeRoads[k-1],prior)),b=j.arms.filter(a=>armMatch(a,edgeRoads[k],next));
+          for(const x of a)for(const y of b)if(x.slot!==y.slot)candidates.push({vertex:k,fromSlot:x.slot,toSlot:y.slot});
+        }
+        // A straight road has no recorded turn at an intersection. Only
+        // insert an anchor when the user supplied both actual adjacent stops.
+        if(!candidates.length&&points.length===2&&prior&&next){
+          const a=j.arms.filter(a=>a.station&&armMatch(a,edgeRoads[0],prior)),b=j.arms.filter(a=>a.station&&armMatch(a,edgeRoads[0],next));
+          if(a.length===1&&b.length===1&&a[0].slot!==b[0].slot){
+            const p=points[0],q=points[1];
+            points=[p,{x:(p.x+q.x)/2,y:(p.y+q.y)/2},q];edgeRoads=[edgeRoads[0],edgeRoads[0]];if(corridorIds)corridorIds=[corridorIds[0],corridorIds[0]];
+            candidates.push({vertex:1,fromSlot:a[0].slot,toSlot:b[0].slot});
+          }
+        }
+        if(candidates.length===1&&!marks.some(m=>m.vertex===candidates[0].vertex)){marks.push({...candidates[0],id:j.id});changed=true}
+      }
+      return marks.length?{...s,points,edgeRoads,corridorIds,confirmedJunctions:marks}:s;
+    });
+    return changed?{...l,chunk:{...l.chunk,segments}}:l;
+  });
+}
+// Confirmed Y/skew/bend arm angles are drawn near the junction itself. The
+// approach outside that short shaped section and all station positions remain
+// unchanged. A regular intersection already matching the source is untouched.
+function shapeConfirmedJunctions(layers,topology){
+  const defs=new Map((topology?.junctions||[]).map(j=>[j.id,j])),groups=new Map();
+  const key=(id,p)=>id+':'+Math.round(p.x*1e5)+','+Math.round(p.y*1e5);
+  const deg=(p,q)=>mod(Math.atan2(q.x-p.x,p.y-q.y)*180/Math.PI,360),diff=(a,b)=>Math.abs(mod(a-b+180,360)-180);
+  for(const l of layers)for(const s of l.chunk.segments)for(const m of s.confirmedJunctions||[]){
+    const j=defs.get(m.id),p=s.points[m.vertex];if(!j||!p)continue;
+    const a=j.arms.find(a=>a.slot===m.fromSlot),b=j.arms.find(a=>a.slot===m.toSlot);if(!a||!b)continue;
+    const k=key(m.id,p);if(!groups.has(k))groups.set(k,[]);
+    groups.get(k).push([a.angle,deg(p,s.points[m.vertex-1])],[b.angle,deg(p,s.points[m.vertex+1])]);
+  }
+  const rotations=new Map();
+  for(const [k,obs] of groups){
+    const options=obs.map(([a,b])=>mod(b-a,360));
+    options.sort((x,y)=>obs.reduce((n,[a,b])=>n+diff(a+x,b),0)-obs.reduce((n,[a,b])=>n+diff(a+y,b),0));
+    rotations.set(k,options[0]);
+  }
+  let shapeConflicts=0;const result=layers.map(l=>({...l,chunk:{...l.chunk,segments:l.chunk.segments.map(s=>{
+    if(!s.confirmedJunctions?.length)return s;
+    const dirs=new Map();
+    for(const m of s.confirmedJunctions){
+      const j=defs.get(m.id),p=s.points[m.vertex],r=rotations.get(key(m.id,p));if(!j||r==null)continue;
+      dirs.set(m.vertex,{before:mod(j.arms.find(a=>a.slot===m.fromSlot).angle+r,360),after:mod(j.arms.find(a=>a.slot===m.toSlot).angle+r,360)});
+    }
+    const points=[s.points[0]],edgeRoads=[],corridorIds=[],indexMap=new Map([[0,0]]);
+    function add(p,i){if(near(points.at(-1),p))return;points.push(p);edgeRoads.push(s.edgeRoads[i]);if(s.corridorIds)corridorIds.push(s.corridorIds[i])}
+    function inner(p,q,angle,i){
+      if(angle==null)return;const actual=deg(p,q),difference=diff(actual,angle),length=Math.hypot(p.x-q.x,p.y-q.y);
+      if(difference<.5)return;
+      if(difference>95||length<18){shapeConflicts++;return}
+      const n=Math.min(48,length*.34),rad=angle*Math.PI/180;
+      add({x:p.x+n*Math.sin(rad),y:p.y-n*Math.cos(rad)},i);
+    }
+    for(let i=0;i<s.points.length-1;i++){
+      const a=s.points[i],b=s.points[i+1];inner(a,b,dirs.get(i)?.after,i);inner(b,a,dirs.get(i+1)?.before,i);add(b,i);indexMap.set(i+1,points.length-1);
+    }
+    if(points.length===s.points.length)return s;
+    return {...segmentShape(s,points,s.sharedPath,edgeRoads),...(s.corridorIds?{corridorIds}:{}),confirmedJunctions:s.confirmedJunctions.map(m=>({...m,vertex:indexMap.get(m.vertex)}))};
+  })}}));
+  return {layers:result,shapeConflicts,matched:[...new Set([...groups.keys()].map(k=>k.slice(0,k.lastIndexOf(':'))))].length};
+}
+function buildOverlayWithTopology(route,topology){
+  const model=buildOverlay(route),layers=annotateJunctions(model.layers,route,topology);
+  if(!layers.some(l=>l.chunk.segments.some(s=>s.confirmedJunctions?.length)))return model;
+  const shaped=shapeConfirmedJunctions(layers,topology);return {...model,layers:shaped.layers,shapeConflicts:shaped.shapeConflicts};
+}
 // Offset a drawn lane to the right of travel, preserving right-angle joins.
 function offsetPolyline(points,offset){
   if(!offset||points.length<2)return points;
@@ -2140,7 +2224,7 @@ function buildNetworkSchematic(routes){
 // single-route view. A connected piece of one overlay is moved as a unit:
 // one quarter-turn, translation and monotone changes of schematic x/y
 // spacing. Never align each direction independently or synthesize bends.
-function buildOverlayNetworkSchematic(routes){
+function buildOverlayNetworkSchematic(routes,topology=C.defaultTopology(routes)){
   const routesInfo=routes.map((r,index)=>({id:r.id,number:r.number,company:C.companyKey(r),period:C.periodLabel(r),variant:r._diagramVariant?.label||'',index}));
   const units=[],roads=new Set();let gaps=0;
   function unionGroups(items,keys){
@@ -2157,7 +2241,7 @@ function buildOverlayNetworkSchematic(routes){
   const localKey=s=>JSON.stringify([stationKey(s),exactPoint(s.point)]);
   for(const route of routes){
     const overlay=buildOverlay(route);gaps+=overlay.outbound.gaps+overlay.inbound.gaps;
-    const layers=overlay.layers.map((l,sourceLayer)=>({...l,routeId:route.id,sourceLayer}));
+    const layers=annotateJunctions(overlay.layers,route,topology).map((l,sourceLayer)=>({...l,routeId:route.id,sourceLayer}));
     for(const l of layers){
       if(l.chunk.originRoad)roads.add(l.chunk.originRoad);
       for(const s of l.chunk.stations)roads.add(s.road);
@@ -2290,16 +2374,20 @@ function buildOverlayNetworkSchematic(routes){
   // same-road bends and missing data do not establish junction identity.
   function unitJunctions(unit,placement,i){
     const found=new Map(),axis=(a,b)=>axisEqual(a.y,b.y)&&!axisEqual(a.x,b.x)?'x':axisEqual(a.x,b.x)&&!axisEqual(a.y,b.y)?'y':null;
-    // The user confirmed the two Jinsha branches meet Zhang Road at the
-    // same crossroads; normalize ONLY this junction, never road labels.
-    const junctionRoad=(name,other)=>other==='汕樟路'&&['金砂中路','金砂西路'].includes(name)?'金砂路（中西交界）':name;
     for(const l of unit.layers){
+      const explicit=[];
+      for(const s of l.chunk.segments)for(const m of s.confirmedJunctions||[]){
+        const point=rotatePoint(s.points[m.vertex],placement.turn),key='confirmed:'+m.id;
+        if(!found.has(key))found.set(key,[]);
+        if(!found.get(key).some(p=>near(p.point,point)))found.get(key).push({i,point,target:placement.map(point),key,junction:true,verified:true});
+        explicit.push(point);
+      }
       const path=indexedPath(l.chunk),pts=path.points.map(p=>rotatePoint(p,placement.turn));
       for(let k=1;k<pts.length-1;k++){
         const from=txt(path.edgeRoads[k-1]),to=txt(path.edgeRoads[k]),p=pts[k];
-        if(!from||!to||from===to)continue;
+        if(!from||!to||from===to||explicit.some(q=>near(q,p)))continue;
         const a=axis(pts[k-1],p),b=axis(p,pts[k+1]);if(!a||!b||a===b)continue;
-        const arms=[[junctionRoad(from,to),a],[junctionRoad(to,from),b]].sort((x,y)=>x[0].localeCompare(y[0]));
+        const arms=[[from,a],[to,b]].sort((x,y)=>x[0].localeCompare(y[0]));
         const key=JSON.stringify(arms);
         if(!found.has(key))found.set(key,[]);
         const list=found.get(key);
@@ -2339,8 +2427,8 @@ function buildOverlayNetworkSchematic(routes){
       // Names and road axes agree within a connected component, and the
       // placements already put the turns in the same local neighbourhood.
       // Do not guess across remote or unrelated portions of a long road.
-      if(!a.key.includes('金砂路（中西交界）')&&Math.hypot(a.target.x-b.target.x,a.target.y-b.target.y)>228)continue;
-      junctionPairs.push({a,b,exact:near(a.target,b.target),verified:a.key.includes('金砂路（中西交界）')});
+      if(!a.verified&&Math.hypot(a.target.x-b.target.x,a.target.y-b.target.y)>228)continue;
+      junctionPairs.push({a,b,exact:near(a.target,b.target),verified:!!a.verified});
       if(!rows[a.i].includes(a))rows[a.i].push(a);
       if(!rows[b.i].includes(b))rows[b.i].push(b);
     }
@@ -2423,6 +2511,84 @@ function buildOverlayNetworkSchematic(routes){
     return new Set(junctionPairs.filter(p=>p.verified&&!matches(best,p)).map(p=>p.a.key)).size;
   }
 
+  // Separate explicitly unrelated roads by stretching existing schematic
+  // distances, never by adding bends or splitting a proven common stop.
+  function separateRoads(placements){
+    const routeById=new Map(routes.map(r=>[r.id,r])),rules=(topology?.separations||[]).filter(s=>routes.some(r=>C.periodKey(r)===s.period&&(!s.routeA||r.id===s.routeA))&&routes.some(r=>C.periodKey(r)===s.period&&(!s.routeB||r.id===s.routeB)));
+    if(!rules.length||placements.length<2)return [];
+    function edges(item,rule,side){
+      const road=rule['road'+side],rid=rule['route'+side],{unit,placement}=item,seen=new Set(),result=[];
+      for(const l of unit.layers){
+        if(rid&&l.routeId!==rid||C.periodKey(routeById.get(l.routeId)||{})!==rule.period)continue;
+        for(const s of l.chunk.segments)for(let k=0;k<s.edgeRoads.length;k++)if(s.edgeRoads[k]===road){
+          const a=placement.map(rotatePoint(s.points[k],placement.turn)),b=placement.map(rotatePoint(s.points[k+1],placement.turn));
+          const key=[exactPoint(a),exactPoint(b)].sort().join('|');if(!seen.has(key)){seen.add(key);result.push({a,b})}
+        }
+      }
+      return result;
+    }
+    function contact(a,b){
+      const x=a.b.x-a.a.x,y=a.b.y-a.a.y,u=b.b.x-b.a.x,v=b.b.y-b.a.y,den=x*v-y*u,dx=b.a.x-a.a.x,dy=b.a.y-a.a.y;
+      if(Math.abs(den)>1e-7){
+        const t=(dx*v-dy*u)/den,s=(dx*y-dy*x)/den;if(t>=-1e-7&&t<=1+1e-7&&s>=-1e-7&&s<=1+1e-7)return true;
+      }
+      return Math.min(pointSegmentDistance(a.a,b.a,b.b),pointSegmentDistance(a.b,b.a,b.b),pointSegmentDistance(b.a,a.a,a.b),pointSegmentDistance(b.b,a.a,a.b))<24;
+    }
+    function violations(items){
+      const hits=[];
+      for(const rule of rules)for(let i=0;i<items.length;i++){
+        const a=edges(items[i],rule,'A');if(!a.length)continue;
+        for(let j=0;j<items.length;j++)if(i!==j){
+          const b=edges(items[j],rule,'B');if(b.length){const count=a.reduce((n,p)=>n+b.filter(q=>contact(p,q)).length,0);if(count)hits.push({rule,i,j,a,b,count})}
+        }
+      }
+      return hits;
+    }
+    const score=hits=>hits.reduce((n,h)=>n+h.count,0);
+    // Existing exact shared stops and junctions are immovable guide pins.
+    function fixed(item,index){
+      const stops=item.unit.markers.filter(m=>!m.separatePlatform).map(m=>({key:m.key,point:item.placement.map(rotatePoint(m.point,item.placement.turn))}));
+      const junctions=unitJunctions(item.unit,item.placement,index).map(m=>({key:m.key,point:m.target}));
+      const peers=placements.flatMap((p,j)=>j===index?[]:[
+        ...p.unit.markers.filter(m=>!m.separatePlatform).map(m=>({key:m.key,point:p.placement.map(rotatePoint(m.point,p.placement.turn))})),
+        ...unitJunctions(p.unit,p.placement,j).map(m=>({key:m.key,point:m.target}))
+      ]);
+      return [...stops,...junctions].filter(m=>peers.some(n=>m.key===n.key&&near(m.point,n.point))).map(m=>m.point);
+    }
+    function candidate(item,axis,pins,move){
+      const controls=[...pins.map(p=>[p[axis],p[axis]]),...move].sort((a,b)=>a[0]-b[0]),unique=[];
+      for(const p of controls){
+        const last=unique.at(-1);
+        if(last&&axisEqual(last[0],p[0])){if(!axisEqual(last[1],p[1]))return null;continue}
+        if(last&&p[1]<=last[1]+1e-4)return null;
+        unique.push(p);
+      }
+      const base=item.placement,warp=p=>({...p,[axis]:axisMap(unique,p[axis],1)}),map=p=>warp(base.map(p));
+      const source=item.unit.layers.flatMap(l=>l.chunk.segments.flatMap(s=>s.points).concat(l.chunk.stations.map(s=>s.point))).map(p=>rotatePoint(p,base.turn));
+      const make=dim=>[...new Set(source.map(p=>p[dim]))].sort((a,b)=>a-b).map(v=>[v,map(dim==='x'?{x:v,y:0}:{x:0,y:v})[dim]]);
+      return {...item,placement:{...base,x:make('x'),y:make('y'),map,dx:0,dy:0}};
+    }
+    let hits=violations(placements);
+    for(let round=0;round<4&&hits.length;round++){
+      let best=null,bestScore=score(hits),bestMove=Infinity;
+      for(const h of hits.slice(0,12))for(const [idx,own,other] of [[h.i,h.a,h.b],[h.j,h.b,h.a]]){
+        const item=placements[idx],pins=fixed(item,idx);
+        for(const axis of ['x','y']){
+          const vals=es=>es.flatMap(e=>[e.a[axis],e.b[axis]]),v=vals(own),w=vals(other),
+            lo=Math.min(...v),hi=Math.max(...v),ol=Math.min(...w),oh=Math.max(...w);
+          const moves=[[[lo,oh+48]],[[hi,ol-48]],[[lo,lo+ol-48-hi],[hi,ol-48]],[[lo,oh+48],[hi,hi+oh+48-lo]]];
+          for(const move of moves){
+            const next=candidate(item,axis,pins,move);if(!next)continue;
+            const trial=placements.slice();trial[idx]=next;const nextHits=violations(trial),n=score(nextHits);
+            const movement=move.reduce((s,[a,b])=>s+Math.abs(a-b),0);
+            if(n<bestScore||best&&n===bestScore&&movement<bestMove){best={idx,next,nextHits};bestScore=n;bestMove=movement}
+          }
+        }
+      }
+      if(!best)break;placements[best.idx]=best.next;hits=best.nextHits;
+    }
+    return [...new Set(hits.map(h=>h.rule.id))];
+  }
   function rememberUnit(known,unit,placement){
     for(const m of unit.markers){
       const point=placement.map(rotatePoint(m.point,placement.turn)),entry={...m,point,heading:m.heading==null?null:mod(m.heading+placement.turn,4)};
@@ -2456,7 +2622,7 @@ function buildOverlayNetworkSchematic(routes){
       const candidate=fit(unit,others);
       if(matched(candidate)>current)item.placement=candidate;
     }
-    const junctionConflicts=optimizeOverlayAnchors(placements);
+    const junctionConflicts=optimizeOverlayAnchors(placements),separationConflictIds=separateRoads(placements);
     for(const {unit,placement} of placements){
       const {turn,x,y,sx,sy,dx,dy}=placement;
       for(const l of unit.layers){
@@ -2466,10 +2632,16 @@ function buildOverlayNetworkSchematic(routes){
         layers.push({...l,chunk,sourceUnit:unit.order,overlayTransform:{turn,x,y,sx,sy,dx:dx||0,dy:dy||0}});
       }
     }
-    const finalLayers=sharedCorridorIds(layers),stations=markersFor(finalLayers),edges=networkCorridors(finalLayers);
-    components.push({layers:finalLayers,stations,edges,labels:roadLabels(edges,stations),routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:false,overlay:true,junctionConflicts,alignmentConflicts:stations.filter(s=>s.alignmentConflict).length});
+    const shaped=shapeConfirmedJunctions(layers,topology),finalLayers=sharedCorridorIds(shaped.layers),stations=markersFor(finalLayers),edges=networkCorridors(finalLayers);
+    components.push({layers:finalLayers,stations,edges,labels:roadLabels(edges,stations),routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:false,overlay:true,junctionConflicts,separationConflictIds,separationConflicts:separationConflictIds.length,shapeConflicts:shaped.shapeConflicts,alignmentConflicts:stations.filter(s=>s.alignmentConflict).length});
   }
-  return {routes:routesInfo,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps,alignmentConflicts:unmatched.size,junctionConflicts:components.reduce((n,c)=>n+(c.junctionConflicts||0),0),overlay:true};
+  const confirmed=new Map();
+  for(let ci=0;ci<components.length;ci++)for(const l of components[ci].layers)for(const s of l.chunk.segments)for(const j of s.confirmedJunctions||[]){
+    if(!confirmed.has(j.id))confirmed.set(j.id,{id:j.id,locations:new Set(),routes:new Set()});
+    const ref=confirmed.get(j.id);ref.locations.add(ci+':'+exactPoint(s.points[j.vertex]));ref.routes.add(l.routeId);
+  }
+  const junctionStatus=[...confirmed.values()].map(j=>({id:j.id,locations:j.locations.size,routeIds:[...j.routes]})),separationConflictIds=[...new Set(components.flatMap(c=>c.separationConflictIds||[]))];
+  return {routes:routesInfo,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps,alignmentConflicts:unmatched.size,junctionConflicts:junctionStatus.filter(j=>j.locations>1).length,shapeConflicts:components.reduce((n,c)=>n+(c.shapeConflicts||0),0),separationConflicts:separationConflictIds.length,separationConflictIds,junctionStatus,overlay:true};
 }
 
 // Rendering-only lane packing: independent centerlines that happen to lie
@@ -2577,5 +2749,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {routeVariantOptions,applyRouteVariant,variantSourceIndex,aotouCrossings,stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,buildOverlayNetworkSchematic,overlayDisplayEdges,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {routeVariantOptions,applyRouteVariant,variantSourceIndex,aotouCrossings,stopServices,buildRoute,buildSingleRoute,buildOverlay,buildOverlayWithTopology,offsetPolyline,buildNetworkSchematic,buildOverlayNetworkSchematic,overlayDisplayEdges,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });

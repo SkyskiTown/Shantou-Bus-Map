@@ -1572,3 +1572,53 @@ test('2013 routes 2, 5 and 7 share the four arms of the Jinsha-Zhang Road crossr
   }
   assert.equal(JSON.stringify(routes),before);
 });
+
+test('confirmed junctions validate and round-trip independently of original route data',()=>{
+  const routes=require('./fixtures/network-2013-2-5-7.json'),topology=C.defaultTopology(routes);
+  assert.equal(topology.junctions.length,1);assert.equal(topology.junctions[0].arms.length,4);
+  assert.equal(topology.separations.length,4);
+  const p=C.validateProject({...C.blank(),routes,topology});
+  assert.deepEqual(p.topology,topology);assert.deepEqual(p.routes,C.validateProject({...C.blank(),routes}).routes);
+  assert.deepEqual(C.projectTopology({...p,topology:{junctions:[],separations:[]}}),{junctions:[],separations:[]});
+  assert.throws(()=>C.validateTopology({...topology,junctions:[{...topology.junctions[0],shape:'y'}]}));
+});
+test('5 and 7 unrelated northern roads are actually separated, while shared stops remain merged',()=>{
+  const routes=require('./fixtures/network-2013-2-5-7.json'),rs=routes.filter(r=>r.number!=='2'),topology=C.defaultTopology(rs),before=JSON.stringify(rs),model=D.buildOverlayNetworkSchematic(rs,topology);
+  assert.equal(model.alignmentConflicts,0);assert.equal(model.separationConflicts,0);
+  const c=model.components.find(c=>c.routeIds.length===2);
+  assert.ok(c);assert.ok(c.stations.filter(s=>new Set(s.refs.map(r=>r.routeId)).size===2).length>=5);
+  function distance(p,a,b){
+    const x=b.x-a.x,y=b.y-a.y,t=Math.max(0,Math.min(1,((p.x-a.x)*x+(p.y-a.y)*y)/(x*x+y*y||1)));
+    return Math.hypot(p.x-a.x-t*x,p.y-a.y-t*y);
+  }
+  const edges=(id,road)=>c.edges.filter(e=>e.road===road&&e.lanes.some(l=>l.routeId===id));
+  for(const rule of topology.separations){
+    const a=edges(rule.routeA,rule.roadA),b=edges(rule.routeB,rule.roadB);assert.ok(a.length&&b.length);
+    for(const p of a)for(const q of b){
+      const x=p.b.x-p.a.x,y=p.b.y-p.a.y,u=q.b.x-q.a.x,v=q.b.y-q.a.y,den=x*v-y*u,dx=q.a.x-p.a.x,dy=q.a.y-p.a.y;
+      if(Math.abs(den)>1e-7){
+        const m=(dx*v-dy*u)/den,n=(dx*y-dy*x)/den;
+        assert.ok(m<0||m>1||n<0||n>1,'explicitly separated roads must not cross');
+      }
+      assert.ok(Math.min(distance(p.a,q.a,q.b),distance(p.b,q.a,q.b),distance(q.a,p.a,p.b),distance(q.b,p.a,p.b))>=24-1e-6);
+    }
+  }
+  assert.equal(JSON.stringify(rs),before);
+});
+test('Y-shaped confirmation controls the real junction arms in single and network views',()=>{
+  const r={...route('y-test','Y',{heading:'',stops:[stop('甲','甲路'),stop('乙','乙路','左转')]}),period:'测试'};
+  const topology=C.validateTopology({junctions:[{id:'y',period:'测试',name:'三岔路',shape:'y',arms:[{slot:'front',angle:0,road:'甲路',station:'甲'},{slot:'right',angle:120,road:'乙路',station:'乙'},{slot:'left',angle:240,road:'丙路',station:''}]}],separations:[]});
+  const one=D.buildOverlayWithTopology(r,topology),net=D.buildOverlayNetworkSchematic([r],topology);
+  assert.equal(net.junctionStatus.length,1);
+  const get=layers=>layers.flatMap(l=>l.chunk.segments).find(s=>s.confirmedJunctions?.length);
+  for(const seg of [get(one.layers),get(net.components.flatMap(c=>c.layers))]){
+    assert.ok(seg&&seg.points.length>3);
+    const i=seg.confirmedJunctions[0].vertex,p=seg.points[i],a=seg.points[i-1],b=seg.points[i+1],x=a.x-p.x,y=a.y-p.y,u=b.x-p.x,v=b.y-p.y;
+    assert.ok(Math.abs((x*u+y*v)/(Math.hypot(x,y)*Math.hypot(u,v))+.5)<1e-6);
+  }
+  const straight={...route('through','8',{heading:'',stops:[stop('前站','甲路'),stop('后站','甲路','直行')]}),period:'测试'};
+  const straightTopo=C.validateTopology({junctions:[{id:'straight',period:'测试',name:'直路确认',shape:'straight',arms:[{slot:'front',angle:0,road:'甲路',station:'前站'},{slot:'back',angle:180,road:'甲路',station:'后站'}]}],separations:[]});
+  const result=D.buildOverlayNetworkSchematic([straight],straightTopo);
+  assert.equal(result.junctionStatus[0].id,'straight');assert.equal(result.stations,2);
+  assert.equal(get(result.components.flatMap(c=>c.layers)).points.length,3);
+});

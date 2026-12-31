@@ -734,7 +734,7 @@ with sync_playwright() as p:
     crossing=browser.new_context(viewport={"width":390,"height":844}).new_page()
     exact_routes=json.loads((Path(__file__).parent/"fixtures"/"network-2013-2-5-7.json").read_text(encoding="utf-8"))
     cross_data={"format":"shantou-bus-route-records","version":1,"routes":exact_routes,"draft":exact_routes[0],"draftRevision":2}
-    crossing.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(cross_data,ensure_ascii=False))+")")
+    crossing.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(cross_data,ensure_ascii=False))+")")
     crossing.goto("http://127.0.0.1:8765/")
     crossing.click("#tab-network")
     draw_network(crossing)
@@ -746,6 +746,35 @@ with sync_playwright() as p:
       .flatMap(l=>l.chunk.segments.filter(s=>s.edgeRoads.length===2&&s.edgeRoads.includes('汕樟路')&&s.edgeRoads.some(r=>['金砂中路','金砂西路'].includes(r))))
       .map(s=>s.points[1])""")
     assert len(turns)==4 and all(p==turns[0] for p in turns), turns
+    assert crossing.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    # Turn on confirmed junction markers, then edit a road junction record.
+    crossing.check("#network-show-junctions")
+    expect(crossing.locator(".network-junction")).to_have_count(1)
+    stored_routes=crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    crossing.click("#tab-topology")
+    expect(crossing.locator("#topology-period")).to_have_value("2013年资料")
+    expect(crossing.locator("#separation-list [data-separation-id]")).to_have_count(4)
+    crossing.locator("#topology-list [data-junction-id]").click()
+    expect(crossing.locator("#topology-arms [data-arm]")).to_have_count(4)
+    expect(crossing.locator('[data-arm=front] [data-arm-station]')).to_have_value("金砂公园")
+    expect(crossing.locator('[data-arm=left] [data-arm-station]')).to_have_value("金砂乡(汕樟路)")
+    crossing.click("#topology-new")
+    crossing.fill("#topology-name","测试直路")
+    crossing.select_option("#topology-shape","straight")
+    expect(crossing.locator("#topology-arms [data-arm]")).to_have_count(2)
+    for slot,station in [("front","国际大酒店"),("back","金砂公园")]:
+        crossing.locator(f'[data-arm={slot}] [data-arm-road]').fill("金砂中路")
+        crossing.locator(f'[data-arm={slot}] [data-arm-station]').fill(station)
+    crossing.click("#topology-save")
+    expect(crossing.locator("#topology-list [data-junction-id]")).to_have_count(2)
+    saved_topology=crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology")
+    assert len(saved_topology["junctions"])==2
+    assert crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==stored_routes
+    crossing.click("#topology-back-network")
+    expect(crossing.locator(".network-junction")).to_have_count(2,timeout=30000)
+    crossing.reload()
+    crossing.click("#tab-topology")
+    expect(crossing.locator("#topology-list [data-junction-id]")).to_have_count(2)
     assert crossing.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     crossing.close()
 

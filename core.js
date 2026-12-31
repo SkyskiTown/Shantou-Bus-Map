@@ -302,11 +302,62 @@ function validateRoute(r,{draft=false}={}){
   if(!out.outbound.stops.length&&!out.inbound.stops.length)throw Error('至少填写一个方向的一条站点记录');
   return out;
 }
+// User-confirmed junctions are separate geographic constraints, not changes
+// to the historical station lists. Angles are relative to the diagram.
+const JUNCTION_SHAPES=Object.freeze({
+  cross:{label:'规则十字路口',arms:[['front',0],['right',90],['back',180],['left',270]]},
+  t:{label:'T 字路口',arms:[['right',90],['back',180],['left',270]]},
+  y:{label:'Y 字路口',arms:[['front',0],['right',120],['left',240]]},
+  skew:{label:'斜交十字路口',arms:[['front',0],['right',65],['back',180],['left',245]]},
+  straight:{label:'直路 / 两向贯通',arms:[['front',0],['back',180]]},
+  bend:{label:'斜路 / 两向折弯',arms:[['front',0],['back',135]]}
+});
+const JUNCTION_SLOTS={front:'前 / 上',right:'右',back:'后 / 下',left:'左'};
+function defaultTopology(routes){
+  const period='2013年资料',ids=new Set(routes.filter(r=>periodKey(r)===period).map(r=>r.id));
+  const junctions=[],separations=[];
+  if(ids.has('import-20130504-2')&&ids.has('import-20130504-5'))junctions.push({id:'jinsha-shanzhang-2013',period,name:'金砂路 × 汕樟路',shape:'cross',arms:[
+    {slot:'front',angle:0,road:'金砂中路',station:'金砂公园'},
+    {slot:'right',angle:90,road:'汕樟路',station:'汕头中旅'},
+    {slot:'back',angle:180,road:'金砂西路',station:'金砂西路'},
+    {slot:'left',angle:270,road:'汕樟路',station:'金砂乡(汕樟路)'}
+  ]});
+  if(ids.has('import-20130504-5')&&ids.has('import-20130504-7'))for(const [i,a,b] of [[1,'X054','新安大道'],[2,'X054','潮汕路'],[3,'泰山北路','新安大道'],[4,'泰山北路','潮汕路']]){
+    separations.push({id:'separate-5-7-'+i,period,routeA:'import-20130504-5',routeB:'import-20130504-7',roadA:a,roadB:b});
+  }
+  return {junctions,separations};
+}
+function validateTopology(value){
+  if(!value||!Array.isArray(value.junctions)||!Array.isArray(value.separations)||value.junctions.length>3000||value.separations.length>3000)throw Error('路口或道路关系资料格式无效');
+  const ids=new Set(),idFor=x=>{const id=text(ownString(x.id,'路口资料 ID',100));if(!id||ids.has(id))throw Error('路口资料 ID 缺失或重复');ids.add(id);return id};
+  const junctions=value.junctions.map(j=>{
+    const shape=JUNCTION_SHAPES[j.shape];if(!shape||!Array.isArray(j.arms)||j.arms.length!==shape.arms.length)throw Error('路口形状与道路数量不符');
+    const id=idFor(j),period=text(ownString(j.period,'时期',200)),name=text(ownString(j.name,'路口名称',300));if(!name)throw Error('请填写路口名称');
+    const slots=new Set(),angles=new Set();
+    const arms=j.arms.map(a=>{
+      const preset=shape.arms.find(x=>x[0]===a.slot);
+      if(!preset||slots.has(a.slot)||typeof a.angle!=='number'||!Number.isFinite(a.angle)||a.angle<0||a.angle>=360||angles.has(a.angle))throw Error('路口方向或角度无效');
+      if(['cross','t','straight'].includes(j.shape)&&a.angle!==preset[1])throw Error('规则路口请使用预设角度');
+      const road=text(ownString(a.road,'路口道路',300)),station=text(ownString(a.station,'邻近站点',300));
+      if(!road)throw Error('请填写每个方向的道路名称');slots.add(a.slot);angles.add(a.angle);
+      return {slot:a.slot,angle:a.angle,road,station};
+    });
+    return {id,period,name,shape:j.shape,arms};
+  });
+  const separations=value.separations.map(s=>{
+    const id=idFor(s),period=text(ownString(s.period,'时期',200)),routeA=text(ownString(s.routeA,'线路 A',100)),routeB=text(ownString(s.routeB,'线路 B',100)),roadA=text(ownString(s.roadA,'道路 A',300)),roadB=text(ownString(s.roadB,'道路 B',300));
+    if(!roadA||!roadB||roadA===roadB||routeA&&routeA===routeB)throw Error('请选择两条不同道路及不同线路（线路可不限）');
+    return {id,period,routeA,routeB,roadA,roadB};
+  });
+  return {junctions,separations};
+}
+const projectTopology=p=>p.topology??defaultTopology(p.routes);
 function validateProject(p){
   if(!p||p.format!==FORMAT||p.version!==VERSION||!Array.isArray(p.routes)||p.routes.length>3000)throw Error('请选择本版线路录入器导出的 JSON（旧版地图数据不兼容）');
   const ids=new Set(),routes=p.routes.map(r=>{const v=validateRoute(r);if(ids.has(v.id))throw Error('线路ID重复');ids.add(v.id);return v});
   const result={format:FORMAT,version:VERSION,routes};
   if(p.draft!==undefined&&p.draft!==null)result.draft=validateRoute(p.draft,{draft:true});
+  if(p.topology!==undefined)result.topology=validateTopology(p.topology);
   return result;
 }
 function analyze(project){
@@ -382,5 +433,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,canonicalStationName,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,canonicalStationName,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

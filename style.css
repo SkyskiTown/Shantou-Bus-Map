@@ -224,3 +224,18 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
 @media(max-width:760px){.network-variant-list{grid-template-columns:minmax(0,1fr)}.network-variants{margin:0 10px 10px}}
 #diagram-variant-wrap{max-width:none}
 @media(max-width:760px){#line-controls{flex-wrap:wrap}#diagram-variant-wrap{flex:1 1 100%;max-width:none;order:4}#diagram-variant-wrap select{width:100%}}
+
+/* Road/junction records: compact on touch screens, no horizontal overflow. */
+.topology-period-label{display:block;max-width:30rem;margin-bottom:1rem}
+.topology-lists,.topology-fields,.topology-arms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.topology-lists>div,.topology-fields>label,.topology-arm{min-width:0}
+.topology-record{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:5px 0;padding:10px;background:#f5f9f9;color:#23434a;white-space:normal;overflow-wrap:anywhere}
+.topology-record strong{display:block}.topology-record small{display:block;color:#587176;font-weight:400}
+.topology-arm{border:1px solid #d8e4e5;border-radius:10px;padding:12px;display:grid;gap:8px}
+.topology-arm h4{margin:0;color:#176d73}
+.topology-preview{max-width:390px;margin:12px auto;background:#f4f8f9;border:1px solid #dce7e8;border-radius:12px}
+.topology-preview svg{display:block;width:100%;height:auto}
+.topology-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.topology-actions button{flex:1}
+#topology-status{overflow-wrap:anywhere}
+@media(max-width:760px){.topology-lists,.topology-fields,.topology-arms{grid-template-columns:minmax(0,1fr)}.topology-period-label{max-width:none}.topology-record{width:100%}}
