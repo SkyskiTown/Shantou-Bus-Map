@@ -831,7 +831,7 @@ with sync_playwright() as p:
     review.select_option("#topology-pick-slot","front")
     a=review.locator('[data-review-id="workbench-a"]')
     b=review.locator('[data-review-id="workbench-b"]')
-    a.locator('[data-station-name="甲(甲路)"] circle').first.click()
+    a.locator('[data-station-name="甲(甲路)"]').click()
     expect(review.locator('[data-arm="front"] [data-arm-road]')).to_have_value("甲路")
     expect(review.locator('[data-arm="front"] [data-arm-station]')).to_have_value("甲(甲路)")
     expect(review.locator("#topology-pick-slot")).to_have_value("back")
@@ -853,7 +853,7 @@ with sync_playwright() as p:
     expect(review.locator("#topology-maps .workbench-map-card")).to_have_count(2)
     assert review.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     assert not review_errors,review_errors
-    review.screenshot(path="/tmp/shantou-junction-workbench-test.png",full_page=True)
+    review.screenshot(path="/tmp/shantou-route-junction-workbench-test.png",full_page=True)
     review.close()
 
     # Selecting by period is a hard gate, even with stored checkmarks,
