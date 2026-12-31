@@ -927,53 +927,56 @@ with sync_playwright() as p:
     expect(repair.locator("#diagram-summary")).to_contain_text("2 条线路")
     repair.click("#network-repair-toggle")
     repair.select_option("#network-repair-road","汕樟路")
-    expect(repair.locator("#network-repair-context-title")).to_contain_text("2 条相关线路")
-    expect(repair.locator("#network-repair-candidates")).to_contain_text("公交总公司 · 1 路")
-    expect(repair.locator("#network-repair-candidates")).to_contain_text("公交总公司 · 2 路")
-    # Directly tap a world point on route 2's Shanzhang Road; the live canvas
-    # resolves the original driving step without entering the topology tab.
-    repair.evaluate("""() => {
-      const e=networkRepairLayout.groups.flatMap(g=>g.edges).find(e=>e.road==='汕樟路'&&e.lanes.some(l=>l.routeId==='import-20130504-2'));
-      repairCenter({x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2});
+    expect(repair.locator("#diagram-workspace")).to_have_class(re.compile("network-map-editing"))
+    expect(repair.locator("#network-edit-tools")).to_be_visible()
+    assert repair.evaluate("""() => {
+      const c=document.querySelector('#diagram-canvas').getBoundingClientRect();
+      return c.top>=0&&c.bottom<=innerHeight+1&&c.height>200;
     }""")
-    repair.locator("#diagram-canvas").scroll_into_view_if_needed()
-    pt=repair.evaluate("""() => {
-      const e=networkRepairLayout.groups.flatMap(g=>g.edges).find(e=>e.road==='汕樟路'&&e.lanes.some(l=>l.routeId==='import-20130504-2'));
-      const svg=document.querySelector('#diagram-stage svg'),p=new DOMPoint((e.a.x+e.b.x)/2,(e.a.y+e.b.y)/2).matrixTransform(svg.getScreenCTM());return [p.x,p.y];
-    }""")
-    repair.mouse.click(*pt)
-    expect(repair.locator("#network-repair-context-title")).to_contain_text("汕樟路")
-    expect(repair.locator("#network-repair-point")).to_be_enabled()
-    repair.click("#network-repair-point")
-    expect(repair.locator("#network-repair-selected")).to_contain_text("2路")
-    # Register a through-road point, rather than claiming different street
-    # intersections are the same. Save inside the network screen.
-    repair.click("#network-repair-create")
+    # Directly click a through point on actual route 2. No source list or
+    # separate topology workbench is needed.
+    def map_point(route_id,road):
+        return repair.evaluate("""([id,road]) => {
+          const edges=networkRepairLayout.groups.flatMap(g=>g.edges).filter(e=>e.road===road&&e.lanes.some(l=>l.routeId===id));
+          const e=edges.sort((a,b)=>Math.hypot(b.b.x-b.a.x,b.b.y-b.a.y)-Math.hypot(a.b.x-a.a.x,a.b.y-a.a.y))[0];
+          const q={x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2};repairCenter(q);
+          const svg=document.querySelector('#diagram-stage svg'),p=new DOMPoint(q.x,q.y).matrixTransform(svg.getScreenCTM());return [p.x,p.y];
+        }""",[route_id,road])
+    repair.mouse.click(*map_point("import-20130504-2","汕樟路"))
     expect(repair.locator("#network-repair-editor #topology-form")).to_be_visible()
     expect(repair.locator("#topology-shape")).to_have_value("straight")
     expect(repair.locator('[data-arm="front"] [data-arm-road]')).to_have_value("汕樟路")
     expect(repair.locator('[data-arm="back"] [data-arm-road]')).to_have_value("汕樟路")
-    repair.click("#topology-save")
+    expect(repair.locator("#network-edit-positions")).to_contain_text("2路")
+    assert repair.evaluate("""() => {
+      const c=document.querySelector('#diagram-canvas').getBoundingClientRect();
+      return c.top>=0&&c.bottom<=innerHeight+1&&c.height>200;
+    }""")
+    # The example links the two sources only in this throwaway test project.
+    repair.click('[data-edit-tool="link"]')
+    repair.mouse.click(*map_point("import-20130504-1","汕樟路"))
+    expect(repair.locator("#network-edit-positions")).to_contain_text("1路")
+    repair.click("#network-edit-save")
     expect(repair.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
     expect(repair.locator("#diagram-summary")).to_contain_text("2 条线路")
-    assert repair.locator("#network").is_visible()
+    expect(repair.locator("#diagram-workspace")).to_have_class(re.compile("network-map-editing"))
     assert repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==repair_stored
-    assert repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions[0].locations[0].passageRoad")=="汕樟路"
-    # A second actual turn can be selected and entered using only the local
-    # road view; reject no road by name alone.
-    turn=repair.locator(".network-repair-source").filter(has_text="金砂公园 → 汕头中旅").filter(has_text="金砂中路 → 汕樟路")
-    turn.locator("input").check()
-    repair.click("#network-repair-create")
-    expect(repair.locator("#topology-shape")).to_have_value("bend")
-    expect(repair.locator('[data-arm="front"] [data-arm-road]')).to_have_value("金砂中路")
-    expect(repair.locator('[data-arm="back"] [data-arm-road]')).to_have_value("汕樟路")
-    repair.click("#topology-save")
-    expect(repair.locator("#network-cancel")).to_be_disabled(timeout=30000)
-    expect(repair.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
-    assert len(repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions"))==2
+    locs=repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions[0].locations")
+    assert {l["routeId"] for l in locs}=={"import-20130504-1","import-20130504-2"}
+    assert all(l["passageRoad"]=="汕樟路" for l in locs)
+    # Existing rule can be edited directly on the same map.
+    repair.evaluate("""() => {
+      const m=document.querySelector('.network-junction rect');const xy=m.getAttribute('transform').match(/rotate\(45 ([\d.-]+) ([\d.-]+)/);repairCenter({x:Number(xy[1]),y:Number(xy[2])})
+    }""")
+    repair.locator(".network-junction rect").first.click(force=True)
+    expect(repair.locator("#network-repair-editor #topology-form")).to_be_visible()
+    expect(repair.locator("#network-edit-positions")).to_contain_text("1路")
+    repair.click("#network-edit-cancel")
+    expect(repair.locator("#network-repair-editor #topology-form")).to_be_hidden()
+    repair.screenshot(path="/tmp/shantou-route-network-edit-mobile-test.png")
     repair.click("#network-repair-close")
     repair.click("#tab-topology")
-    expect(repair.locator("#topology-list [data-junction-id]")).to_have_count(2)
+    expect(repair.locator("#topology-list [data-junction-id]")).to_have_count(1)
     assert repair.locator(".topology-workbench-layout #topology-form").count()==1
     assert repair.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     assert not repair_errors,repair_errors

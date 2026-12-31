@@ -326,27 +326,80 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
 .review-sequence-stop:hover,.review-sequence-leg:hover{background:#e4f1f0}
 @media(max-width:500px){.review-sequence-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.review-sequence-direction{padding:4px}.review-sequence-stop{font-size:.78rem}.review-sequence-leg{font-size:.72rem}.review-sequence-body{max-height:480px}.workbench-map-viewport{height:400px}.workbench-expanded .workbench-map-viewport{height:66vh}}
 
-/* Repair only the selected problem area; the network diagram stays visible. */
-.network-repair-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 9px}
-.network-repair-toolbar[hidden],.network-repair[hidden]{display:none}
-#network-repair-toggle[aria-pressed="true"]{color:#fff;background:#a95c20;border-color:#a95c20}
-.network-repair{margin-top:12px;padding:12px;border:1px solid #c9d8d7;border-radius:10px;background:#fff}
-.network-repair h3,.network-repair h4{margin:0}
-.network-repair-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0}
-.network-repair-fields label{min-width:0}
-.network-repair-fields select{width:100%}
-.network-repair #network-repair-editor{margin-top:12px;min-width:0}
-.network-repair #network-repair-editor #topology-form,.network-repair #network-repair-editor #separation-form{margin:0}
-.network-repair-candidates{max-height:380px;overflow:auto;overscroll-behavior:contain;border:1px solid #dce7e8;border-radius:8px;margin:8px 0}
-.network-repair-group{background:#f0f6f6;padding:7px 9px;position:sticky;top:0;z-index:1;font-size:.88rem;overflow-wrap:anywhere}
-.network-repair-source{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:7px;align-items:center;padding:8px;border-bottom:1px solid #e2e9e9;min-width:0}
-.network-repair-source input{width:20px;height:20px;margin:0}
-.network-repair-source label{font-size:.85rem;overflow-wrap:anywhere;cursor:pointer}
-.network-repair-source small{display:block;color:#587176;font-size:.75rem}
-.network-repair-source button{padding:6px 8px;font-size:.78rem}
-#network-repair-issues{border:1px solid #dce7e8;border-radius:7px;padding:8px;margin:8px 0}
-#network-repair-issue-list{max-height:240px;overflow:auto}
-.network-repair-issue{display:block;text-align:left;width:100%;padding:7px;background:#f6f9f9;border:0;border-bottom:1px solid #e0e8e8;white-space:normal;overflow-wrap:anywhere}
-.network-repair-active .diagram-stage{cursor:crosshair}
-.network-repair-choice-selected{background:#e8f4f2}
-@media(max-width:500px){.network-repair{padding:9px}.network-repair-fields{grid-template-columns:1fr}.network-repair-toolbar{align-items:flex-start}.network-repair-source{grid-template-columns:22px minmax(0,1fr) auto}.network-repair .section-head{flex-wrap:wrap}}
+/* The same network canvas becomes the editor; the map is never replaced
+   by a list of road-change records. A compact dock remains next to it. */
+.network-repair-toolbar{margin:6px 0 9px}
+.network-repair-toolbar[hidden],.network-repair[hidden],.network-edit-tools[hidden],.network-edit-dock-body[hidden]{display:none!important}
+#network-map-surface{min-width:0}
+.network-edit-open{overflow:hidden}
+.network-map-editing .diagram-card{position:fixed;inset:0;z-index:2800;margin:0;padding:0;border:0;border-radius:0;max-width:none;width:100%;height:100%;height:100dvh;display:flex;flex-direction:column;background:#f6fafb;overflow:hidden}
+.network-map-editing .diagram-controls,.network-map-editing #diagram-summary,.network-map-editing #diagram-legend,.network-map-editing #diagram-gestures,.network-map-editing #diagram-note{display:none}
+.network-map-editing #network-repair-toolbar{margin:0;background:#fff;border-bottom:1px solid #c9dddf;padding:8px 12px;flex:none}
+.network-map-editing #network-map-surface{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,350px);align-items:stretch;overflow:hidden}
+.network-map-editing #diagram-canvas{height:100%;max-height:none;min-height:0;border-radius:0;border:0;border-right:1px solid #c9dddf;cursor:crosshair}
+.network-map-editing #diagram-canvas.dragging{cursor:grabbing}
+.network-edit-tools{display:flex;flex-direction:column;gap:5px}
+.network-edit-heading{display:flex;align-items:center;gap:8px}
+.network-edit-heading strong{flex:1;min-width:0;font-size:1rem;color:#21484c}
+.network-edit-heading button{padding:7px 11px}
+.network-edit-actions,.network-edit-camera{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.network-edit-actions button{padding:7px 10px;font-size:.83rem}
+.network-edit-actions button[aria-pressed="true"]{color:white;background:#176d73;border-color:#176d73}
+.network-edit-camera button{padding:5px 10px;font-size:.78rem;min-height:32px}
+.network-edit-road-label{display:flex;align-items:center;gap:5px;flex:1;min-width:90px;font-size:.78rem}
+.network-edit-road-label select,#network-repair-period{min-width:0;font-size:.8rem;height:32px;padding:3px 7px}
+.network-edit-road-label select{flex:1}
+#network-repair-hint{margin:0;font-size:.75rem;line-height:1.25;overflow-wrap:anywhere}
+.network-repair{min-width:0;min-height:0;display:flex;flex-direction:column;background:white;border:0;border-radius:0;margin:0;padding:0;overflow:hidden}
+.network-edit-dock-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #dce7e8;background:#eef6f6}
+.network-edit-dock-head strong{min-width:0;flex:1;overflow-wrap:anywhere;font-size:.9rem}
+.network-edit-dock-head button{padding:5px 9px}
+.network-edit-dock-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 10px}
+.network-edit-dock-body>.field-note{margin:4px 0;font-size:.75rem;overflow-wrap:anywhere}
+.network-edit-dock-footer{display:flex;justify-content:flex-end;gap:7px;flex:none;padding:8px 10px;border-top:1px solid #dce7e8;background:white}
+.network-edit-dock-footer button{padding:8px 10px;font-size:.85rem}
+.network-edit-positions{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 8px}
+.network-edit-position{display:flex;align-items:center;gap:4px;max-width:100%;padding:3px 5px;background:#eaf4f4;border:1px solid #cbdede;border-radius:5px;font-size:.76rem;overflow-wrap:anywhere}
+.network-edit-position button{padding:0 4px;border:0;background:none;min-height:24px;font-size:.9rem}
+.network-edit-position button[data-edit-pin-locate]{font-size:.75rem;color:#176d73}
+#network-edit-hit-wrap{font-size:.77rem;display:block;margin:3px 0 8px}
+#network-edit-hit-wrap[hidden]{display:none}
+#network-edit-hit-select{width:100%;font-size:.82rem}
+.network-repair #network-repair-editor #topology-form,.network-repair #network-repair-editor #separation-form{margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+.network-repair #topology-form>.section-head,.network-repair #topology-form>.review-position-info,.network-repair #topology-form>.topology-actions,.network-repair #topology-form>#topology-rule-sources,.network-repair #topology-form>p:not(#topology-rule-impact),.network-repair #separation-form>.section-head,.network-repair #separation-form>.field-note,.network-repair #separation-form>.topology-actions{display:none}
+.network-repair #topology-form .topology-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.network-repair #topology-form input,.network-repair #topology-form select,.network-repair #separation-form input,.network-repair #separation-form select{font-size:.8rem;padding:5px 6px;min-height:34px;width:100%;min-width:0}
+.network-repair #topology-form .topology-fields label,.network-repair #topology-form .topology-arm label{font-size:.76rem}
+.network-repair .topology-preview{margin:3px 0;max-height:132px;height:auto}
+.network-repair .topology-preview svg{max-height:132px;width:100%}
+.network-repair .topology-arms{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.network-repair .topology-arm{padding:5px;min-width:0}
+.network-repair .topology-arm h4{margin:0 0 3px;font-size:.81rem;cursor:pointer}
+.network-repair .topology-arm label{margin-bottom:3px}
+.network-repair .topology-arm.workbench-picked-arm{outline:2px solid #176d73;background:#eef9f8}
+.network-repair #topology-rule-impact{font-size:.72rem;margin:3px 0}
+.network-edit-arm-picker{display:flex;align-items:center;gap:5px;margin:5px 0}
+.network-edit-arm-picker select{flex:1;font-size:.81rem}
+.network-edit-arm-picker span{font-size:.75rem;color:#425e63}
+.network-repair .topology-arm{cursor:pointer}
+.network-edit-pin{cursor:grab}
+.network-map-editing.network-edit-collapsed #network-map-surface{grid-template-columns:minmax(0,1fr) minmax(0,102px)}
+.network-edit-collapsed .network-edit-dock-footer{display:none}
+.network-edit-collapsed .network-edit-dock-head{flex-wrap:wrap}
+@media(max-width:760px){
+  .network-map-editing #network-repair-toolbar{padding:7px 8px}
+  .network-map-editing #network-map-surface{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,auto)}
+  .network-map-editing #diagram-canvas{border-right:0;border-bottom:1px solid #c9dddf}
+  .network-map-editing .network-repair{max-height:min(40dvh,330px);min-height:88px}
+  .network-edit-dock-body{padding:7px 9px}
+  .network-edit-dock-head,.network-edit-dock-footer{padding:6px 9px}
+  .network-edit-dock-footer button{padding:7px 10px;min-height:36px}
+  .network-repair .topology-preview{max-height:94px}
+  .network-repair .topology-preview svg{max-height:94px}
+  .network-edit-actions button{padding:6px 7px;font-size:.75rem}
+  .network-edit-heading strong{font-size:.9rem}
+  .network-edit-road-label span{display:none}
+  .network-map-editing.network-edit-collapsed #network-map-surface{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  .network-map-editing.network-edit-collapsed .network-repair{min-height:0;max-height:none}
+  .network-edit-collapsed .network-edit-dock-head{flex-wrap:nowrap}
+}
