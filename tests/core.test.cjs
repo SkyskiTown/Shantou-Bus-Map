@@ -1707,3 +1707,28 @@ test('actual 2013 2/5/7 snapshot maps every recorded road-change step to its sou
   for(const {j,s} of marks){const e=ref.get(j.sourceKey);assert.equal(s.edgeRoads[j.vertex-1],e.from);assert.equal(s.edgeRoads[j.vertex],e.to)}
   assert.equal(m.alignmentConflicts,0);assert.equal(m.separationConflicts,0);assert.equal(m.autoJunctionConflicts,0);
 });
+
+test('confirmed junction is shared with unselected routes by road-scoped station identity, but not another period or ambiguous junction',()=>{
+  const make=(id,number,a,b,road='甲路',period='2013')=>({...route(id,number,{heading:'',stops:[stop(a,road),stop(b,'乙路','右转')]},{heading:'',stops:[stop(b,'乙路'),stop(a,road,'左转')]}),period});
+  const a=make('shared-a','1','甲(甲路)','乙'),b=make('shared-b','2','甲','乙远'),c=make('shared-c','3','甲','乙远','甲路','2017'),d=make('shared-d','4','甲','乙远','丙路'),e=make('shared-e','5','甲远','乙远');
+  const j={id:'shared-j',period:'2013',shape:'bend',name:'甲乙路口',arms:[{slot:'front',angle:0,road:'甲路',station:'甲(甲路)'},{slot:'back',angle:270,road:'乙路',station:'乙'}],sourceRefs:[C.junctionOccurrences([a])[0].sourceKey]};
+  const all=[a,b,c,d,e],before=JSON.stringify(all),t=C.deriveTopology(all,{junctions:[j],separations:[]});
+  const refs=t.automatic.flatMap(g=>g.refs),bRefs=refs.filter(x=>x.routeId===b.id);
+  assert.equal(bRefs.length,2);assert.ok(bRefs.every(x=>x.manualId===j.id&&!x.manualMatch.turnConflict));
+  assert.ok(refs.filter(x=>[c.id,d.id,e.id].includes(x.routeId)).every(x=>!x.manualId));
+  const model=D.buildOverlayWithTopology(b,t);
+  assert.ok(model.layers.flatMap(l=>l.chunk.segments).some(s=>s.confirmedJunctions?.some(m=>m.id===j.id)));
+  const competing={...j,id:'another-j',sourceRefs:[],arms:[j.arms[0],{...j.arms[1],station:'别站'}]};
+  const ambiguous=C.matchJunctionEvent([j,competing],C.junctionOccurrences([b])[0]);
+  assert.equal(ambiguous.match,null);assert.deepEqual(new Set(ambiguous.ambiguous),new Set([j.id,competing.id]));
+  assert.equal(JSON.stringify(all),before);
+});
+
+test('through-service inherits registered straight junction when its stop pair brackets proven adjacent anchors',()=>{
+  const make=(id,names,period='2013')=>({...route(id,id,{heading:'',stops:names.map((n,i)=>stop(n,'甲路',i?'直行':''))}),period});
+  const local=make('local',['甲','乙','丙']),express=make('express',['甲','丙']),old=make('old',['甲','丙'],'2000');
+  const j={id:'shared-through',period:'2013',name:'甲乙间路口',shape:'straight',arms:[{slot:'front',angle:0,road:'甲路',station:'甲'},{slot:'back',angle:180,road:'甲路',station:'乙'}]};
+  const t=C.deriveTopology([local,express,old],{junctions:[j],separations:[]});
+  const marks=r=>D.buildOverlayWithTopology(r,t).layers.flatMap(l=>l.chunk.segments.flatMap(s=>s.confirmedJunctions||[]));
+  assert.ok(marks(local).some(m=>m.id===j.id));assert.ok(marks(express).some(m=>m.id===j.id));assert.equal(marks(old).length,0);assert.equal(express.outbound.stops.length,2);
+});

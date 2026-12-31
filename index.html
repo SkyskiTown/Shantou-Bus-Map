@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f8f9"><title>汕头公交线网 · 线路录入</title>
-<link rel="stylesheet" href="style.css?v=10.5.42">
+<link rel="stylesheet" href="style.css?v=10.5.43">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="3" width="18" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M5 13h18M9 23v3m10-3v3M10 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></div><div><h1>汕头公交线网</h1><p>线路资料录入与方向分析 · V10.5.42</p></div></div>
+  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="3" width="18" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M5 13h18M9 23v3m10-3v3M10 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></div><div><h1>汕头公交线网</h1><p>线路资料录入与方向分析 · V10.5.43</p></div></div>
   <div class="top-actions"><button id="repo-sync-open" class="secondary" type="button">GitHub 同步</button><span id="save-status" role="status">尚未录入资料</span><button id="import">导入 JSON</button><button id="export">导出 JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 </header>
 <nav class="tabs workspace-tabs" aria-label="工作区"><button id="tab-entry" aria-current="page" class="tab active" aria-controls="entry">线路录入</button><button id="tab-analysis" class="tab" aria-controls="analysis">方向分析 <span id="direction-badge" class="count">0</span></button><button id="tab-diagram" class="tab" aria-controls="diagram">单线路图</button><button id="tab-network" class="tab" aria-controls="network">全网线路图</button><button id="tab-topology" class="tab" aria-controls="topology">路口校对</button><button id="tab-announcement" class="tab" aria-controls="announcement">报站器</button></nav>
@@ -125,8 +125,30 @@
     </section>
     <section id="topology" class="panel" hidden>
       <div class="page-head"><div><h2>路口与道路校对</h2><p>每次左转、右转或直行进入不同道路都自动提取路口，归纳道路和邻近站点。缺少行驶动作的记录单独标示；确认形状和同一路口后用于绘图。不会修改线路站序。</p></div><button id="topology-back-network" type="button" class="secondary">返回全网图</button></div>
-      <div class="form-card">
+      <div class="form-card" id="topology-workbench">
         <label class="topology-period-label">资料时期<select id="topology-period" aria-label="路口资料时期"></select></label>
+        <details id="topology-route-picker" class="network-picker" open>
+          <summary id="topology-route-summary">选择对照线路</summary>
+          <div class="topology-fields"><label>搜索线路<input id="topology-route-search" type="search" placeholder="线路编号、公司、起终点"></label><label>仅看已选<input id="topology-route-selected" type="checkbox"></label></div>
+          <div class="network-picker-actions"><button id="topology-use-network" class="small secondary" type="button">载入全网已选</button><button id="topology-route-clear" class="small secondary" type="button">清空选择</button></div>
+          <div id="topology-route-list" class="network-route-list" role="group" aria-label="对照线路"></div>
+        </details>
+        <div class="workbench-toolbar"><button id="topology-workbench-add" type="button" class="primary small">＋ 新增路口规则</button><label>点站填写至<select id="topology-pick-slot" aria-label="点站填写方向"><option value="front">前 / 上</option><option value="right">右</option><option value="back">后 / 下</option><option value="left">左</option></select></label><button id="topology-workbench-edit" type="button" class="secondary small">查看规则编辑区</button></div>
+        <p id="topology-pick-info" class="field-note" role="status">点图上的公交站填写指定方向；点圆圈路口查看来源，或归入正在编辑的规则。</p>
+        <div id="topology-junction-pick" class="workbench-junction-pick" hidden><strong id="topology-picked-junction"></strong><div class="topology-actions"><button id="topology-picked-use" type="button" class="small secondary">编辑 / 确认该路口</button><button id="topology-picked-bind" type="button" class="small secondary">归入当前规则</button></div></div>
+        <div class="topology-workbench-layout">
+          <div id="topology-maps" class="topology-maps"></div>
+      <div class="form-card" id="topology-form" hidden>
+        <div class="section-head"><h3 id="topology-form-title">新增路口</h3><button id="topology-close" class="small secondary" type="button">收起</button></div>
+        <div class="topology-fields"><label>路口名称<input id="topology-name" maxlength="300" placeholder="例如：金砂路 × 汕樟路"></label><label>路口形状<select id="topology-shape" aria-label="路口形状"></select></label></div>
+        <div id="topology-preview" class="topology-preview" aria-label="路口形状预览"></div>
+        <div id="topology-arms" class="topology-arms"></div>
+        <p class="field-note">前 / 后 / 左 / 右为当前示意图的相对方向。在图上点击站点可填写当前方向的道路及近站。规则适用于同一时期所有能唯一匹配道路、站点的线路，不限选择的线路。没有站点可留空。斜路及 Y 字路口可修改角度。</p>
+        <p id="topology-rule-impact" class="field-note" role="status"></p><p id="topology-rule-sources" class="field-note"></p><div class="topology-actions"><button id="topology-save" class="primary" type="button">保存路口</button><button id="topology-delete" class="danger" type="button" hidden>删除路口</button></div>
+      </div>
+        </div>
+      </div>
+      <div class="form-card">
         <div class="topology-lists"><div><div class="section-head"><h3>已确认路口</h3><button id="topology-new" class="small primary" type="button">＋ 新增路口</button></div><div id="topology-list"></div></div>
         <div><div class="section-head"><h3>不相交道路</h3><button id="separation-new" class="small primary" type="button">＋ 新增规则</button></div><div id="separation-list"></div></div></div>
       </div>
@@ -143,14 +165,6 @@
       </div>
       <div class="form-card">
         <h3>道路、路口与站点关系</h3><label>选择道路<select id="topology-rel-road"></select></label><div id="topology-road-relations"></div>
-      </div>
-      <div class="form-card" id="topology-form" hidden>
-        <div class="section-head"><h3 id="topology-form-title">新增路口</h3><button id="topology-close" class="small secondary" type="button">收起</button></div>
-        <div class="topology-fields"><label>路口名称<input id="topology-name" maxlength="300" placeholder="例如：金砂路 × 汕樟路"></label><label>路口形状<select id="topology-shape" aria-label="路口形状"></select></label></div>
-        <div id="topology-preview" class="topology-preview" aria-label="路口形状预览"></div>
-        <div id="topology-arms" class="topology-arms"></div>
-        <p class="field-note">前 / 后 / 左 / 右为当前示意图的相对方向。近站按站所在道路匹配；没有站点可留空，无法唯一确认的路口不会强制合并。斜路及 Y 字路口可修改角度。</p>
-        <div class="topology-actions"><button id="topology-save" class="primary" type="button">保存路口</button><button id="topology-delete" class="danger" type="button" hidden>删除路口</button></div>
       </div>
       <div class="form-card" id="separation-form" hidden>
         <div class="section-head"><h3>确认不相交道路</h3><button id="separation-close" class="small secondary" type="button">收起</button></div>
@@ -235,7 +249,7 @@
   <p class="field-note">从公开仓库恢复不需要令牌。首次遇到已有仓库资料，或另一设备更新仓库时，自动写入会暂停，需先恢复或明确覆盖。未授权、网络失败时保留本机资料，并标示未同步。</p>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="core.js?v=10.5.42"></script><script src="diagram.js?v=10.5.42"></script><script src="announcement.js?v=10.5.42"></script><script src="repo-sync.js?v=10.5.42"></script><script src="app.js?v=10.5.42"></script>
+<script src="core.js?v=10.5.43"></script><script src="diagram.js?v=10.5.43"></script><script src="announcement.js?v=10.5.43"></script><script src="repo-sync.js?v=10.5.43"></script><script src="app.js?v=10.5.43"></script>
 </body>
 </html>
 

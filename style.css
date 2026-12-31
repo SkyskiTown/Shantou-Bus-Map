@@ -254,3 +254,39 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
 #topology-road-relations{margin-top:12px}
 .auto-junction-marker{cursor:pointer;pointer-events:all}
 @media(max-width:760px){.topology-observed-arms{grid-template-columns:minmax(0,1fr)}.topology-auto-list{max-height:365px}}
+
+/* Junction review workspace: independent source maps, optional editor.
+   Route selection never restricts the scope of saved junction rules. */
+#topology-workbench{min-width:0}
+.workbench-toolbar{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
+.workbench-toolbar label{min-width:120px;max-width:170px}
+.workbench-toolbar label select{margin-top:4px}
+.workbench-route-option{display:grid;grid-template-columns:24px 52px minmax(0,1fr);align-items:center;gap:8px;padding:8px;border-bottom:1px solid #dce7e8;cursor:pointer}
+.workbench-route-option input{width:20px;height:20px;margin:0}
+.workbench-route-option span{overflow-wrap:anywhere;font-size:.86rem}
+.topology-workbench-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-items:start}
+.topology-workbench-layout:has(#topology-form:not([hidden])){grid-template-columns:minmax(0,1fr) minmax(300px,400px)}
+#topology-form{margin:0;min-width:0;padding:12px}
+.topology-maps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:12px;min-width:0}
+.workbench-map-card{min-width:0;border:1px solid #dce7e8;background:#fff;border-radius:10px;padding:10px}
+.workbench-map-title{display:flex;align-items:center;gap:9px;min-width:0;margin-bottom:8px}
+.workbench-map-title>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.workbench-map-title small{display:block;color:#587176;font-size:.78rem;margin-top:3px}
+.workbench-route-badge{color:var(--line-color);font-weight:700;background:#f0f6f6;padding:9px;min-width:40px;text-align:center;border-radius:8px}
+.workbench-map-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.workbench-map-controls select{width:auto;max-width:100%;min-width:0;padding:5px;font-size:.8rem}
+.workbench-map-controls button{padding:5px 9px;min-height:32px}
+.workbench-map-controls span{min-width:36px;text-align:center;font-size:.8rem}
+.workbench-map-viewport{height:clamp(265px,42vh,490px);overflow:auto;overscroll-behavior:contain;background:#f7fafb;background-image:radial-gradient(#d9e7e8 1px,transparent 1px);background-size:20px 20px;border:1px solid #dce7e8;border-radius:8px;touch-action:pan-x pan-y;scrollbar-width:thin}
+.workbench-map-viewport .diagram-block{display:grid;place-items:center;width:max-content;min-width:100%;min-height:100%}
+.workbench-map-viewport svg{display:block;max-width:none;flex:none}
+.workbench-map-viewport [data-station-name],.review-confirmed-junction{cursor:pointer;pointer-events:all}
+.workbench-empty{min-height:130px;display:grid;place-content:center;text-align:center;color:#587176;padding:16px}
+.workbench-stops{margin-top:8px;font-size:.86rem}
+.workbench-stop-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:260px;overflow:auto;margin-top:8px}
+.workbench-stop-columns ol{padding-left:22px}
+.workbench-station-row{width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:.8rem;padding:5px;border:0;background:transparent}
+.workbench-picked-arm{outline:2px solid #29838a;outline-offset:1px;background:#f0f8f8}
+.workbench-junction-pick{border:1px solid #cce0e0;background:#f4f9f9;border-radius:8px;padding:9px;margin:8px 0}
+@media(max-width:1000px){.topology-workbench-layout:has(#topology-form:not([hidden])){grid-template-columns:minmax(0,1fr)}.topology-workbench-layout #topology-form{grid-row:1}.topology-maps{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}}
+@media(max-width:480px){.topology-maps{grid-template-columns:minmax(0,1fr)}.workbench-map-controls select{max-width:115px}.workbench-map-viewport{height:300px}.workbench-route-option{grid-template-columns:24px 38px minmax(0,1fr)}}

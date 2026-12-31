@@ -756,6 +756,8 @@ with sync_playwright() as p:
     stored_routes=crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
     crossing.click("#tab-topology")
     expect(crossing.locator("#topology-period")).to_have_value("2013年资料")
+    expect(crossing.locator("#topology-maps .workbench-map-card")).to_have_count(3)
+    expect(crossing.locator("#topology-route-list input:checked")).to_have_count(3)
     expect(crossing.locator("#separation-list [data-separation-id]")).to_have_count(4)
     expect(crossing.locator("#topology-auto-summary")).to_contain_text("69 次道路变化")
     expect(crossing.locator("#topology-auto-list [data-auto-junction-id]")).to_have_count(28)
@@ -804,6 +806,55 @@ with sync_playwright() as p:
     expect(crossing.locator("#topology-auto-list [data-auto-junction-id]")).to_contain_text("已归入确认路口")
     assert crossing.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     crossing.close()
+
+    # Independently display two source routes, click stations from each to
+    # register a shared junction, and propagate it to a third unselected route.
+    review=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    sources=[net_route("workbench-a",[ps("甲(甲路)","甲路"),ps("乙","乙路","右转")]),
+             net_route("workbench-b",[ps("甲","甲路"),ps("乙远","乙路","右转")]),
+             net_route("workbench-c",[ps("甲","甲路"),ps("乙更远","乙路","右转")])]
+    for i,r in enumerate(sources):
+        r.update(number=str(i+1),company="公交总公司",period="2013年资料")
+    review_data={"format":"shantou-bus-route-records","version":1,"routes":sources,"draft":sources[0],"draftRevision":2}
+    review.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(review_data,ensure_ascii=False))+")")
+    review_errors=[]
+    review.on("pageerror",lambda e:review_errors.append(str(e)))
+    review.goto("http://127.0.0.1:8765/")
+    before_routes=review.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    review.click("#tab-topology")
+    review.locator('[data-workbench-route="workbench-a"]').check()
+    review.locator('[data-workbench-route="workbench-b"]').check()
+    expect(review.locator("#topology-maps .workbench-map-card")).to_have_count(2)
+    expect(review.locator("#topology-maps svg")).to_have_count(2)
+    review.click("#topology-workbench-add")
+    review.select_option("#topology-shape","bend")
+    review.select_option("#topology-pick-slot","front")
+    a=review.locator('[data-review-id="workbench-a"]')
+    b=review.locator('[data-review-id="workbench-b"]')
+    a.locator('[data-station-name="甲(甲路)"] circle').first.click()
+    expect(review.locator('[data-arm="front"] [data-arm-road]')).to_have_value("甲路")
+    expect(review.locator('[data-arm="front"] [data-arm-station]')).to_have_value("甲(甲路)")
+    expect(review.locator("#topology-pick-slot")).to_have_value("back")
+    b.locator(".workbench-stops summary").click()
+    b.locator('[data-review-station="乙远"]').click()
+    expect(review.locator('[data-arm="back"] [data-arm-station]')).to_have_value("乙远")
+    expect(review.locator('[data-arm="back"] [data-arm-road]')).to_have_value("乙路")
+    review.locator('[data-arm="back"] [data-arm-angle]').fill("270")
+    expect(review.locator("#topology-rule-impact")).to_contain_text("3 条线路")
+    review.click("#topology-save")
+    expect(review.locator("#topology-list [data-junction-id]")).to_have_count(1)
+    assert review.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==before_routes
+    assert review.evaluate("""() => resolvedTopology().automatic.flatMap(g=>g.refs).some(r=>r.routeId==='workbench-c'&&r.manualId)""")
+    review.click("#tab-network")
+    draw_network(review,only=2)
+    expect(review.locator("#diagram-summary")).to_contain_text("1 条线路")
+    assert review.evaluate("networkModel.junctionStatus.some(j=>j.locations===1)")
+    review.click("#tab-topology")
+    expect(review.locator("#topology-maps .workbench-map-card")).to_have_count(2)
+    assert review.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    assert not review_errors,review_errors
+    review.screenshot(path="/tmp/shantou-junction-workbench-test.png",full_page=True)
+    review.close()
 
     # Selecting by period is a hard gate, even with stored checkmarks,
     # "only selected", different companies, unknown dates and an applied diagram.

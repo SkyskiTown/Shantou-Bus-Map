@@ -62,20 +62,49 @@ function junctionOccurrences(routes){
   }
   return events;
 }
+// Confirmed topology is shared by a whole period, not by a route ID. A
+// route can skip a nearest stop while traversing the same two road arms.
+// Resolve by station+road evidence and recorded movement; refuse ties where
+// the same road pair / station could refer to two different intersections.
+function matchJunctionArms(j,e,{explicit=false}={}){
+  if(j.period!==e.period)return null;
+  const matches=(a,o)=>!!a.station&&!!o.stationKey&&o.stationKey===JSON.stringify([stationIdentity(a.station,a.road),topologyRoad(a.road)]);
+  const candidates=[];
+  for(const a of j.arms)for(const b of j.arms){
+    if(a.slot===b.slot||topologyRoad(a.road)!==e.from||topologyRoad(b.road)!==e.to)continue;
+    const am=matches(a,e.arms[0]),bm=matches(b,e.arms[1]),count=Number(am)+Number(bm);
+    // Empty station descriptors are valid road-only arms. If a stop is
+    // specified, at least one shared physical station is required unless
+    // the user explicitly binds this recorded occurrence.
+    if(!explicit&&!count&&(a.station||b.station))continue;
+    const blank=Number(!a.station)+Number(!b.station),
+      difference=e.delta===null?0:Math.abs(mod(b.angle-a.angle-180-e.delta*90+180,360)-180),
+      turnConflict=e.delta!==null&&difference>45;
+    candidates.push({fromSlot:a.slot,toSlot:b.slot,stationMatches:count,score:count*100+blank+(e.delta===null?0:turnConflict?0:20),turnConflict});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates.length&&(!candidates[1]||candidates[0].score>candidates[1].score)?candidates[0]:null;
+}
+function matchJunctionEvent(junctions,e){
+  const explicit=junctions.filter(j=>j.period===e.period&&j.sourceRefs?.includes(e.sourceKey));
+  const pool=explicit.length?explicit:junctions.filter(j=>j.period===e.period),matches=[];
+  for(const j of pool){const match=matchJunctionArms(j,e,{explicit:explicit.includes(j)});if(match)matches.push({id:j.id,...match})}
+  matches.sort((a,b)=>b.score-a.score);
+  if(!matches.length)return {match:null,ambiguous:explicit.length?explicit.map(j=>j.id):[]};
+  if(matches[1]?.score===matches[0].score)return {match:null,ambiguous:matches.filter(m=>m.score===matches[0].score).map(m=>m.id)};
+  return {match:matches[0],ambiguous:[]};
+}
+
 // Build independent period-scoped junction records. A pair of road names by
 // itself never proves a shared physical junction. Match reverse/identical
 // local chains or a directly observed common arm on that same road pair;
 // incompatible repeated traversals in one route remain separate.
 function deriveTopology(routes,manual=defaultTopology(routes)){
   const events=junctionOccurrences(routes),buckets=new Map(),groups=[],manualById=new Map((manual.junctions||[]).map(j=>[j.id,j]));
-  const bound=new Map();for(const j of manual.junctions||[])for(const k of j.sourceRefs||[])bound.set(k,j.id);
-  const matchArm=(arm,obs)=>topologyRoad(arm.road)===obs.road&&(!arm.station||obs.stationKey===JSON.stringify([stationIdentity(arm.station,arm.road),topologyRoad(arm.road)]));
   for(const e of events){
-    if(bound.has(e.sourceKey)&&manualById.get(bound.get(e.sourceKey))?.period===e.period)e.manualId=bound.get(e.sourceKey);
-    else{
-      const matches=(manual.junctions||[]).filter(j=>j.period===e.period&&j.arms.some(a=>matchArm(a,e.arms[0])&&j.arms.some(b=>a.slot!==b.slot&&matchArm(b,e.arms[1]))));
-      if(matches.length===1)e.manualId=matches[0].id;
-    }
+    const {match,ambiguous}=matchJunctionEvent(manual.junctions||[],e);
+    if(match){e.manualId=match.id;e.manualMatch=match}
+    if(ambiguous.length)e.ambiguousJunctionIds=ambiguous;
     const pair=[e.from,e.to].sort();
     const k=JSON.stringify([e.period,...pair,e.manualId||'']);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(e);
   }
@@ -167,6 +196,12 @@ function deriveTopology(routes,manual=defaultTopology(routes)){
     let conflict=false;
     if(confirmed){
       for(const a of confirmed.arms)put({road:a.road,station:a.station},a.angle);
+      for(const x of obs){
+        if(x.manualMatch?.turnConflict)conflict=true;
+        for(const [i,slot] of [x.manualMatch?.fromSlot,x.manualMatch?.toSlot].entries()){
+          const a=confirmed.arms.find(a=>a.slot===slot);if(a)put(x.arms[i],a.angle);
+        }
+      }
     }else if(known.length){
       const remaining=[...known];while(remaining.length){
         let i=remaining.findIndex(x=>x.arms.some(a=>armKey(a)&&observed.has(armKey(a))));if(i<0)i=0;
@@ -227,7 +262,33 @@ function deriveTopology(routes,manual=defaultTopology(routes)){
     }
   }
   const roads=[...relation.values()].map(r=>({...r,stations:[...r.stations.values()].map(s=>({...s,names:[...s.names]})),junctions:[...r.junctions],links:[...r.links.values()]}));
-  return {junctions:manual.junctions||[],separations:manual.separations||[],automatic,roads,occurrenceCount:events.length};
+  const through=[],throughSeen=new Set();
+  const rules=(manual.junctions||[]).flatMap(j=>j.arms.flatMap((a,i)=>j.arms.slice(i+1).filter(b=>topologyRoad(a.road)===topologyRoad(b.road)&&a.station&&b.station&&mod(a.angle-b.angle,360)===180).map(b=>({j,a,b,road:topologyRoad(a.road)}))));
+  if(rules.length)for(const r of routes)for(const direction of ['outbound','inbound']){
+    const rows=r[direction]?.stops||[];let run=[];
+    function flush(){
+      if(run.length<2){run=[];return}
+      const road=run[0].road;
+      for(const {j,a,b} of rules.filter(x=>x.j.period===periodKey(r)&&x.road===road)){
+        const key=arm=>JSON.stringify([stationIdentity(arm.station,road),road]),ak=key(a),bk=key(b);
+        const i=run.findIndex(s=>s.key===ak),k=run.findIndex(s=>s.key===bk);
+        if(i<0||k<0||i===k||run.filter(s=>s.key===ak).length!==1||run.filter(s=>s.key===bk).length!==1)continue;
+        const [lo,hi]=i<k?[a,b]:[b,a];
+        for(let left=0;left<=Math.min(i,k);left++)for(let right=Math.max(i,k);right<run.length;right++){
+          const from=run[left].name,to=run[right].name,id=JSON.stringify([j.id,road,run[left].key,run[right].key,lo.slot,hi.slot]);
+          if(!throughSeen.has(id)){throughSeen.add(id);through.push({id:j.id,period:j.period,road,from,to,fromSlot:lo.slot,toSlot:hi.slot})}
+        }
+      }
+      run=[];
+    }
+    for(let i=0;i<rows.length;i++){
+      const st=topologyStation(rows[i]),prev=i?topologyStation(rows[i-1]):null;
+      const same=st&&prev&&st.road===prev.road&&!rows[i].gapBefore&&!(rows[i].isStart&&!hasIncomingSteps(rows[i]))&&stopSteps(rows[i]).every(s=>topologyRoad(s.road)===st.road&&parseMovement(s.movement,st.road,st.road).delta===0);
+      if(!same)flush();if(st)run.push(st);
+    }
+    flush();
+  }
+  return {junctions:manual.junctions||[],separations:manual.separations||[],automatic,roads,through,occurrenceCount:events.length};
 }
 
 const emptyRow=()=>({station:'',road:'',movement:''});
@@ -646,6 +707,6 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,canonicalStationName,stationIdentity,junctionOccurrences,deriveTopology,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,canonicalStationName,stationIdentity,junctionOccurrences,deriveTopology,matchJunctionArms,matchJunctionEvent,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });
 
