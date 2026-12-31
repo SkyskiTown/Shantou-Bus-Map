@@ -750,10 +750,18 @@ with sync_playwright() as p:
     # Turn on confirmed junction markers, then edit a road junction record.
     crossing.check("#network-show-junctions")
     expect(crossing.locator(".network-junction")).to_have_count(1)
+    crossing.check("#network-show-auto")
+    assert crossing.locator(".auto-junction-marker").count()>20
+    assert crossing.evaluate("networkModel.autoJunctionStatus.reduce((n,j)=>n+j.refs,0)")==69
     stored_routes=crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
     crossing.click("#tab-topology")
     expect(crossing.locator("#topology-period")).to_have_value("2013年资料")
     expect(crossing.locator("#separation-list [data-separation-id]")).to_have_count(4)
+    expect(crossing.locator("#topology-auto-summary")).to_contain_text("69 次道路变化")
+    expect(crossing.locator("#topology-auto-list [data-auto-junction-id]")).to_have_count(28)
+    crossing.select_option("#topology-rel-road","金砂中路")
+    expect(crossing.locator("#topology-road-relations")).to_contain_text("相邻关系")
+    expect(crossing.locator("#topology-road-relations")).to_contain_text("金砂公园")
     crossing.locator("#topology-list [data-junction-id]").click()
     expect(crossing.locator("#topology-arms [data-arm]")).to_have_count(4)
     expect(crossing.locator('[data-arm=front] [data-arm-station]')).to_have_value("金砂公园")
@@ -775,6 +783,25 @@ with sync_playwright() as p:
     crossing.reload()
     crossing.click("#tab-topology")
     expect(crossing.locator("#topology-list [data-junction-id]")).to_have_count(2)
+    # An automatic entry is editable, contains exact source steps and can be
+    # confirmed without re-entering the roads or original stop names.
+    crossing.fill("#topology-auto-search","大华路 × 金砂西路")
+    expect(crossing.locator("#topology-auto-list [data-auto-junction-id]")).to_have_count(1)
+    crossing.locator("#topology-auto-list [data-auto-junction-id]").click()
+    expect(crossing.locator("#topology-auto-evidence")).to_contain_text("原始行驶步骤（2）")
+    expect(crossing.locator("#topology-auto-evidence")).to_contain_text("大华路中")
+    crossing.click("#topology-auto-confirm")
+    expect(crossing.locator("#topology-name")).to_have_value("大华路 × 金砂西路")
+    expect(crossing.locator("#topology-shape")).to_have_value("bend")
+    crossing.click("#topology-save")
+    expect(crossing.locator("#topology-list [data-junction-id]")).to_have_count(3)
+    assert crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions.find(j=>j.name==='大华路 × 金砂西路').sourceRefs.length")==2
+    assert crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==stored_routes
+    crossing.reload()
+    crossing.click("#tab-topology")
+    expect(crossing.locator("#topology-list [data-junction-id]")).to_have_count(3)
+    crossing.fill("#topology-auto-search","大华路 × 金砂西路")
+    expect(crossing.locator("#topology-auto-list [data-auto-junction-id]")).to_contain_text("已归入确认路口")
     assert crossing.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     crossing.close()
 
@@ -1853,3 +1880,4 @@ with sync_playwright() as p:
     alias_ctx.close()
     browser.close()
 print("PASS: 22-row bulk entry, independent counts, protected shrink, dropdown movements, draft persistence, analysis, export, legacy data, reverse copy, route colors, directional arrows, trackpad zoom/pan, mouse drag, direct insertion, independent list folding, both-direction overlay, historical periods with changed route identity, company classification, company-and-period scoped audio, legacy/V2/V3/V4/V5 audio backup, multilingual route-specific templates, explicit cross-operator audio fallback, same-era multiple named formats, atomic mocked GitHub save and recovery, mobile layout")
+

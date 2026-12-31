@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f8f9"><title>汕头公交线网 · 线路录入</title>
-<link rel="stylesheet" href="style.css?v=10.5.41">
+<link rel="stylesheet" href="style.css?v=10.5.42">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="3" width="18" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M5 13h18M9 23v3m10-3v3M10 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></div><div><h1>汕头公交线网</h1><p>线路资料录入与方向分析 · V10.5.41</p></div></div>
+  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="3" width="18" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M5 13h18M9 23v3m10-3v3M10 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></div><div><h1>汕头公交线网</h1><p>线路资料录入与方向分析 · V10.5.42</p></div></div>
   <div class="top-actions"><button id="repo-sync-open" class="secondary" type="button">GitHub 同步</button><span id="save-status" role="status">尚未录入资料</span><button id="import">导入 JSON</button><button id="export">导出 JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 </header>
 <nav class="tabs workspace-tabs" aria-label="工作区"><button id="tab-entry" aria-current="page" class="tab active" aria-controls="entry">线路录入</button><button id="tab-analysis" class="tab" aria-controls="analysis">方向分析 <span id="direction-badge" class="count">0</span></button><button id="tab-diagram" class="tab" aria-controls="diagram">单线路图</button><button id="tab-network" class="tab" aria-controls="network">全网线路图</button><button id="tab-topology" class="tab" aria-controls="topology">路口校对</button><button id="tab-announcement" class="tab" aria-controls="announcement">报站器</button></nav>
@@ -78,7 +78,7 @@
       </div>
       <div id="analysis-content" hidden>
         <div class="form-card"><div class="section-head"><div><h3>道路横纵方向</h3><p>无需填写朝向。A/B 表示相对垂直的两组；只有旧版记录含明确方位依据且无冲突时才显示绝对横纵方向。</p></div></div><div class="analysis-scroll"><table><thead><tr><th>道路名称</th><th>方向判断</th><th>参考线路</th></tr></thead><tbody id="analysis-roads"></tbody></table></div></div>
-        <div class="form-card"><h3>道路之间的行驶关系</h3><p class="field-note">这些是站点间逐步录入的相邻道路关系，不代表已经核实实际交叉位置。在你确认资料前，不会自动添加不存在的路口。</p><div class="analysis-scroll"><table><thead><tr><th>道路组合</th><th>行驶关系</th><th>记录次数</th></tr></thead><tbody id="analysis-relations"></tbody></table></div></div>
+        <div class="form-card"><h3>道路之间的行驶关系</h3><p class="field-note">这些是站点间逐步录入的相邻道路关系，不代表已经核实实际交叉位置。每一次道路名称变化都会自动生成路口观察记录；具体形状及是否同一路口仍以站点关系或校对为依据。</p><div class="analysis-scroll"><table><thead><tr><th>道路组合</th><th>行驶关系</th><th>记录次数</th></tr></thead><tbody id="analysis-relations"></tbody></table></div></div>
         <div class="form-card"><h3>待人工核对</h3><p class="field-note">旧版复杂行驶描述、缺失行驶方式及矛盾关系均保留供核对。</p><div id="analysis-issues" class="issue-list"></div></div>
         <div class="form-card note-card"><h3>全网线路示意图</h3><p>查看已保存线路的全网示意图。</p><button id="open-diagram" class="secondary">查看全网线路图</button></div>
       </div>
@@ -88,7 +88,7 @@
       <div id="diagram-workspace">
       <div class="form-card diagram-card">
         <div class="diagram-controls">
-          <div id="line-controls" class="diagram-fields"><label>线路<select id="diagram-route" aria-label="图示线路"></select></label><label>方向<select id="diagram-direction" aria-label="图示方向"><option value="outbound">去程</option><option value="inbound">回程</option><option value="both" selected>去程＋回程（叠加）</option></select></label><label id="diagram-variant-wrap" hidden>线路走向<select id="diagram-variant" aria-label="线路走向版本"></select></label><button id="diagram-announcement" class="secondary" type="button">报站器</button></div>
+          <div id="line-controls" class="diagram-fields"><label>线路<select id="diagram-route" aria-label="图示线路"></select></label><label>方向<select id="diagram-direction" aria-label="图示方向"><option value="outbound">去程</option><option value="inbound">回程</option><option value="both" selected>去程＋回程（叠加）</option></select></label><label id="diagram-variant-wrap" hidden>线路走向<select id="diagram-variant" aria-label="线路走向版本"></select></label><button id="diagram-announcement" class="secondary" type="button">报站器</button><label class="network-selected-toggle"><input id="diagram-show-auto" type="checkbox"> 显示自动路口（点击校对）</label></div>
           <div id="network-controls" class="network-controls" hidden>
             <details id="network-picker" class="network-picker" open>
               <summary id="network-picker-summary">选择显示线路</summary>
@@ -106,7 +106,7 @@
               <label>显示范围<select id="network-component" aria-label="线网显示范围" disabled><option value="all">全网范围</option></select></label>
               <label>标注模式<select id="network-detail" aria-label="线网标注模式"><option value="auto">自动（大线网轻量）</option><option value="light">轻量概览</option><option value="full">完整标注</option></select></label>
             </div>
-            <label class="network-selected-toggle network-show-routes"><input id="network-show-routes" type="checkbox" checked> 显示站点停靠线路圆牌</label><label class="network-selected-toggle"><input id="network-show-junctions" type="checkbox"> 显示已确认路口（点击编辑）</label><p id="network-station-info" class="field-note network-station-info" hidden></p>
+            <label class="network-selected-toggle network-show-routes"><input id="network-show-routes" type="checkbox" checked> 显示站点停靠线路圆牌</label><label class="network-selected-toggle"><input id="network-show-junctions" type="checkbox"> 显示已确认路口（点击编辑）</label><label class="network-selected-toggle"><input id="network-show-auto" type="checkbox"> 显示自动路口（点击校对）</label><p id="network-station-info" class="field-note network-station-info" hidden></p>
           </div>
           <div class="diagram-tools"><label class="virtual-check"><input id="diagram-show-virtual" type="checkbox" checked> 显示虚拟站</label><div class="diagram-zoom" role="group" aria-label="图示缩放"><button id="diagram-minus" aria-label="缩小">−</button><span id="diagram-scale">100%</span><button id="diagram-plus" aria-label="放大">＋</button><button id="diagram-fit">适应宽度</button></div>
           <div class="diagram-rotate" role="group" aria-label="图示旋转"><button id="diagram-rotate-left" type="button" aria-label="逆时针旋转90度" title="逆时针旋转90°">↶ 左转90°</button><button id="diagram-rotate-right" type="button" aria-label="顺时针旋转90度" title="顺时针旋转90°">↷ 右转90°</button><span id="diagram-angle" aria-live="polite">0°</span><button id="diagram-rotate-reset" type="button">复位方向</button></div></div>
@@ -124,11 +124,25 @@
       <div class="page-head"><div><h2>全网线路示意图</h2><p>按需选择一条或多条已保存线路，再绘制线网。</p></div></div>
     </section>
     <section id="topology" class="panel" hidden>
-      <div class="page-head"><div><h2>路口与道路校对</h2><p>确认路口形状、每个方向的道路与近站；也可以明确两条道路不相交，示意图会据此调整。不会修改线路站序。</p></div><button id="topology-back-network" type="button" class="secondary">返回全网图</button></div>
+      <div class="page-head"><div><h2>路口与道路校对</h2><p>每次左转、右转或直行进入不同道路都自动提取路口，归纳道路和邻近站点。缺少行驶动作的记录单独标示；确认形状和同一路口后用于绘图。不会修改线路站序。</p></div><button id="topology-back-network" type="button" class="secondary">返回全网图</button></div>
       <div class="form-card">
         <label class="topology-period-label">资料时期<select id="topology-period" aria-label="路口资料时期"></select></label>
         <div class="topology-lists"><div><div class="section-head"><h3>已确认路口</h3><button id="topology-new" class="small primary" type="button">＋ 新增路口</button></div><div id="topology-list"></div></div>
         <div><div class="section-head"><h3>不相交道路</h3><button id="separation-new" class="small primary" type="button">＋ 新增规则</button></div><div id="separation-list"></div></div></div>
+      </div>
+      <div class="form-card" id="topology-auto-card">
+        <h3>自动归纳路口</h3><p id="topology-auto-summary" class="field-note"></p>
+        <div class="topology-fields"><label>搜索道路、站点或线路<input id="topology-auto-search" type="search" placeholder="例如：金砂路、金砂公园、13"></label><label>校对状态<select id="topology-auto-filter"><option value="all">全部路口</option><option value="pending">待校对</option><option value="confirmed">已归入确认路口</option></select></label></div>
+        <div id="topology-auto-list" class="topology-auto-list"></div><p id="topology-auto-results" class="field-note"></p><button id="topology-auto-more" class="secondary small" type="button" hidden>加载更多</button>
+      </div>
+      <div class="form-card" id="topology-auto-detail" hidden>
+        <div class="section-head"><h3 id="topology-auto-title"></h3><button id="topology-auto-close" class="small secondary" type="button">收起</button></div>
+        <div id="topology-auto-evidence"></div>
+        <div class="topology-actions"><button id="topology-auto-confirm" class="primary" type="button">确认或调整路口形状</button></div>
+        <div id="topology-auto-merge" class="topology-fields" hidden><label>合并到已确认路口<select id="topology-merge-target"></select></label><button id="topology-merge-button" class="secondary" type="button">合并来源步骤</button></div>
+      </div>
+      <div class="form-card">
+        <h3>道路、路口与站点关系</h3><label>选择道路<select id="topology-rel-road"></select></label><div id="topology-road-relations"></div>
       </div>
       <div class="form-card" id="topology-form" hidden>
         <div class="section-head"><h3 id="topology-form-title">新增路口</h3><button id="topology-close" class="small secondary" type="button">收起</button></div>
@@ -221,7 +235,8 @@
   <p class="field-note">从公开仓库恢复不需要令牌。首次遇到已有仓库资料，或另一设备更新仓库时，自动写入会暂停，需先恢复或明确覆盖。未授权、网络失败时保留本机资料，并标示未同步。</p>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="core.js?v=10.5.41"></script><script src="diagram.js?v=10.5.41"></script><script src="announcement.js?v=10.5.41"></script><script src="repo-sync.js?v=10.5.41"></script><script src="app.js?v=10.5.41"></script>
+<script src="core.js?v=10.5.42"></script><script src="diagram.js?v=10.5.42"></script><script src="announcement.js?v=10.5.42"></script><script src="repo-sync.js?v=10.5.42"></script><script src="app.js?v=10.5.42"></script>
 </body>
 </html>
+
 

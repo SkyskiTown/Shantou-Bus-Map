@@ -239,3 +239,18 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
 .topology-actions button{flex:1}
 #topology-status{overflow-wrap:anywhere}
 @media(max-width:760px){.topology-lists,.topology-fields,.topology-arms{grid-template-columns:minmax(0,1fr)}.topology-period-label{max-width:none}.topology-record{width:100%}}
+
+
+/* Automatically generated junction catalog. Paginate records and keep the
+   evidence readable on a phone instead of making a huge horizontal table. */
+.topology-auto-list{max-height:420px;overflow:auto;margin-top:12px;overscroll-behavior:contain}
+.topology-observed-arms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.topology-observed-arms>div{border:1px solid #d8e4e5;padding:10px;border-radius:10px;min-width:0;overflow-wrap:anywhere}
+.topology-observed-arms strong,.topology-observed-arms small,.topology-station-list small{display:block}
+.topology-observed-arms small,.topology-station-list small{color:#587176;font-size:.88rem;margin-top:3px}
+.topology-station-list{list-style:none;padding:0;max-height:330px;overflow:auto;overscroll-behavior:contain}
+.topology-station-list li{padding:9px 5px;border-bottom:1px solid #e3ebeb;overflow-wrap:anywhere}
+#topology-auto-merge{align-items:end;margin-top:12px}
+#topology-road-relations{margin-top:12px}
+.auto-junction-marker{cursor:pointer;pointer-events:all}
+@media(max-width:760px){.topology-observed-arms{grid-template-columns:minmax(0,1fr)}.topology-auto-list{max-height:365px}}

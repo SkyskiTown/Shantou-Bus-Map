@@ -1442,7 +1442,7 @@ test('network overlay uses the exact single-route source layers, not a rebuilt r
   const outbound=[stop('起点','甲路'),stop('中途','乙路','左转'),stop('终点','乙路','直行')];
   const inbound=[stop('终点','乙路'),stop('另一个站','支路','右转'),stop('起点','甲路','右转')];
   const r=route('canonical','9',{heading:'',stops:outbound},{heading:'',stops:inbound});
-  const before=JSON.stringify(r),single=D.buildOverlay(r),network=D.buildOverlayNetworkSchematic([r]);
+  const before=JSON.stringify(r),single=D.buildOverlayWithTopology(r),network=D.buildOverlayNetworkSchematic([r]);
   const layers=network.components.flatMap(c=>c.layers);
   assert.equal(layers.length,single.layers.length);
   for(const l of layers){
@@ -1621,4 +1621,89 @@ test('Y-shaped confirmation controls the real junction arms in single and networ
   const result=D.buildOverlayNetworkSchematic([straight],straightTopo);
   assert.equal(result.junctionStatus[0].id,'straight');assert.equal(result.stations,2);
   assert.equal(get(result.components.flatMap(c=>c.layers)).points.length,3);
+});
+
+
+test('every named road transition becomes an observation, including straight and multi-step changes',()=>{
+  const a=route('road-auto','91',{heading:'',stops:[
+    stop('甲','甲路'),
+    {...stop('丁','丁路','直行'),via:[{road:'乙路',movement:'左转'},{road:'丙路',movement:'右转'}]},
+    stop('戊','戊路',''),
+    {...stop('己','己路','直行'),gapBefore:true},
+    stop('庚','己路','右转'),
+  ]});a.period='旧期资料';
+  const before=JSON.stringify(a),events=C.junctionOccurrences([a]),topo=C.deriveTopology([a]);
+  assert.deepEqual(events.map(e=>[e.from,e.to,e.kind]),[['甲路','乙路','turn'],['乙路','丙路','turn'],['丙路','丁路','straight'],['丁路','戊路','unknown']]);
+  assert.equal(topo.occurrenceCount,4);assert.equal(topo.automatic.reduce((n,j)=>n+j.refs.length,0),4);
+  assert.equal(events[0].arms[0].station,'甲');assert.equal(events[0].arms[1].station,'');
+  assert.equal(events[1].arms[0].neighbor,'甲路');assert.equal(events[1].arms[1].neighbor,'丁路');
+  assert.equal(events[2].arms[1].station,'丁');
+  const road=topo.roads.find(r=>r.road==='乙路');
+  assert.equal(road.links.length,1);assert.equal(road.links[0].a.kind,'junction');assert.equal(road.links[0].b.kind,'junction');
+  const model=D.buildOverlayWithTopology(a,topo);
+  assert.equal(model.layers.flatMap(l=>l.chunk.segments).flatMap(s=>s.autoJunctions||[]).filter(m=>m.sourceKey).length,3);
+  assert.equal(JSON.stringify(a),before);
+});
+
+test('same-road bracket qualifiers share identity and geometry, different roads or non-road qualifiers do not',()=>{
+  const a=route('road-qualified','91',{heading:'',stops:[stop('起点','甲路'),stop('绿茵庄南（珠江路）','珠江路','右转'),stop('终点','珠江路','直行')]},{heading:'',stops:[stop('终点','珠江路'),stop('绿茵庄南','珠江路','直行'),stop('起点','甲路','左转')]});
+  const before=JSON.stringify(a);
+  assert.equal(C.stationIdentity('绿茵庄南（珠江路）','珠江路'),C.stationIdentity('绿茵庄南','珠江路'));
+  assert.equal(C.stationIdentity('龙湖宾馆(金环路)','金环南路'),C.stationIdentity('龙湖宾馆','金环南路'));
+  assert.notEqual(C.stationIdentity('龙湖宾馆(金环路)','珠江路'),C.stationIdentity('龙湖宾馆','珠江路'));
+  assert.notEqual(C.stationIdentity('客运中心(北)','珠江路'),C.stationIdentity('客运中心','珠江路'));
+  assert.notEqual(C.stationIdentity('龙祥(下蓬)','汕樟北路'),C.stationIdentity('龙祥','汕樟北路'));
+  const m=D.buildOverlayWithTopology(a),p=m.layers.find(l=>l.direction==='outbound').chunk.stations[1],q=m.layers.find(l=>l.direction==='inbound').chunk.stations[1];
+  assert.deepEqual(p.point,q.point);assert.equal(D.stopServices(a).outbound[2],'both');assert.equal(D.stopServices(a).inbound[2],'both');
+  const network=D.buildOverlayNetworkSchematic([a]),st=network.components.flatMap(c=>c.stations).find(s=>s.road==='珠江路'&&s.name.includes('绿茵庄南'));
+  assert.equal(st.refs.length,2);assert.ok(st.aliases.includes('绿茵庄南'));assert.equal(JSON.stringify(a),before);
+});
+
+test('junction matching is reverse-aware, period-scoped and does not merge repeated road pairs by name alone',()=>{
+  const a=route('junction-a','1',{heading:'',stops:[stop('甲','甲路'),stop('乙(乙路)','乙路','左转')]},{heading:'',stops:[stop('乙','乙路'),stop('甲','甲路','右转')]});
+  a.period='2013';
+  const b=route('junction-b','2',{heading:'',stops:[stop('另一个甲','甲路'),stop('另一个乙','乙路','左转')]});b.period='2013';
+  const c=route('junction-c','3',a.outbound,a.inbound);c.period='2017';
+  const t=C.deriveTopology([a,b,c]),g=t.automatic.find(g=>g.refs.some(r=>r.routeId===a.id));
+  assert.equal(g.refs.length,2);assert.equal(g.period,'2013');assert.equal(g.align,true);
+  assert.equal(t.automatic.length,3);
+  assert.ok(t.automatic.find(j=>j.refs.some(r=>r.routeId===b.id)).refs.every(r=>r.routeId===b.id));
+  const before=JSON.stringify([a,b,c]),m=D.buildOverlayNetworkSchematic([a,b],t);
+  assert.ok(m.autoJunctionStatus.find(j=>j.id===g.id).refs===2);
+  assert.equal(JSON.stringify([a,b,c]),before);
+});
+
+test('three independently observed road-pair transitions identify a multi-road junction',()=>{
+  const a=route('triangle-a','1',{heading:'',stops:[stop('甲','甲路'),stop('乙','乙路','左转')]});
+  const b=route('triangle-b','2',{heading:'',stops:[stop('甲','甲路'),stop('丙','丙路','直行')]});
+  const c=route('triangle-c','3',{heading:'',stops:[stop('乙','乙路'),stop('丙','丙路','左转')]});
+  const t=C.deriveTopology([a,b,c]);
+  assert.equal(t.automatic.length,1);assert.equal(t.automatic[0].shape,'t');
+  assert.equal(t.automatic[0].arms.length,3);assert.equal(t.automatic[0].refs.length,3);
+  assert.equal(t.automatic[0].stationCount,3);assert.equal(t.automatic[0].conflict,false);
+  const model=D.buildOverlayNetworkSchematic([a,b,c],t);
+  assert.equal(model.autoJunctionStatus.length,1);assert.equal(model.autoJunctionStatus[0].locations,1);
+});
+
+test('confirmed automatic source bindings survive movement and station-index edits and round-trip',()=>{
+  const a=route('auto-save','1',{heading:'',stops:[stop('甲','甲路'),stop('乙','乙路','')]});a.period='2013';
+  const j=C.deriveTopology([a]).automatic[0],source=j.refs[0].sourceKey,
+    manual={junctions:[{id:'manual-1',period:'2013',name:'甲乙路口',shape:'bend',arms:[{slot:'front',angle:0,road:'甲路',station:'甲'},{slot:'back',angle:90,road:'乙路',station:'乙'}],sourceRefs:[source]}],separations:[]};
+  const checked=C.validateTopology(manual);assert.deepEqual(checked,manual);
+  const old=a.outbound.stops.slice();a.outbound.stops=[stop('新首站','甲路'),{...old[0],movement:'直行'},{...old[1],movement:'左转'}];
+  const t=C.deriveTopology([a],checked);assert.equal(t.automatic.length,1);assert.equal(t.automatic[0].refs[0].sourceKey,source);assert.equal(t.automatic[0].manualId,'manual-1');
+  const m=D.buildOverlayWithTopology(a,t);
+  assert.ok(m.layers.flatMap(l=>l.chunk.segments).some(s=>s.confirmedJunctions?.some(j=>j.id==='manual-1')));
+});
+
+test('actual 2013 2/5/7 snapshot maps every recorded road-change step to its source vertex',()=>{
+  const routes=require('./fixtures/network-2013-2-5-7.json'),t=C.deriveTopology(routes),events=C.junctionOccurrences(routes);
+  const known=events.filter(e=>e.delta!==null),m=D.buildOverlayNetworkSchematic(routes,t);
+  assert.equal(t.occurrenceCount,events.length);
+  assert.equal(t.automatic.reduce((n,j)=>n+j.refs.length,0),events.length);
+  const marks=m.components.flatMap(c=>c.layers).flatMap(l=>l.chunk.segments.flatMap(s=>(s.autoJunctions||[]).filter(j=>j.sourceKey).map(j=>({j,s}))));
+  assert.equal(new Set(marks.map(x=>x.j.sourceKey)).size,known.length);
+  const ref=new Map(known.map(e=>[e.sourceKey,e]));
+  for(const {j,s} of marks){const e=ref.get(j.sourceKey);assert.equal(s.edgeRoads[j.vertex-1],e.from);assert.equal(s.edgeRoads[j.vertex],e.to)}
+  assert.equal(m.alignmentConflicts,0);assert.equal(m.separationConflicts,0);assert.equal(m.autoJunctionConflicts,0);
 });

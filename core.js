@@ -18,6 +18,218 @@ function canonicalStationName(name,road){
   return n;
 }
 
+// Station identity is road-scoped. Only remove an actual road qualifier, not
+// landmark/direction/platform qualifiers. Original names stay in route rows.
+function stationIdentity(name,road){
+  const n=canonicalStationName(name,road),r=text(road).normalize('NFKC');
+  const q=n.match(/^(.+?)\(([^()]+)\)$/);
+  if(!r||!q)return n;
+  const baseRoad=x=>x.replace(/[东南西北中](?=路$)/,'');
+  const qualifier=q[2];
+  return /(?:路|街|大道|公路|桥|道|[GXS]\d+)$/i.test(qualifier)&&(qualifier===r||(/路$/.test(qualifier)&&baseRoad(r)===qualifier))?canonicalStationName(q[1],road):n;
+}
+const topologyRoad=v=>text(v).normalize('NFKC');
+const topologyStation=(s)=>s&&text(s.station)&&topologyRoad(s.road)?{name:text(s.station),road:topologyRoad(s.road),key:JSON.stringify([stationIdentity(s.station,s.road),topologyRoad(s.road)])}:null;
+function topologyHash(s){let a=2166136261,b=0x9e3779b9;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519)}return (a>>>0).toString(36)+(b>>>0).toString(36)}
+// Enumerate every recorded road-name change, including intermediate steps,
+// straight transitions and changes whose movement has not been filled in.
+// Stop indices are for display; stable source IDs use the original leg text.
+function junctionOccurrences(routes){
+  const events=[];
+  for(const r of routes)for(const direction of ['outbound','inbound']){
+    const rows=r[direction]?.stops||[],seen=new Map();
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i],prior=rows[i-1],hasPrior=!!prior&&!row.gapBefore&&!(row.isStart&&!hasIncomingSteps(row))&&!!text(prior.station);
+      if(!text(row.station))continue;
+      const steps=stopSteps(row),roads=[hasPrior?topologyRoad(prior.road):'',...steps.map(s=>topologyRoad(s.road))],before=hasPrior?topologyStation(prior):null,after=topologyStation(row);
+      for(let j=0;j<steps.length;j++){
+        const from=roads[j],to=roads[j+1];if(!from||!to||from===to)continue;
+        const m=parseMovement(steps[j].movement,from,to),delta=m.kind==='relative'?m.delta:null;
+        // A nearby station belongs to this arm only if no other road boundary
+        // has been passed in between; otherwise record the connecting road.
+        const left=roads.slice(0,j+1).reverse(),right=roads.slice(j+1);
+        const arm=(chain,station)=>{
+          const first=chain[0],neighbor=chain.find(x=>x!==first)||'';
+          const direct=!neighbor&&station?.road===first?station:null;
+          return {road:first,station:direct?.name||'',stationKey:direct?.key||'',neighbor,context:station?.key||'',chain:chain.filter((x,k)=>!k||x!==chain[k-1])};
+        };
+        const a=arm(left,before),b=arm(right,after),idx=i+1,stepIndex=j+1;
+        const sig=JSON.stringify([before?.key||'',after?.key||'',roads,j]),n=(seen.get(sig)||0)+1;seen.set(sig,n);
+        const sourceKey=[r.id||'draft',direction,topologyHash(sig),n].join(':');
+        events.push({sourceKey,routeId:r.id||'',number:r.number||'',period:periodKey(r),direction,stationIndex:idx,stepIndex,from,to,delta,movement:text(steps[j].movement),before,after,arms:[a,b],kind:delta===null?'unknown':delta===0?'straight':Math.abs(delta)===2?'uturn':'turn'});
+      }
+    }
+  }
+  return events;
+}
+// Build independent period-scoped junction records. A pair of road names by
+// itself never proves a shared physical junction. Match reverse/identical
+// local chains or a directly observed common arm on that same road pair;
+// incompatible repeated traversals in one route remain separate.
+function deriveTopology(routes,manual=defaultTopology(routes)){
+  const events=junctionOccurrences(routes),buckets=new Map(),groups=[],manualById=new Map((manual.junctions||[]).map(j=>[j.id,j]));
+  const bound=new Map();for(const j of manual.junctions||[])for(const k of j.sourceRefs||[])bound.set(k,j.id);
+  const matchArm=(arm,obs)=>topologyRoad(arm.road)===obs.road&&(!arm.station||obs.stationKey===JSON.stringify([stationIdentity(arm.station,arm.road),topologyRoad(arm.road)]));
+  for(const e of events){
+    if(bound.has(e.sourceKey)&&manualById.get(bound.get(e.sourceKey))?.period===e.period)e.manualId=bound.get(e.sourceKey);
+    else{
+      const matches=(manual.junctions||[]).filter(j=>j.period===e.period&&j.arms.some(a=>matchArm(a,e.arms[0])&&j.arms.some(b=>a.slot!==b.slot&&matchArm(b,e.arms[1]))));
+      if(matches.length===1)e.manualId=matches[0].id;
+    }
+    const pair=[e.from,e.to].sort();
+    const k=JSON.stringify([e.period,...pair,e.manualId||'']);if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(e);
+  }
+  const canonical=e=>e.from<e.to?e.arms:e.arms.slice().reverse();
+  const context=a=>JSON.stringify([a.road,a.stationKey,a.chain,a.context]);
+  const sameStation=(a,b)=>!!a.stationKey&&a.stationKey===b.stationKey;
+  const compatible=(a,b)=>{
+    if(a.manualId&&a.manualId===b.manualId)return true;
+    if(a.kind!=='unknown'&&b.kind!=='unknown'&&a.kind!==b.kind)return false;
+    const aa=canonical(a),bb=canonical(b),same=aa.map((x,i)=>sameStation(x,bb[i])),chain=aa.map((x,i)=>context(x)===context(bb[i]));
+    if(chain.every(Boolean)||same.every(Boolean))return true;
+    // A single common direct arm can identify the same road pair when the
+    // other arm does not have contradictory evidence, or different left/right
+    // turns establish opposite arms of the same intersection.
+    for(let i=0;i<2;i++)if(same[i]){
+      const x=aa[1-i],y=bb[1-i];
+      const ad=a.from<a.to?a.delta:-a.delta,bd=b.from<b.to?b.delta:-b.delta;
+      if(chain[1-i]||(!x.stationKey||!y.stationKey)&&x.neighbor===y.neighbor&&x.context===y.context)return true;
+      if(a.kind==='turn'&&b.kind==='turn'&&ad!==bd&&x.stationKey&&y.stationKey&&x.stationKey!==y.stationKey)return true;
+    }
+    return false;
+  };
+  for(const bucket of buckets.values()){
+    const parents=bucket.map((_,i)=>i),members=bucket.map((_,i)=>[i]);
+    const root=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i]}return i};
+    // Exact/local matches first. Never let a weak transitive match conflate
+    // two occurrences of a road pair traversed by the same direction.
+    const candidates=[];for(let i=0;i<bucket.length;i++)for(let j=0;j<i;j++)if(compatible(bucket[i],bucket[j])){
+      const a=canonical(bucket[i]),b=canonical(bucket[j]),strength=a.every((x,k)=>context(x)===context(b[k]))?3:a.every((x,k)=>sameStation(x,b[k]))?2:1;
+      candidates.push({i,j,strength});
+    }
+    candidates.sort((a,b)=>b.strength-a.strength);
+    for(const {i,j} of candidates){
+      const a=root(i),b=root(j);if(a===b)continue;
+      const conflicting=members[a].some(x=>members[b].some(y=>{
+        const p=bucket[x],q=bucket[y];
+        return !p.manualId&&p.routeId===q.routeId&&p.direction===q.direction&&p.sourceKey!==q.sourceKey;
+      }));
+      if(conflicting)continue;
+      parents[b]=a;members[a].push(...members[b]);
+    }
+    for(let i=0;i<bucket.length;i++)if(root(i)===i)groups.push(members[i].map(k=>bucket[k]));
+  }
+  // All pair observations explicitly bound to one confirmed multi-arm
+  // junction belong to one record, even when three different road names meet.
+  const merged=new Map(),unbound=[];
+  for(const g of groups){const id=g[0].manualId;if(id){if(!merged.has(id))merged.set(id,[]);merged.get(id).push(...g)}else unbound.push(g)}
+  const armsGraph=new Map(),triangleEdges=new Set(),parents=unbound.map((_,i)=>i);
+  const root=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i]}return i};
+  function link(a,b,angle,g){
+    if(!armsGraph.has(a))armsGraph.set(a,new Map());
+    const neighbors=armsGraph.get(a);if(!neighbors.has(b))neighbors.set(b,[]);
+    const list=neighbors.get(b);if(!list.some(x=>x.g===g&&x.angle===angle))list.push({g,angle});
+  }
+  unbound.forEach((group,g)=>group.forEach(e=>{
+    if(e.delta===null||!e.arms.every(a=>a.stationKey))return;
+    const [a,b]=e.arms.map(a=>JSON.stringify([e.period,a.stationKey])),angle=mod(180+e.delta*90,360);
+    link(a,b,angle,g);link(b,a,mod(-angle,360),g);
+  }));
+  for(const [a,next] of armsGraph)for(const [b,ab] of next)if(a<b)for(const [c,bc] of armsGraph.get(b)||[])if(b<c&&next.has(c)){
+    for(const x of ab)for(const y of bc)for(const z of next.get(c)){
+      if(new Set([x.g,y.g,z.g]).size!==3||mod(x.angle+y.angle-z.angle,360)!==0)continue;
+      const pair=[x.g,y.g,z.g].sort((a,b)=>a-b);triangleEdges.add(pair.join(','));
+    }
+  }
+  // Multiple ambiguous triangle alternatives are listed separately for
+  // review; only mutually unique observations are automatically merged.
+  const groupedTriangles=[...triangleEdges].map(x=>x.split(',').map(Number)),degree=new Map();
+  for(const tri of groupedTriangles)for(const g of tri)degree.set(g,(degree.get(g)||0)+1);
+  for(const tri of groupedTriangles)if(tri.every(g=>degree.get(g)===1)){parents[root(tri[1])]=root(tri[0]);parents[root(tri[2])]=root(tri[0])}
+  const multi=new Map();unbound.forEach((g,i)=>{const k=root(i);if(!multi.has(k))multi.set(k,[]);multi.get(k).push(...g)});
+  const automatic=[];
+  for(const obs of [...merged.values(),...multi.values()]){
+    const e=obs[0],manualId=e.manualId||'',confirmed=manualById.get(manualId),known=obs.filter(x=>x.delta!==null),id='auto-'+topologyHash(JSON.stringify([e.period,...obs.map(x=>x.sourceKey).sort()]));
+    const roads=[...new Set(obs.flatMap(x=>[x.from,x.to]))].sort(),name=confirmed?.name||roads.join(' × ');
+    // Construct the observed arms with relative angles. Start with one
+    // actual traversal, propagate observations sharing an observed arm.
+    // Unobserved arms are not fabricated. Different stations can be listed
+    // on the same arm, and incomplete orientation stays explicitly pending.
+    const arms=[],ang=(x)=>mod(x,360),slotFor=angle=>['front','right','back','left'][Math.round(angle/90)%4];
+    const put=(a,angle)=>{
+      let arm=arms.find(x=>x.road===a.road&&x.angle===angle);
+      if(!arm){arm={road:a.road,angle,slot:angle===null?'':slotFor(angle),stations:[],neighbors:[]};arms.push(arm)}
+      if(a.station&&!arm.stations.includes(a.station))arm.stations.push(a.station);
+      if(a.neighbor&&!arm.neighbors.includes(a.neighbor))arm.neighbors.push(a.neighbor);
+      return arm;
+    };
+    const observed=new Map(),armKey=a=>a.stationKey||a.neighbor&&JSON.stringify([a.road,a.neighbor,a.context])||'';
+    let conflict=false;
+    if(confirmed){
+      for(const a of confirmed.arms)put({road:a.road,station:a.station},a.angle);
+    }else if(known.length){
+      const remaining=[...known];while(remaining.length){
+        let i=remaining.findIndex(x=>x.arms.some(a=>armKey(a)&&observed.has(armKey(a))));if(i<0)i=0;
+        const x=remaining.splice(i,1)[0],a=x.arms[0],b=x.arms[1],ak=armKey(a),bk=armKey(b),existingA=observed.get(ak),existingB=observed.get(bk),offset=ang(180+x.delta*90);
+        const aa=existingA??(existingB===undefined?(arms.length?arms.find(z=>z.road===a.road&&z.angle!==null)?.angle??180:180):ang(existingB-offset)),bb=ang(aa+offset);
+        if(existingB!==undefined&&existingB!==bb)conflict=true;
+        if(ak)observed.set(ak,aa);if(bk)observed.set(bk,bb);put(a,aa);put(b,bb);
+      }
+    }
+    for(const x of obs.filter(x=>x.delta===null))for(const a of x.arms){
+      const angle=observed.get(armKey(a));const found=arms.filter(z=>z.road===a.road);
+      put(a,angle??(found.length===1?found[0].angle:null));
+    }
+    const angleCount=new Set(arms.map(a=>a.angle).filter(a=>a!==null)).size,
+      shape=confirmed?.shape||(angleCount===4?'cross':angleCount===3?'t':angleCount===2?(known.every(x=>x.kind==='straight')?'straight':'bend'):'unknown');
+    const stationCount=new Set(obs.flatMap(x=>x.arms.map(a=>a.stationKey)).filter(Boolean)).size;
+    automatic.push({id,period:e.period,name,roads,shape,arms,refs:obs,manualId,known:known.length,pending:obs.length-known.length,conflict,align:!conflict&&known.length>1,stationCount});
+  }
+  automatic.sort((a,b)=>a.period.localeCompare(b.period,'zh')||a.name.localeCompare(b.name,'zh')||a.id.localeCompare(b.id));
+  // Road-to-junction/stop relations, based on the same observations and all
+  // station rows. This is a catalog, not a fabricated geographic road order.
+  const relation=new Map();
+  const roadRecord=(period,road)=>{const k=JSON.stringify([period,road]);if(!relation.has(k))relation.set(k,{period,road,stations:new Map(),junctions:new Set(),links:new Map()});return relation.get(k)};
+  for(const r of routes)for(const direction of ['outbound','inbound'])for(const [i,s] of (r[direction]?.stops||[]).entries()){
+    const t=topologyStation(s);if(!t)continue;const road=roadRecord(periodKey(r),t.road);
+    if(!road.stations.has(t.key))road.stations.set(t.key,{name:t.name,names:new Set(),refs:[]});
+    const st=road.stations.get(t.key);st.names.add(t.name);st.refs.push({routeId:r.id,number:r.number,direction,index:i+1});
+  }
+  for(const j of automatic)for(const road of j.roads)roadRecord(j.period,road).junctions.add(j.id);
+  // Ordered road adjacency from actual traversals: stop -> junction, junction
+  // -> junction (intermediate roads), junction -> stop, stop -> stop.
+  // Reverse traversals share a link, but unresolved movement and gaps are not
+  // upgraded into known connections.
+  const byStep=new Map();for(const j of automatic)for(const e of j.refs)byStep.set(JSON.stringify([e.routeId,e.direction,e.stationIndex,e.stepIndex]),j);
+  const nodeStation=s=>s?{kind:'station',id:s.key,name:s.name}:null;
+  const nodeJunction=j=>({kind:'junction',id:j.id,name:j.name});
+  const addLink=(r,d,road,a,b,index,pending)=>{
+    if(!road||!a||!b||a.id===b.id)return;
+    const rec=roadRecord(periodKey(r),road),k=JSON.stringify([a.id,b.id].sort());
+    if(!rec.links.has(k))rec.links.set(k,{a,b,known:0,pending:0,refs:[]});
+    const link=rec.links.get(k);link[pending?'pending':'known']++;
+    link.refs.push({routeId:r.id,number:r.number,direction:d,index,reversed:link.a.id!==a.id,pending});
+  };
+  for(const r of routes)for(const direction of ['outbound','inbound']){
+    const rows=r[direction]?.stops||[];
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i],prior=rows[i-1],connected=!!prior&&!row.gapBefore&&!(row.isStart&&!hasIncomingSteps(row))&&!!text(prior.station),steps=stopSteps(row);
+      let road=connected?topologyRoad(prior.road):'',node=connected?nodeStation(topologyStation(prior)):null,pending=!connected;
+      for(let k=0;k<steps.length;k++){
+        const step=steps[k],to=topologyRoad(step.road),m=parseMovement(step.movement,road,to),uncertain=m.kind!=='relative';
+        const j=byStep.get(JSON.stringify([r.id||'',direction,i+1,k+1]));
+        if(j){const after=nodeJunction(j);addLink(r,direction,road,node,after,i+1,pending||uncertain);node=after;pending=uncertain}
+        else if(!road||!to||road!==to){node=null;pending=true}
+        else pending=pending||uncertain;
+        road=to;
+      }
+      if(road===topologyRoad(row.road))addLink(r,direction,road,node,nodeStation(topologyStation(row)),i+1,pending);
+    }
+  }
+  const roads=[...relation.values()].map(r=>({...r,stations:[...r.stations.values()].map(s=>({...s,names:[...s.names]})),junctions:[...r.junctions],links:[...r.links.values()]}));
+  return {junctions:manual.junctions||[],separations:manual.separations||[],automatic,roads,occurrenceCount:events.length};
+}
+
 const emptyRow=()=>({station:'',road:'',movement:''});
 const hasStepData=s=>!!(text(s.road)||text(s.movement));
 const hasStopData=r=>!!(text(r.station)||hasStepData(r)||(r.via||[]).some(hasStepData)||r.isStart===true||r.isEnd===true);
@@ -342,7 +554,8 @@ function validateTopology(value){
       if(!road)throw Error('请填写每个方向的道路名称');slots.add(a.slot);angles.add(a.angle);
       return {slot:a.slot,angle:a.angle,road,station};
     });
-    return {id,period,name,shape:j.shape,arms};
+    const sourceRefs=j.sourceRefs===undefined?[]:j.sourceRefs;if(!Array.isArray(sourceRefs)||sourceRefs.length>3000||sourceRefs.some(x=>typeof x!=='string'||!x||x.length>300))throw Error('路口来源记录无效');
+    return {id,period,name,shape:j.shape,arms,...(sourceRefs.length?{sourceRefs:[...new Set(sourceRefs)]}:{})};
   });
   const separations=value.separations.map(s=>{
     const id=idFor(s),period=text(ownString(s.period,'时期',200)),routeA=text(ownString(s.routeA,'线路 A',100)),routeB=text(ownString(s.routeB,'线路 B',100)),roadA=text(ownString(s.roadA,'道路 A',300)),roadB=text(ownString(s.roadB,'道路 B',300));
@@ -433,5 +646,6 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,canonicalStationName,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,canonicalStationName,stationIdentity,junctionOccurrences,deriveTopology,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });
+
