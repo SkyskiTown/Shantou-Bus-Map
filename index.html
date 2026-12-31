@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f6f8f9"><title>汕头公交线网 · 线路录入</title>
-<link rel="stylesheet" href="style.css?v=10.5.48">
+<link rel="stylesheet" href="style.css?v=10.5.49">
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="3" width="18" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M5 13h18M9 23v3m10-3v3M10 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></div><div><h1>汕头公交线网</h1><p>线路资料录入与方向分析 · V10.5.48</p></div></div>
+  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="5" y="3" width="18" height="20" rx="5" stroke="currentColor" stroke-width="1.8"/><path d="M5 13h18M9 23v3m10-3v3M10 7h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="10" cy="18" r="1.6" fill="currentColor"/><circle cx="18" cy="18" r="1.6" fill="currentColor"/></svg></div><div><h1>汕头公交线网</h1><p>线路资料录入与方向分析 · V10.5.49</p></div></div>
   <div class="top-actions"><button id="repo-sync-open" class="secondary" type="button">GitHub 同步</button><span id="save-status" role="status">尚未录入资料</span><button id="import">导入 JSON</button><button id="export">导出 JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 </header>
-<nav class="tabs workspace-tabs" aria-label="工作区"><button id="tab-entry" aria-current="page" class="tab active" aria-controls="entry">线路录入</button><button id="tab-analysis" class="tab" aria-controls="analysis">方向分析 <span id="direction-badge" class="count">0</span></button><button id="tab-diagram" class="tab" aria-controls="diagram">单线路图</button><button id="tab-network" class="tab" aria-controls="network">全网线路图</button><button id="tab-topology" class="tab" aria-controls="topology">路口校对</button><button id="tab-announcement" class="tab" aria-controls="announcement">报站器</button></nav>
+<nav class="tabs workspace-tabs" aria-label="工作区"><button id="tab-entry" aria-current="page" class="tab active" aria-controls="entry">线路录入</button><button id="tab-analysis" class="tab" aria-controls="analysis">方向分析 <span id="direction-badge" class="count">0</span></button><button id="tab-diagram" class="tab" aria-controls="diagram">单线路图</button><button id="tab-topology" class="tab" aria-controls="topology">路口校对</button><button id="tab-announcement" class="tab" aria-controls="announcement">报站器</button></nav>
 <div class="workspace" id="workspace">
   <aside class="sidebar" id="route-sidebar">
     <div class="sidebar-head"><h2>公交线路 <span id="route-count" class="count">0</span></h2><button id="new-route" class="primary full">＋ 新增线路</button><label class="sr-only" for="sidebar-company">公交公司筛选</label><select id="sidebar-company" aria-label="公交公司筛选"><option value="all">全部公司</option></select><label class="sr-only" for="search">搜索线路</label><input id="search" type="search" placeholder="搜索公司、编号或站名" autocomplete="off"></div>
@@ -80,7 +80,7 @@
         <div class="form-card"><div class="section-head"><div><h3>道路横纵方向</h3><p>无需填写朝向。A/B 表示相对垂直的两组；只有旧版记录含明确方位依据且无冲突时才显示绝对横纵方向。</p></div></div><div class="analysis-scroll"><table><thead><tr><th>道路名称</th><th>方向判断</th><th>参考线路</th></tr></thead><tbody id="analysis-roads"></tbody></table></div></div>
         <div class="form-card"><h3>道路之间的行驶关系</h3><p class="field-note">这些是站点间逐步录入的相邻道路关系，不代表已经核实实际交叉位置。每一次道路名称变化都会自动生成路口观察记录；具体形状及是否同一路口仍以站点关系或校对为依据。</p><div class="analysis-scroll"><table><thead><tr><th>道路组合</th><th>行驶关系</th><th>记录次数</th></tr></thead><tbody id="analysis-relations"></tbody></table></div></div>
         <div class="form-card"><h3>待人工核对</h3><p class="field-note">旧版复杂行驶描述、缺失行驶方式及矛盾关系均保留供核对。</p><div id="analysis-issues" class="issue-list"></div></div>
-        <div class="form-card note-card"><h3>全网线路示意图</h3><p>查看已保存线路的全网示意图。</p><button id="open-diagram" class="secondary">查看全网线路图</button></div>
+        <div class="form-card note-card"><h3>单线路示意图</h3><p>查看已保存线路的单线路示意图。</p><button id="open-diagram" class="secondary">查看单线路图</button></div>
       </div>
     </section>
     <section id="diagram" class="panel" hidden>
@@ -89,77 +89,26 @@
       <div class="form-card diagram-card">
         <div class="diagram-controls">
           <div id="line-controls" class="diagram-fields"><label>线路<select id="diagram-route" aria-label="图示线路"></select></label><label>方向<select id="diagram-direction" aria-label="图示方向"><option value="outbound">去程</option><option value="inbound">回程</option><option value="both" selected>去程＋回程（叠加）</option></select></label><label id="diagram-variant-wrap" hidden>线路走向<select id="diagram-variant" aria-label="线路走向版本"></select></label><button id="diagram-announcement" class="secondary" type="button">报站器</button><label class="network-selected-toggle"><input id="diagram-show-auto" type="checkbox"> 显示自动路口（点击校对）</label></div>
-          <div id="network-controls" class="network-controls" hidden>
-            <details id="network-picker" class="network-picker" open>
-              <summary id="network-picker-summary">选择显示线路</summary>
-              <div class="network-picker-fields">
-                <label>公交公司<select id="network-company" aria-label="线网公交公司"></select></label>
-                <label>时期<select id="network-period" aria-label="线网时期"></select></label>
-                <label class="network-search-field">搜索线路<input id="network-search" type="search" placeholder="线路编号、起终点、公司" autocomplete="off"></label>
-              </div>
-              <div class="network-picker-actions"><button id="network-select-all" type="button" class="small">全选筛选结果</button><button id="network-clear" type="button" class="small">清空选择</button><label class="network-selected-toggle"><input id="network-selected-only" type="checkbox"> 仅看已选</label></div>
-              <div id="network-route-list" class="network-route-list" role="group" aria-label="显示线路"></div><div id="network-variants" class="network-variants" hidden></div>
-            </details>
-            <div class="network-picker-actions network-apply-row"><button id="network-topology-open" class="secondary" type="button">路口校对</button><button id="network-apply" class="primary" type="button">绘制选中线路</button><button id="network-cancel" class="secondary" type="button" disabled>取消计算</button></div>
-            <p id="network-status" role="status" class="field-note network-status"></p>
-            <div class="network-picker-fields network-display-fields">
-              <label>显示范围<select id="network-component" aria-label="线网显示范围" disabled><option value="all">全网范围</option></select></label>
-              <label>标注模式<select id="network-detail" aria-label="线网标注模式"><option value="auto">自动（大线网轻量）</option><option value="light">轻量概览</option><option value="full">完整标注</option></select></label>
-            </div>
-            <label class="network-selected-toggle network-show-routes"><input id="network-show-routes" type="checkbox" checked> 显示站点停靠线路圆牌</label><label class="network-selected-toggle"><input id="network-show-junctions" type="checkbox"> 显示已确认路口（点击编辑）</label><label class="network-selected-toggle"><input id="network-show-auto" type="checkbox"> 显示自动路口（点击校对）</label><p id="network-station-info" class="field-note network-station-info" hidden></p>
-          </div>
           <div class="diagram-tools"><label class="virtual-check"><input id="diagram-show-virtual" type="checkbox" checked> 显示虚拟站</label><div class="diagram-zoom" role="group" aria-label="图示缩放"><button id="diagram-minus" aria-label="缩小">−</button><span id="diagram-scale">100%</span><button id="diagram-plus" aria-label="放大">＋</button><button id="diagram-fit">适应宽度</button></div>
           <div class="diagram-rotate" role="group" aria-label="图示旋转"><button id="diagram-rotate-left" type="button" aria-label="逆时针旋转90度" title="逆时针旋转90°">↶ 左转90°</button><button id="diagram-rotate-right" type="button" aria-label="顺时针旋转90度" title="顺时针旋转90°">↷ 右转90°</button><span id="diagram-angle" aria-live="polite">0°</span><button id="diagram-rotate-reset" type="button">复位方向</button></div></div>
         </div>
         <div id="diagram-summary" class="diagram-summary" role="status"></div>
         <div id="diagram-legend" class="diagram-legend"></div>
         <p id="diagram-gestures" class="field-note diagram-gestures">触摸板：双指捏合缩放、双指滑动平移；鼠标：拖动平移，Ctrl + 滚轮缩放。</p>
-        <div id="network-repair-toolbar" class="network-repair-toolbar" hidden>
-          <button id="network-repair-toggle" type="button" class="primary" aria-pressed="false">进入编辑模式</button>
-          <div id="network-edit-tools" class="network-edit-tools" hidden>
-            <div class="network-edit-heading"><strong>全网线路图 · 编辑模式</strong><button id="network-edit-undo" type="button" class="small secondary" disabled>撤销</button><button id="network-repair-close" type="button" class="small primary">完成</button></div>
-            <div class="network-edit-actions" role="group" aria-label="地图编辑工具">
-              <button type="button" data-edit-tool="junction" aria-pressed="true">＋ 路口</button>
-              <button type="button" data-edit-tool="link" aria-pressed="false" disabled>接入线路</button>
-              <button type="button" data-edit-tool="arm" aria-pressed="false" disabled>指定方向站点</button>
-              <button type="button" data-edit-tool="separate" aria-pressed="false">不相交</button>
-            </div>
-            <div class="network-edit-camera"><button id="network-edit-minus" type="button" aria-label="缩小">−</button><button id="network-edit-plus" type="button" aria-label="放大">＋</button><button id="network-edit-fit" type="button">全图</button><button id="network-edit-rotate" type="button">↷ 旋转</button><label class="network-edit-road-label"><span>定位道路</span><select id="network-repair-road" aria-label="定位道路"><option value="">选择道路</option></select></label><select id="network-repair-period" aria-label="编辑资料时期" hidden></select></div>
-            <p id="network-repair-hint" class="field-note" role="status">点路口或道路创建；拖动画布可平移。</p>
-          </div>
-        </div>
-        <div id="network-map-surface">
           <div id="diagram-canvas" class="diagram-canvas" tabindex="0" role="region" aria-label="交互图示画布" aria-describedby="diagram-gestures"><div id="diagram-stage" class="diagram-stage"></div></div>
-          <section id="network-repair" class="network-repair" hidden aria-label="地图内路口编辑">
-            <div class="network-edit-dock-head"><strong id="network-repair-context-title">选择要修改的位置</strong><button id="network-edit-dock-toggle" class="small secondary" type="button" aria-expanded="true">收起</button></div>
-            <div id="network-edit-dock-body" class="network-edit-dock-body">
-              <p id="network-repair-result" role="status" class="field-note"></p>
-              <div id="network-repair-context" hidden>
-                <div id="network-edit-positions" class="network-edit-positions"></div>
-                <label id="network-edit-hit-wrap" hidden>此处线路<select id="network-edit-hit-select" aria-label="此处线路"></select></label>
-              </div>
-              <div id="network-repair-editor"></div>
-              <p id="network-repair-status" role="status" class="field-note"></p>
-            </div>
-            <div class="network-edit-dock-footer"><button id="network-edit-delete" type="button" class="danger small" hidden>删除规则</button><button id="network-edit-cancel" type="button" class="secondary small" disabled>取消改动</button><button id="network-edit-save" type="button" class="primary" disabled>保存并重绘</button></div>
-          </section>
-        </div>
         <p id="diagram-note" class="field-note diagram-note"></p>
       </div>
       <div id="diagram-details" class="form-card" hidden></div>
       </div>
     </section>
-    <section id="network" class="panel" hidden>
-      <div class="page-head"><div><h2>全网线路示意图</h2><p>按需选择一条或多条已保存线路，再绘制线网。</p></div></div>
-    </section>
     <section id="topology" class="panel" hidden>
-      <div class="page-head"><div><h2>路口与道路校对</h2><p>每次左转、右转或直行进入不同道路都自动提取路口，归纳道路和邻近站点。缺少行驶动作的记录单独标示；确认形状和同一路口后用于绘图。不会修改线路站序。</p></div><button id="topology-back-network" type="button" class="secondary">返回全网图</button></div>
+      <div class="page-head"><div><h2>路口与道路校对</h2><p>每次左转、右转或直行进入不同道路都自动提取路口，归纳道路和邻近站点。缺少行驶动作的记录单独标示；确认形状和同一路口后用于绘图。不会修改线路站序。</p></div><button id="topology-back-diagram" type="button" class="secondary">返回单线路图</button></div>
       <div class="form-card" id="topology-workbench">
         <label class="topology-period-label">资料时期<select id="topology-period" aria-label="路口资料时期"></select></label>
         <details id="topology-route-picker" class="network-picker" open>
           <summary id="topology-route-summary">选择对照线路</summary>
           <div class="topology-fields"><label>搜索线路<input id="topology-route-search" type="search" placeholder="线路编号、公司、起终点"></label><label>仅看已选<input id="topology-route-selected" type="checkbox"></label></div>
-          <div class="network-picker-actions"><button id="topology-use-network" class="small secondary" type="button">载入全网已选</button><button id="topology-route-clear" class="small secondary" type="button">清空选择</button></div>
+          <div class="network-picker-actions"><button id="topology-route-clear" class="small secondary" type="button">清空选择</button></div>
           <div id="topology-route-list" class="network-route-list" role="group" aria-label="对照线路"></div>
         </details>
         <div class="workbench-toolbar"><button id="topology-workbench-add" type="button" class="primary small">＋ 新增路口规则</button><label>点站填写至<select id="topology-pick-slot" aria-label="点站填写方向"><option value="front">前 / 上</option><option value="right">右</option><option value="back">后 / 下</option><option value="left">左</option></select></label><button id="topology-workbench-edit" type="button" class="secondary small">查看规则编辑区</button></div>
@@ -278,7 +227,7 @@
   <p class="field-note">从公开仓库恢复不需要令牌。首次遇到已有仓库资料，或另一设备更新仓库时，自动写入会暂停，需先恢复或明确覆盖。未授权、网络失败时保留本机资料，并标示未同步。</p>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
-<script src="core.js?v=10.5.48"></script><script src="diagram.js?v=10.5.48"></script><script src="announcement.js?v=10.5.48"></script><script src="repo-sync.js?v=10.5.48"></script><script src="app.js?v=10.5.48"></script>
+<script src="core.js?v=10.5.49"></script><script src="diagram.js?v=10.5.49"></script><script src="announcement.js?v=10.5.49"></script><script src="repo-sync.js?v=10.5.49"></script><script src="app.js?v=10.5.49"></script>
 </body>
 </html>
 

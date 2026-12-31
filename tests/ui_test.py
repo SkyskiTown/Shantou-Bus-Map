@@ -20,23 +20,6 @@ with sync_playwright() as p:
     page.goto("http://127.0.0.1:8765/")
     page.wait_for_function("document.getElementById('route-count').textContent==='0'")
 
-    def draw_network(page, only=None, clear=False):
-        # A network tab is intentionally lightweight until explicit selection.
-        if page.locator("#network-picker").get_attribute("open") is None:
-            page.click("#network-picker-summary")
-        if clear and page.locator("#network-clear").is_enabled():
-            page.click("#network-clear")
-        if only is None:
-            if page.locator("#network-select-all").is_enabled():
-                page.click("#network-select-all")
-        else:
-            if page.locator("#network-clear").is_enabled():
-                page.click("#network-clear")
-            page.locator("#network-route-list input[type=checkbox]").nth(only).check()
-        page.click("#network-apply")
-        expect(page.locator("#diagram-canvas [data-network-schematic=true] svg")).to_have_count(1, timeout=30000)
-        expect(page.locator("#network-cancel")).to_be_disabled(timeout=30000)
-
     def rows(direction):
         return page.locator(f"#{direction}-rows .station-row")
 
@@ -347,20 +330,13 @@ with sync_playwright() as p:
     assert multi.locator("#diagram-canvas svg").count()==1
     assert "回程暂无完整站点" in multi.locator("#diagram-note").inner_text()
     multi.select_option("#diagram-direction","outbound")
-    multi.click("#tab-network")
-    assert multi.locator("#network").is_visible()
-    assert not multi.locator("#diagram").is_visible()
-    assert not multi.locator("#route-sidebar").is_visible()
-    assert multi.locator("#network #network-controls").is_visible()
-    assert not multi.locator("#line-controls").is_visible()
-    assert multi.locator("#tab-network").get_attribute("aria-current")=="page"
-    assert "勾选上方线路" in multi.locator("#diagram-canvas").inner_text()
+    # Removed feature: no network entry, panel, selection or editing controls.
+    assert multi.locator("#tab-network,#network,#network-controls,#network-repair").count()==0
+    assert multi.get_by_role("button",name="全网线路图",exact=True).count()==0
     multi.click("#tab-diagram")
     assert multi.locator("#diagram").is_visible()
     assert not multi.locator("#network").is_visible()
-    assert multi.locator("#route-sidebar").is_visible()
     assert multi.locator("#diagram #line-controls").is_visible()
-    assert not multi.locator("#network-controls").is_visible()
     assert multi.locator("#tab-diagram").get_attribute("aria-current")=="page"
     multi.screenshot(path="/tmp/shantou-route-diagram-test.png",full_page=True)
     multi.click("#tab-entry")
@@ -385,49 +361,11 @@ with sync_playwright() as p:
     assert "乙路" in multi.locator("#analysis-roads").inner_text()
     assert "丙路" in multi.locator("#analysis-roads").inner_text()
     multi.click("#open-diagram")
-    assert multi.locator("#tab-network").get_attribute("aria-current")=="page"
-    assert multi.get_by_role("button",name="全网线路图",exact=True).count()==1
-    assert multi.locator("#diagram-canvas svg").count()==0
-    draw_network(multi)
-    assert multi.locator("#diagram-canvas [data-network-schematic=true] svg").count()==1
-    assert multi.locator("#diagram-canvas .network-node, #diagram-canvas .network-edge").count()==0
-    assert multi.locator("#diagram-canvas .network-station").count()==2
-    assert multi.locator("#diagram-canvas .network-corridor").count()==6
-    assert multi.locator("#diagram-canvas .direction-arrow").count()==6
-    assert "4 条道路" in multi.locator("#diagram-summary").inner_text()
+    expect(multi.locator("#tab-diagram")).to_have_attribute("aria-current","page")
+    expect(multi.locator("#diagram-canvas svg")).to_have_count(1)
     assert multi.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==line_color
-    # Every road name is attached to its own physical road edge, including
-    # the road before a turn and a straight transition to a differently named road.
-    def check_road_labels(page):
-        roads=page.locator("#diagram-canvas .network-road-label").evaluate_all("(els)=>els.map(e=>e.getAttribute('data-road'))")
-        assert set(roads)=={"甲路","乙路","丙路","丁路"},roads
-        assert page.locator("#diagram-canvas .network-road-label .road-label-leader").count()==len(roads)
-        anchors=page.locator("#diagram-canvas .network-road-label").evaluate_all("""els=>els.map(e=> {
-          const road=e.dataset.road,p=[+e.dataset.anchorX,+e.dataset.anchorY];
-          const lines=Array.from(document.querySelectorAll('.network-corridor')).filter(g=>g.dataset.road===road).flatMap(g=>Array.from(g.querySelectorAll('polyline')));
-          const d=(a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((p[0]-a.x)*dx+(p[1]-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(p[0]-a.x-t*dx,p[1]-a.y-t*dy)};
-          return lines.some(line=>{const pts=Array.from(line.points);return pts.slice(1).some((b,i)=>d(pts[i],b)<.003)});
-        })""")
-        assert all(anchors),anchors
-        boxes=page.locator("#diagram-canvas .network-road-label text").evaluate_all("(els)=>els.map(e=>{const r=e.getBBox();return [r.x,r.y,r.width,r.height]})")
-        assert all(not(a[0]<b[0]+b[2] and a[0]+a[2]>b[0] and a[1]<b[1]+b[3] and a[1]+a[3]>b[1]) for i,a in enumerate(boxes) for b in boxes[:i]),boxes
-    check_road_labels(multi)
-    before_path=multi.locator("#diagram-canvas .route-line").first.get_attribute("points")
-    multi.click("#diagram-rotate-right")
-    assert multi.locator("#diagram-angle").inner_text()=="90°"
-    assert multi.locator("#diagram-canvas .route-line").first.get_attribute("points")!=before_path
-    assert multi.locator("#diagram-canvas .network-station").count()==2
-    assert multi.locator("#diagram-canvas .network-corridor").count()==6
-    check_road_labels(multi)
-    multi.click("#diagram-fit")
     assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    multi.click("#diagram-rotate-reset")
-    assert multi.locator("#diagram-angle").inner_text()=="0°"
-    assert multi.locator("#diagram-canvas .route-line").first.get_attribute("points")==before_path
-    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    multi.screenshot(path="/tmp/shantou-route-network-mobile-test.png",full_page=True)
     multi.set_viewport_size({"width":1366,"height":950})
-    multi.screenshot(path="/tmp/shantou-route-network-test.png",full_page=True)
     # Another line sharing the destination station and road, plus a new road.
     multi.click("#tab-entry")
     multi.click("#new-route")
@@ -441,18 +379,8 @@ with sync_playwright() as p:
     all_rows.nth(1).locator('[data-field=movement]').select_option("右转")
     multi.click("#save-route")
     multi.click("#tab-diagram")
-    multi.click("#tab-network")
-    assert multi.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    assert multi.locator("#network #diagram-canvas").is_visible()
-    draw_network(multi)
-    assert "5 条道路" in multi.locator("#diagram-summary").inner_text()
-    assert multi.locator("#diagram-canvas .network-station").count()==3
-    assert multi.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==1
-    assert multi.locator("#diagram-canvas .network-fragment").count()==1
-    assert "2 条线路" in multi.locator("#diagram-summary").inner_text()
-    draw_network(multi, only=1)
-    assert "2 条道路" in multi.locator("#diagram-summary").inner_text()
-    assert multi.locator("#diagram-canvas .network-station").count()==2
+    expect(multi.locator("#diagram-canvas svg")).to_have_count(1)
+    assert multi.locator("#diagram-route option").count()==3
     # Bidirectional reverse copying preserves list length and all turning steps;
     # a filled direction is never overwritten.
     copying=browser.new_context(viewport={"width":390,"height":844}).new_page()
@@ -548,13 +476,6 @@ with sync_playwright() as p:
     copying.screenshot(path="/tmp/shantou-route-overlay-mobile-test.png",full_page=True)
     assert copying.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
     assert copying.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes[0]")==copied
-    copying.click("#tab-network")
-    draw_network(copying)
-    lanes=copying.locator("#diagram-canvas .network-route-lane")
-    assert lanes.count()>0
-    assert all(v=="1,-1" for v in lanes.evaluate_all("(els)=>els.map(e=>e.dataset.directions)"))
-    assert copying.locator("#diagram-canvas .direction-arrow").count()==2*lanes.count()
-    assert copying.locator("#diagram-canvas .network-station").count()==3
     # A second route shares a road link and receives its own color, also in the single-line view.
     copying.click("#tab-entry")
     copying.click("#new-route")
@@ -568,23 +489,10 @@ with sync_playwright() as p:
     out.nth(1).locator('[data-field=movement]').select_option("掉头")
     copying.click("#save-route")
     copying.click("#tab-diagram")
-    copying.click("#tab-network")
-    draw_network(copying)
-    lanes=copying.locator("#diagram-canvas .network-route-lane")
-    colors=lanes.evaluate_all("(els)=>[...new Set(els.map(e=>e.querySelector('.route-line').getAttribute('stroke')))]")
-    assert len(colors)==2 and color_out in colors
-    assert copying.locator("#diagram-canvas .network-corridor[data-lane-count=\"2\"]").count()>0
-    assert copying.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==2
-    assert copying.locator("#diagram-canvas .network-station").count()==3
-    # Both colors share actual endpoints, then fan out along their common corridor.
-    for edge in copying.locator("#diagram-canvas .network-corridor[data-lane-count=\"2\"]").all():
-        paths=edge.locator(".route-line").evaluate_all("(els)=>els.map(e=>e.getAttribute('points').split(' '))")
-        assert paths[0][0]==paths[1][0] and paths[0][-1]==paths[1][-1] and paths[0]!=paths[1]
-    draw_network(copying, only=1)
+    copying.select_option("#diagram-route",index=2)
+    copying.select_option("#diagram-direction","outbound")
     color_second=copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")
     assert color_second!=color_out
-    copying.click("#tab-diagram")
-    copying.select_option("#diagram-route",index=2)
     copying.select_option("#diagram-direction","outbound")
     assert copying.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==color_second
     assert copying.locator("#diagram-canvas .direction-arrow").count()==1
@@ -625,9 +533,6 @@ with sync_playwright() as p:
     partial.screenshot(path="/tmp/shantou-route-partial-overlap-test.png",full_page=True)
     partial.select_option("#diagram-direction","inbound")
     assert partial.locator('.diagram-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
-    partial.click("#tab-network")
-    draw_network(partial)
-    assert partial.locator('.network-station[data-station-name="仅回程"][data-stop-service="inbound-only"] .single-stop-ring').count()==1
     # Partial historical road entry cannot establish one-way service even if
     # both source lists contain named stops.
     missing_data=json.loads(json.dumps(partial_data))
@@ -638,9 +543,6 @@ with sync_playwright() as p:
     missing.goto("http://127.0.0.1:8765/")
     missing.click("#tab-diagram")
     assert missing.locator(".overlay-station .single-stop-ring").count()==0
-    missing.click("#tab-network")
-    draw_network(missing)
-    assert missing.locator(".network-station .single-stop-ring").count()==0
 
 
     # Mobile terminal overlap regression: two different approaches to the
@@ -667,93 +569,20 @@ with sync_playwright() as p:
     assert all(a[0]*b[1]-a[1]*b[0]==-1 for a,b in zip(back,back[1:]))
     terminal.screenshot(path="/tmp/shantou-route-terminal-approach-test.png",full_page=True)
 
-    # All unrelated fragments remain in one SVG and the range selector can isolate one.
-    isolated=browser.new_context(viewport={"width":1366,"height":950}).new_page()
     def net_route(rid,stops):
         return {"id":rid,"number":rid,"start":stops[0]["station"],"end":stops[-1]["station"],"outbound":{"heading":"","stops":stops},"inbound":{"heading":"","stops":[]}}
-    fixtures=[net_route("甲线",[ps("甲","甲路"),ps("乙","甲路","直行")]),net_route("乙线",[ps("乙","甲路"),ps("丙","乙路","左转")]),net_route("独立线",[ps("另站","甲路"),ps("另终点","甲路","直行")])]
-    dataset={"format":"shantou-bus-route-records","version":1,"routes":fixtures,"draft":fixtures[0],"draftRevision":2}
-    isolated.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(dataset,ensure_ascii=False))+")")
-    isolated.goto("http://127.0.0.1:8765/")
-    # Open the top-level network directly, without selecting a route or opening a line diagram.
-    initial_draft=isolated.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")
-    isolated.click("#tab-network")
-    assert isolated.locator("#network").is_visible()
-    assert isolated.locator("#diagram-canvas svg").count()==0
-    assert isolated.locator("#network-route-list input:checked").count()==0
-    assert not isolated.locator("#route-sidebar").is_visible()
-    assert isolated.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==initial_draft
-    # Apply an arbitrary subset, then search without discarding the selection.
-    isolated.locator("#network-route-list input[type=checkbox]").nth(0).check()
-    isolated.locator("#network-route-list input[type=checkbox]").nth(2).check()
-    isolated.fill("#network-search","不存在的线路")
-    expect(isolated.locator("#network-picker-summary")).to_contain_text("已选 2 条")
-    isolated.check("#network-selected-only")
-    isolated.fill("#network-search","")
-    expect(isolated.locator("#network-route-list input:checked")).to_have_count(2)
-    isolated.click("#network-apply")
-    expect(isolated.locator("#diagram-canvas .network-station")).to_have_count(4)
-    isolated.click("#tab-entry")
-    isolated.click("#tab-network")
-    expect(isolated.locator("#network-picker-summary")).to_contain_text("已选 2 条")
-    expect(isolated.locator("#diagram-canvas .network-station")).to_have_count(4)
-    isolated.click("#network-picker-summary")
-    isolated.uncheck("#network-selected-only")
-    draw_network(isolated)
-    assert isolated.locator("#diagram-canvas svg").count()==1
-    assert isolated.locator("#diagram-canvas .network-fragment").count()==2
-    assert isolated.locator("#diagram-canvas .network-station").count()==5
-    assert isolated.locator("#diagram-canvas .network-station[data-route-count=\"2\"]").count()==1
-    isolated.select_option("#network-component","1")
-    assert isolated.locator("#diagram-canvas .network-fragment").count()==1
-    assert isolated.locator("#diagram-canvas .network-station").count()==2
-    isolated.select_option("#network-component","all")
-    # Route number circles are deduplicated per selected line and stay in light mode.
-    shared_station=isolated.locator('.network-station[data-station-name="乙"]')
-    expect(shared_station.locator(".network-stop-route")).to_have_count(2)
-    assert set(shared_station.locator(".network-stop-route").evaluate_all("(els)=>els.map(e=>e.dataset.routeNumber)"))=={"甲线","乙线"}
-    isolated.uncheck("#network-show-routes")
-    expect(isolated.locator(".network-stop-route")).to_have_count(0)
-    isolated.check("#network-show-routes")
-    expect(shared_station.locator(".network-stop-route")).to_have_count(2)
-    isolated.select_option("#network-detail","light")
-    assert isolated.locator("#diagram-canvas .network-fast-lane").count()>0
-    assert isolated.locator("#diagram-canvas .network-fast-arrows").count()>0
-    assert isolated.locator("#diagram-canvas .network-station").count()==5
-    assert isolated.locator("#diagram-canvas .network-road-label").count()==0
-    expect(shared_station.locator(".network-stop-route")).to_have_count(2)
-    expect(isolated.locator(".network-station-label")).to_have_count(5)
-    assert isolated.locator(".network-fast-badge-circles").count()>0
-    isolated.select_option("#network-detail","full")
-    assert isolated.locator("#diagram-canvas .network-road-label").count()>0
-    isolated.click("#diagram-fit")
-    isolated.screenshot(path="/tmp/shantou-route-whole-network-test.png",full_page=True)
 
-    # Real reported 2013 three-route screenshot: the same four-arm junction
-    # is rendered from the worker's model in the mobile viewport.
+    # Real 2013 routes: review existing road-junction data independently.
     crossing=browser.new_context(viewport={"width":390,"height":844}).new_page()
     exact_routes=json.loads((Path(__file__).parent/"fixtures"/"network-2013-2-5-7.json").read_text(encoding="utf-8"))
     cross_data={"format":"shantou-bus-route-records","version":1,"routes":exact_routes,"draft":exact_routes[0],"draftRevision":2}
     crossing.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(cross_data,ensure_ascii=False))+")")
     crossing.goto("http://127.0.0.1:8765/")
-    crossing.click("#tab-network")
-    draw_network(crossing)
-    expect(crossing.locator("#diagram-summary")).to_contain_text("3 条线路")
-    expect(crossing.locator("#diagram-summary")).to_contain_text("63 个站点")
-    expect(crossing.locator("#diagram-canvas")).to_contain_text("金砂公园")
-    turns=crossing.evaluate("""() => networkModel.components.flatMap(c=>c.layers)
-      .filter(l=>['import-20130504-2','import-20130504-5'].includes(l.routeId))
-      .flatMap(l=>l.chunk.segments.filter(s=>s.edgeRoads.length===2&&s.edgeRoads.includes('汕樟路')&&s.edgeRoads.some(r=>['金砂中路','金砂西路'].includes(r))))
-      .map(s=>s.points[1])""")
-    assert len(turns)==4 and all(p==turns[0] for p in turns), turns
-    assert crossing.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    # Turn on confirmed junction markers, then edit a road junction record.
-    crossing.check("#network-show-junctions")
-    expect(crossing.locator(".network-junction")).to_have_count(1)
-    crossing.check("#network-show-auto")
-    assert crossing.locator(".auto-junction-marker").count()>20
-    assert crossing.evaluate("networkModel.autoJunctionStatus.reduce((n,j)=>n+j.refs,0)")==69
     stored_routes=crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    crossing.click("#tab-topology")
+    expect(crossing.locator("#topology-period")).to_have_value("2013年资料")
+    for item in crossing.locator("#topology-route-list input[type=checkbox]").all():
+        item.check()
     crossing.click("#tab-topology")
     expect(crossing.locator("#topology-period")).to_have_value("2013年资料")
     expect(crossing.locator("#topology-maps .workbench-map-card")).to_have_count(3)
@@ -780,8 +609,8 @@ with sync_playwright() as p:
     saved_topology=crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology")
     assert len(saved_topology["junctions"])==2
     assert crossing.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==stored_routes
-    crossing.click("#topology-back-network")
-    expect(crossing.locator(".network-junction")).to_have_count(2,timeout=30000)
+    crossing.click("#topology-back-diagram")
+    expect(crossing.locator("#diagram-canvas svg")).to_have_count(1)
     crossing.reload()
     crossing.click("#tab-topology")
     expect(crossing.locator("#topology-list [data-junction-id]")).to_have_count(2)
@@ -844,10 +673,9 @@ with sync_playwright() as p:
     expect(review.locator("#topology-list [data-junction-id]")).to_have_count(1)
     assert review.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==before_routes
     assert review.evaluate("""() => resolvedTopology().automatic.flatMap(g=>g.refs).some(r=>r.routeId==='workbench-c'&&r.manualId)""")
-    review.click("#tab-network")
-    draw_network(review,only=2)
-    expect(review.locator("#diagram-summary")).to_contain_text("1 条线路")
-    assert review.evaluate("networkModel.junctionStatus.some(j=>j.locations===1)")
+    review.click("#topology-back-diagram")
+    review.select_option("#diagram-route","saved:workbench-c")
+    expect(review.locator("#diagram-canvas svg")).to_have_count(1)
     review.click("#tab-topology")
     expect(review.locator("#topology-maps .workbench-map-card")).to_have_count(2)
     assert review.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
@@ -912,192 +740,7 @@ with sync_playwright() as p:
     placer.screenshot(path="/tmp/shantou-route-junction-placement-test.png",full_page=True)
     placer.close()
 
-    # Local repair starts from the actual 2013 routes 1 and 2 (which have
-    # disjoint stops/junctions on Shanzhang Road and no automatic conflict).
-    repair=browser.new_context(viewport={"width":390,"height":844}).new_page()
-    repair_routes=json.loads((Path(__file__).parent/"fixtures"/"network-2013-1-2.json").read_text(encoding="utf-8"))
-    repair_data={"format":"shantou-bus-route-records","version":1,"routes":repair_routes,"draft":repair_routes[0],"draftRevision":2,"topology":{"junctions":[],"separations":[]}}
-    repair.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(repair_data,ensure_ascii=False))+")")
-    repair_errors=[]
-    repair.on("pageerror",lambda e:repair_errors.append(str(e)))
-    repair.goto("http://127.0.0.1:8765/")
-    repair_stored=repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
-    repair.click("#tab-network")
-    draw_network(repair)
-    expect(repair.locator("#diagram-summary")).to_contain_text("2 条线路")
-    repair.click("#network-repair-toggle")
-    repair.select_option("#network-repair-road","汕樟路")
-    expect(repair.locator("#diagram-workspace")).to_have_class(re.compile("network-map-editing"))
-    expect(repair.locator("#network-edit-tools")).to_be_visible()
-    assert repair.evaluate("""() => {
-      const c=document.querySelector('#diagram-canvas').getBoundingClientRect();
-      return c.top>=0&&c.bottom<=innerHeight+1&&c.height>200;
-    }""")
-    # Directly click a through point on actual route 2. No source list or
-    # separate topology workbench is needed.
-    def map_point(route_id,road):
-        return repair.evaluate("""([id,road]) => {
-          const edges=networkRepairLayout.groups.flatMap(g=>g.edges).filter(e=>e.road===road&&e.lanes.some(l=>l.routeId===id));
-          const e=edges.sort((a,b)=>Math.hypot(b.b.x-b.a.x,b.b.y-b.a.y)-Math.hypot(a.b.x-a.a.x,a.b.y-a.a.y))[0];
-          const q={x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2};repairCenter(q);
-          const svg=document.querySelector('#diagram-stage svg'),p=new DOMPoint(q.x,q.y).matrixTransform(svg.getScreenCTM());return [p.x,p.y];
-        }""",[route_id,road])
-    # One direct tap selects a road position. No separate aiming mode.
-    centered=map_point("import-20130504-2","汕樟路")
-    canvas=repair.locator("#diagram-canvas").bounding_box()
-    assert abs(centered[0]-(canvas["x"]+canvas["width"]/2))<.5
-    assert abs(centered[1]-(canvas["y"]+canvas["height"]/2))<.5
-    repair.mouse.click(*centered)
-    expect(repair.locator("#network-repair-editor #topology-form")).to_be_visible()
-    expect(repair.locator("#topology-shape")).to_have_value("straight")
-    expect(repair.locator('[data-arm="front"] [data-arm-road]')).to_have_value("汕樟路")
-    expect(repair.locator('[data-arm="back"] [data-arm-road]')).to_have_value("汕樟路")
-    expect(repair.locator("#network-edit-positions")).to_contain_text("2路")
-    assert repair.evaluate("""() => {
-      const c=document.querySelector('#diagram-canvas').getBoundingClientRect();
-      return c.top>=0&&c.bottom<=innerHeight+1&&c.height>200;
-    }""")
-    # The example links the two sources only in this throwaway test project.
-    repair.click('[data-edit-tool="link"]')
-    repair.mouse.click(*map_point("import-20130504-1","汕樟路"))
-    expect(repair.locator("#network-edit-positions")).to_contain_text("1路")
-    repair.click("#network-edit-save")
-    expect(repair.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
-    expect(repair.locator("#diagram-summary")).to_contain_text("2 条线路")
-    expect(repair.locator("#diagram-workspace")).to_have_class(re.compile("network-map-editing"))
-    assert repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==repair_stored
-    locs=repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions[0].locations")
-    assert {l["routeId"] for l in locs}=={"import-20130504-1","import-20130504-2"}
-    assert all(l["passageRoad"]=="汕樟路" for l in locs)
-    # Existing rule can be edited directly on the same map.
-    repair.evaluate("""() => {
-      const m=document.querySelector('.network-junction rect');const xy=m.getAttribute('transform').match(/rotate\(45 ([\d.-]+) ([\d.-]+)/);repairCenter({x:Number(xy[1]),y:Number(xy[2])})
-    }""")
-    repair.locator(".network-junction rect").first.click(force=True)
-    expect(repair.locator("#network-repair-editor #topology-form")).to_be_visible()
-    expect(repair.locator("#network-edit-positions")).to_contain_text("1路")
-    repair.click("#network-edit-cancel")
-    expect(repair.locator("#network-repair-editor #topology-form")).to_be_hidden()
-    repair.screenshot(path="/tmp/shantou-route-network-edit-mobile-test.png")
-    repair.click("#network-repair-close")
-    repair.click("#tab-topology")
-    expect(repair.locator("#topology-list [data-junction-id]")).to_have_count(1)
-    assert repair.locator(".topology-workbench-layout #topology-form").count()==1
-    assert repair.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    assert not repair_errors,repair_errors
-    repair.screenshot(path="/tmp/shantou-route-local-repair-test.png",full_page=True)
-    repair.close()
-
-    snap=browser.new_context(viewport={"width":390,"height":844}).new_page()
-    a=net_route("cross-a",[ps("共同站","纵路"),ps("甲1","纵路","直行"),ps("甲2","纵路","直行"),ps("甲3","纵路","直行"),ps("甲4","纵路","直行"),ps("甲5","纵路","直行")])
-    b=net_route("cross-b",[ps("共同站","纵路"),ps("乙1","甲横路","右转"),ps("乙2","旁路","左转"),ps("乙3","乙横路","左转"),ps("乙4","乙横路","直行"),ps("乙5","乙横路","直行")])
-    a.update(number="1",period="交点测试");b.update(number="2",period="交点测试")
-    source={"format":"shantou-bus-route-records","version":1,"routes":[a,b],"draft":a,"draftRevision":2,"topology":{"junctions":[],"separations":[]}}
-    snap.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(source,ensure_ascii=False))+")")
-    snap_errors=[]
-    snap.on("pageerror",lambda e:snap_errors.append(str(e)))
-    snap.goto("http://127.0.0.1:8765/")
-    pristine=snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
-    snap.click("#tab-network")
-    draw_network(snap)
-    snap.click("#network-repair-toggle")
-    assert snap.locator("#network-aim-toggle,#network-aim-crosshair").count()==0
-    pt=snap.evaluate("""() => {
-      const edges=networkRepairLayout.groups.flatMap(g=>g.edges),a=edges.find(e=>e.road==='纵路'&&e.lanes.some(l=>l.routeId==='cross-a')&&edges.some(b=>b.road==='乙横路'&&b.a.x>aMin(e)&&b.a.x<aMax(e)));
-      function aMin(e){return Math.min(e.a.x,e.b.x)}
-      function aMax(e){return Math.max(e.a.x,e.b.x)}
-      const b=edges.find(e=>e.road==='乙横路'&&Math.min(e.a.y,e.b.y)<a.a.y&&Math.max(e.a.y,e.b.y)>a.a.y);
-      const q={x:b.a.x,y:a.a.y};repairCenter(q);
-      const c=new DOMPoint(q.x,q.y).matrixTransform(document.querySelector('#diagram-stage svg').getScreenCTM());
-      return {q,raw:[c.x+6,c.y+4]};
-    }""")
-    snap.mouse.click(*pt["raw"])
-    expect(snap.locator("#network-repair-editor #topology-form")).to_be_visible()
-    expect(snap.locator("#topology-shape")).to_have_value("cross")
-    expect(snap.locator("#network-edit-positions")).to_contain_text("1路")
-    expect(snap.locator("#network-edit-positions")).to_contain_text("2路")
-    picked=snap.evaluate("""() => ({point:networkRepairContext.point,snapped:networkRepairContext.snapped,locations:[...networkRepairChosen.values()].map(l=>({id:l.routeId,p:repairLocationPoint(l)}))})""")
-    assert picked["snapped"] and math.hypot(picked["point"]["x"]-pt["q"]["x"],picked["point"]["y"]-pt["q"]["y"])<.0001,picked
-    assert {l["id"] for l in picked["locations"]}=={"cross-a","cross-b"},picked
-    for l in picked["locations"]:
-        assert math.hypot(l["p"]["x"]-pt["q"]["x"],l["p"]["y"]-pt["q"]["y"])<.0001,l
-    expect(snap.locator("[data-repair-highlight] circle")).to_have_count(1)
-    marker=snap.locator("[data-network-pick=active]")
-    assert abs(float(marker.get_attribute("cx"))-pt["q"]["x"])<.0001
-    assert abs(float(marker.get_attribute("cy"))-pt["q"]["y"])<.0001
-    # Exact intersection is a draft only until normal save.
-    assert snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions.length")==0
-    snap.screenshot(path="/tmp/shantou-route-crossing-snap-test.png")
-    snap.click("#network-edit-save")
-    expect(snap.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
-    assert snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==pristine
-    saved=snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions[0]")
-    assert len(saved["locations"])==2 and saved["shape"]=="cross",saved
-    assert not snap_errors,snap_errors
-    snap.close()
-
-    # Selecting by period is a hard gate, even with stored checkmarks,
-    # "only selected", different companies, unknown dates and an applied diagram.
-    period_page=browser.new_context(viewport={"width":390,"height":844}).new_page()
-    old2=net_route("old-2",[ps("公园头","中山路"),ps("金凤坛","中山路","直行"),ps("小公园","国平路","左转")])
-    old2["inbound"]["stops"]=[ps("小公园","国平路"),ps("金凤坛","中山路","右转"),ps("公园头","中山路","直行")]
-    old2.update(number="2",company="公交总公司",period="2013年资料")
-    old3=net_route("old-3",[ps("旧三路首站","三路"),ps("旧三路终点","三路","直行")])
-    old3.update(number="3",company="公交总公司",period="2013年资料")
-    new2=net_route("other-2",[ps("另一资料首站","中山路"),ps("另一资料终点","中山路","直行")])
-    new2.update(number="2",period="欣欣旅游网资料（年代待考）")
-    new3=net_route("other-3",[ps("另一三路首站","三路"),ps("另一三路终点","三路","直行")])
-    new3.update(number="3",period="欣欣旅游网资料（年代待考）")
-    source={"format":"shantou-bus-route-records","version":1,"routes":[old2,old3,new2,new3],"draft":old2,"draftRevision":2}
-    period_page.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(source,ensure_ascii=False))+")")
-    period_page.goto("http://127.0.0.1:8765/")
-    original_data=period_page.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")
-    period_page.click("#tab-network")
-    expect(period_page.locator("#network-period")).to_have_value("period:2013年资料")
-    expect(period_page.locator("#network-route-list input")).to_have_count(2)
-    expect(period_page.locator('#network-route-list input[data-network-id^="other-"]')).to_have_count(0)
-    draw_network(period_page)
-    expect(period_page.locator("#diagram-summary")).to_contain_text("2013年资料 · 2 条线路")
-    expect(period_page.locator("#diagram-canvas")).not_to_contain_text("另一资料首站")
-    period_page.click("#network-picker-summary")
-    period_page.select_option("#network-period","period:欣欣旅游网资料（年代待考）")
-    expect(period_page.locator("#network-route-list input:checked")).to_have_count(0)
-    expect(period_page.locator("#network-picker-summary")).to_contain_text("已选 0 条")
-    expect(period_page.locator("#diagram-canvas svg")).to_have_count(0)
-    expect(period_page.locator("#network-variants select")).to_have_count(0)
-    period_page.check("#network-selected-only")
-    expect(period_page.locator("#network-route-list input")).to_have_count(0)
-    period_page.uncheck("#network-selected-only")
-    draw_network(period_page)
-    expect(period_page.locator("#diagram-summary")).to_contain_text("欣欣旅游网资料（年代待考） · 2 条线路")
-    expect(period_page.locator("#diagram-canvas")).not_to_contain_text("公园头")
-    period_page.click("#network-picker-summary")
-    period_page.select_option("#network-period","period:2013年资料")
-    expect(period_page.locator("#network-route-list input:checked")).to_have_count(2)
-    expect(period_page.locator("#network-variants select[data-variant-route=old-2]")).to_have_count(1)
-    expect(period_page.locator("#diagram-canvas svg")).to_have_count(0)
-    draw_network(period_page)
-    expect(period_page.locator("#diagram-canvas")).not_to_contain_text("另一资料首站")
-    period_page.click("#network-picker-summary")
-    period_page.select_option("#network-period","compare-all")
-    expect(period_page.locator("#network-route-list input")).to_have_count(4)
-    expect(period_page.locator("#network-route-list input:checked")).to_have_count(0)
-    draw_network(period_page)
-    expect(period_page.locator("#diagram-summary")).to_contain_text("跨时期比较（全部版本） · 4 条线路")
-    expect(period_page.locator("#diagram-canvas")).to_contain_text("另一资料首站")
-    expect(period_page.locator("#diagram-canvas")).to_contain_text("公园头")
-    period_page.click("#network-picker-summary")
-    period_page.select_option("#network-period","period:欣欣旅游网资料（年代待考）")
-    expect(period_page.locator("#diagram-canvas svg")).to_have_count(0)
-    expect(period_page.locator("#network-route-list input:checked")).to_have_count(2)
-    expect(period_page.locator("#network-route-list input[data-network-id^='old-']")).to_have_count(0)
-    draw_network(period_page)
-    expect(period_page.locator("#diagram-canvas")).not_to_contain_text("公园头")
-    assert period_page.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==original_data
-    assert period_page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    period_page.close()
-
-    # Diagram-only short-turn variants, selected consistently in both views.
+    # Diagram-only short-turn variants in the single-route view.
     short2=net_route("short2",[ps("公园头","中山路"),ps("金凤坛","中山路","直行"),ps("小公园","国平路","左转")])
     short2["number"]="2"
     short2["inbound"]["stops"]=[ps("小公园","国平路"),ps("金凤坛","中山路","右转"),ps("公园头","中山路","直行")]
@@ -1116,17 +759,8 @@ with sync_playwright() as p:
     expect(variants.locator('.overlay-station[data-station-name="金凤坛"]')).to_have_count(1)
     expect(variants.locator('.overlay-lines .diagram-segment[data-movement="环岛掉头"]')).to_have_count(1)
     assert variants.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
-    variants.click("#tab-network")
-    variants.locator('#network-route-list input[data-network-id="short2"]').check()
-    expect(variants.locator('#network-variants select[data-variant-route="short2"]')).to_have_value("jinfeng-east")
-    variants.click("#network-apply")
-    expect(variants.locator('.network-station[data-station-name="金凤坛"] .network-stop-route[data-route-number="2"]')).to_have_count(1)
-    expect(variants.locator('.network-station[data-station-name="小公园"]')).to_have_count(0)
-    variants.click("#network-picker-summary")
-    variants.select_option('#network-variants select[data-variant-route="short2"]',"original")
-    variants.click("#network-apply")
-    expect(variants.locator('.network-station[data-station-name="小公园"]')).to_have_count(1)
-    variants.click("#tab-diagram")
+    variants.select_option("#diagram-variant","original")
+    expect(variants.locator('.overlay-station[data-station-name="小公园"]')).to_have_count(1)
     variants.select_option("#diagram-route","saved:short11")
     variants.select_option("#diagram-variant","queshi-short")
     expect(variants.locator('.overlay-station[data-station-name="礐石中专"]')).to_have_count(0)
@@ -1160,13 +794,6 @@ with sync_playwright() as p:
     assert set(collision.locator(".overlay-road-label").evaluate_all("(els)=>els.map(e=>e.dataset.road)"))=={"甲路","乙路"}
     assert collision.locator(".overlay-road-label .road-label-leader").count()==collision.locator(".overlay-road-label").count()
     collision.screenshot(path="/tmp/shantou-route-distinct-overlay-test.png",full_page=True)
-    collision.click("#tab-network")
-    draw_network(collision)
-    assert collision.locator(".network-station").count()==8
-    assert collision.locator('.network-station[data-station-name="共同起点"][data-route-count="3"]').count()==1
-    assert collision.locator('.network-corridor[data-lane-count="2"],.network-corridor[data-lane-count="3"]').count()==0
-    assert_marker_spacing(".network-station > circle:first-of-type")
-    collision.screenshot(path="/tmp/shantou-route-distinct-network-test.png",full_page=True)
 
     # Insert directly between stations in either direction, with no shifting
     # or rewriting of the existing intermediate driving steps.
@@ -1324,22 +951,6 @@ with sync_playwright() as p:
     history.select_option("#diagram-route","saved:"+versions[1]["id"])
     assert "新站" in history.locator("#diagram-details").inner_text()
     assert history.locator("#diagram-canvas .route-line").first.get_attribute("stroke")==old_color
-    history.click("#tab-network")
-    draw_network(history)
-    assert history.locator("#diagram-canvas .network-station").count()==2
-    history.click("#network-picker-summary")
-    history.select_option("#network-period","period:2018年版")
-    history.select_option("#network-company","company:甲公司")
-    draw_network(history,clear=True)
-    assert "旧站" in history.locator("#diagram-canvas").text_content()
-    assert "新站" not in history.locator("#diagram-canvas").text_content()
-    history.click("#network-picker-summary")
-    history.select_option("#network-company","all")
-    history.select_option("#network-period","period:2018年版")
-    draw_network(history,clear=True)
-    assert "旧站" in history.locator("#diagram-canvas").text_content()
-    assert "新站" not in history.locator("#diagram-canvas").text_content()
-    history.click("#tab-diagram")
     history.click("#diagram-announcement")
     assert history.locator("#announce-station-name").inner_text()=="新站"
     expect(history.locator("#announce-play")).to_be_disabled()
@@ -1949,8 +1560,6 @@ with sync_playwright() as p:
     sync.uncheck("#diagram-show-virtual")
     expect(sync.locator("#diagram-canvas .diagram-virtual-station")).to_have_count(0)
     sync.check("#diagram-show-virtual")
-    sync.click("#tab-network")
-    draw_network(sync)
     expect(sync.locator("#diagram-canvas .diagram-virtual-station")).to_have_count(1)
     sync.click("#repo-sync-open")
     expect(sync.locator("#repo-status")).to_have_text(re.compile("GitHub 已同步"),timeout=15000)
@@ -2101,12 +1710,6 @@ with sync_playwright() as p:
     expect(overlay_alias).to_have_attribute("data-shared","true")
     expect(overlay_alias.locator("title")).to_contain_text("农业科学园")
     expect(alias.locator('.overlay-station[data-station-name="农业科学园"]')).to_have_count(0)
-    alias.click("#tab-network")
-    draw_network(alias)
-    network_alias=alias.locator('.network-station[data-station-name="农业科技园"][data-station-road="潮汕路"]')
-    expect(network_alias).to_have_count(1)
-    expect(network_alias).to_have_attribute("data-route-count","2")
-    expect(network_alias.locator(":scope > title")).to_contain_text("农业科学园")
     assert not alias_errors,alias_errors
     alias_ctx.close()
     browser.close()
