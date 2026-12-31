@@ -23,7 +23,7 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 
 /* Map-style viewport: the SVG stage moves independently of the page. */
 .diagram-gestures{margin:6px 0 9px;color:var(--sub);font-size:12px}
-.diagram-canvas{height:clamp(320px,62vh,680px);max-height:none;min-height:210px;overflow:hidden;overscroll-behavior:none;touch-action:none;cursor:grab;background-color:#f7fafb;background-image:radial-gradient(#d9e7e8 1px,transparent 1px);background-size:20px 20px;user-select:none;-webkit-user-select:none}
+.diagram-canvas{height:clamp(320px,62vh,680px);max-height:none;min-height:210px;overflow:hidden;overflow:clip;overflow-anchor:none;overscroll-behavior:none;touch-action:none;cursor:grab;background-color:#f7fafb;background-image:radial-gradient(#d9e7e8 1px,transparent 1px);background-size:20px 20px;user-select:none;-webkit-user-select:none}
 .diagram-canvas.dragging,.diagram-canvas.dragging *{cursor:grabbing!important}
 .diagram-canvas:focus-visible{outline:2px solid #8bc5c8;outline-offset:2px}
 .diagram-stage{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;will-change:transform}
