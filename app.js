@@ -347,7 +347,7 @@ function renderAnalysis(){
 }
 const D=RouteDiagram;
 let diagramMode='line',diagramZoom=1,networkModel=null;
-let diagramPan={x:0,y:0};
+let diagramPan={x:0,y:0},diagramAutoCamera=null;
 const diagramRotation={line:0,network:0};
 const routeText=r=>C.companyLabel(r)+' · '+(r.number||'未填写编号')+' · '+(r.start||'起始站')+' → '+(r.end||'终点站')+' · '+C.periodLabel(r);
 const shortText=(v,n=16)=>Array.from(v).length>n?Array.from(v).slice(0,n-1).join('')+'…':v;
@@ -368,6 +368,11 @@ const pointString=points=>points.map(p=>p.x.toFixed(3)+','+p.y.toFixed(3)).join(
 function inlineArrow(a,b,t,direction,length,width,routeId){
   const points=D.arrowPoints(a,b,t,direction,length,width);
   return points.length?'<polygon class="direction-arrow" data-route-id="'+esc(routeId)+'" data-travel-direction="'+direction+'" points="'+pointString(points)+'" fill="#fff" stroke="none" aria-hidden="true"/>':'';
+}
+// The actual rendered station (including its SVG viewBox offset and fragment
+// position) is the camera anchor. Station metadata is display-only.
+function cameraMarkerAttributes(key,rank){
+  return ' data-camera-key="'+esc(key)+'"'+(Number.isFinite(rank)?' data-camera-rank="'+rank+'"':'');
 }
 function diagramSvg(w,h,view,title,body){
   return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(title)+'" data-base-width="'+w+'" data-base-height="'+h+'" width="'+w+'" height="'+h+'" viewBox="'+view+'"><title>'+esc(title)+'</title>'+body+'</svg>';
@@ -533,7 +538,7 @@ function lineChunkSvg(chunk,i,color,routeId,services,virtuals=[]){
   const stations=[...stationGroups.values()];
   const points=stations.map(s=>{
     const status=services[s.index]||'unknown',single=singleStop(status);
-    return '<g class="diagram-station"'+(s.isStart?' data-official-start="true"':'')+(s.isEnd?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+diagramAliasNote(s)+' · '+s.road+' · '+serviceLabel(status))+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/>'+(single?serviceRing(s.point.x,s.point.y,12):'')+'<text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>';
+    return '<g class="diagram-station"'+cameraMarkerAttributes('line:'+s.indexes.join(','),s.isStart?0:Math.min(...s.indexes)+1)+(s.isStart?' data-official-start="true"':'')+(s.isEnd?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'"><title>'+esc('第 '+s.indexes.join('、')+' 站 '+s.name+diagramAliasNote(s)+' · '+s.road+' · '+serviceLabel(status))+'</title><circle cx="'+s.point.x+'" cy="'+s.point.y+'" r="12" fill="white" stroke="'+color+'" stroke-width="3"/>'+(single?serviceRing(s.point.x,s.point.y,12):'')+'<text x="'+s.point.x+'" y="'+(s.point.y+.5)+'" dominant-baseline="middle" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+(s.indexes.length===1?s.index:'↻')+'</text></g>';
   }).join('');
   for(const s of stations){const r=singleStop(services[s.index])?19:15;occupied.push({x:s.point.x-r,y:s.point.y-r,w:2*r,h:2*r})}
   for(const s of stations){const status=services[s.index],single=singleStop(status);place(s.point,(s.isStart?'首站 · ':'')+(s.isEnd?'终点站 · ':'')+(single?serviceShort(status)+' · ':'')+s.name,14,[[0,-30],[0,30],[0,-49],[0,49]],'#20363c')}
@@ -581,7 +586,7 @@ function overlaySvg(model,color,routeId,services,virtuals=[],route=null){
     const indexes=st.refs.map(r=>C.directionShort(route,r.direction)+r.index).join(' / ');
     const starts=st.refs.filter(r=>r.isStart).map(r=>(route?.dispatchMode?C.directionShort(route,r.direction):name(r.direction))+'首站'),ends=st.refs.filter(r=>r.isEnd).map(r=>(route?.dispatchMode?C.directionShort(route,r.direction):name(r.direction))+'终点站'),terminals=[...starts,...ends];
     place(st.point,indexes+' '+(terminals.length?terminals.join(' / ')+' · ':'')+(single?serviceShort(status)+' · ':'')+st.name,14,[[0,-34],[0,34],[0,-58],[0,58],[92,0],[-92,0]],'#20363c');
-    return '<g class="overlay-station diagram-station"'+(starts.length?' data-official-start="true"':'')+(ends.length?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-shared="'+shared+'" data-station-name="'+esc(st.name)+'" data-station-road="'+esc(st.road)+'"><title>'+esc(indexes+' · '+st.name+diagramAliasNote(st)+' · '+st.road+' · '+serviceLabel(status))+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(single?serviceRing(x,y,14):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+C.directionShort(route,st.refs[0].direction)+'</text>')+'</g>';
+    return '<g class="overlay-station diagram-station"'+cameraMarkerAttributes('overlay:'+st.refs.map(r=>r.direction+':'+r.index).sort().join(','),Math.min(...st.refs.map(r=>(r.direction==='outbound'?0:10000)+(r.isStart?0:r.index+1))))+(starts.length?' data-official-start="true"':'')+(ends.length?' data-official-end="true"':'')+' data-stop-service="'+status+'" data-shared="'+shared+'" data-station-name="'+esc(st.name)+'" data-station-road="'+esc(st.road)+'"><title>'+esc(indexes+' · '+st.name+diagramAliasNote(st)+' · '+st.road+' · '+serviceLabel(status))+'</title><circle cx="'+x+'" cy="'+y+'" r="14" fill="white" stroke="'+color+'" stroke-width="3"'+(!shared&&st.refs[0].direction==='inbound'?' stroke-dasharray="5 3"':'')+'/>'+(single?serviceRing(x,y,14):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="5" fill="'+color+'"/>':'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-size="10.5" font-weight="700" fill="'+color+'">'+C.directionShort(route,st.refs[0].direction)+'</text>')+'</g>';
   }).join('');
   const arrowLayers=[];
   const paths=layers.map(l=>{
@@ -680,7 +685,7 @@ function networkSvg(components,colors,routeList,serviceByRoute){
       const prefix=single.length?(ids.length===1?serviceShort(status):'线路单向')+' · ':'';
       place(s.point,prefix+s.name,13,[[0,-24],[0,24],[0,-42],[0,42],[83,0],[-83,0],[83,-25],[-83,25]],'#20363c',true,'network-station-label');
       const refs=s.refs.map(ref=>routeName(ref.routeId)+' '+(ref.direction==='outbound'?'去':'回')+ref.index+(ref.sourceName?'（'+ref.sourceName+'）':'')+(ref.isStart?'（首站）':'')+(ref.isEnd?'（终点站）':'')).join('；');
-      return '<g class="network-station diagram-station" data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+diagramAliasNote(s)+' · '+s.road+' · '+refs+(single.length?'；单向停靠：'+single.map(v=>routeName(v.routeId)+' '+serviceLabel(v.status)).join('；'):''))+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(single.length?serviceRing(x,y,r):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
+      return '<g class="network-station diagram-station"'+cameraMarkerAttributes('network:'+s.refs.map(r=>r.routeId+':'+r.direction+':'+r.index).sort().join(','))+' data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+diagramAliasNote(s)+' · '+s.road+' · '+refs+(single.length?'；单向停靠：'+single.map(v=>routeName(v.routeId)+' '+serviceLabel(v.status)).join('；'):''))+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(single.length?serviceRing(x,y,r):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
     }).join('');
     const virtual=(c.layers||[]).map(l=>virtualMarkerSvg(l.chunk,diagramVirtualRows({id:l.routeId},l.direction),colors.get(l.routeId)||'#176d73',place)).join('');
     const roadText=roadLabelSvg(c.labels,c.edges,occupied,{x:c.bounds.x,y:c.bounds.y,w:c.bounds.width,h:c.bounds.height},'network-road-label');
@@ -695,35 +700,96 @@ function canvasPoint(clientX,clientY){
   const el=$('diagram-canvas'),r=el.getBoundingClientRect();
   return {x:clientX-r.left-el.clientLeft,y:clientY-r.top-el.clientTop};
 }
+function stationStagePoint(marker){
+  const stage=$('diagram-stage'),r=stage.getBoundingClientRect(),size=stageSize(),circle=marker?.querySelector('circle');
+  if(!circle||!r.width||!r.height||!size.width||!size.height)return null;
+  const b=circle.getBoundingClientRect();
+  // The stage's CSS scale may still be the previous render's scale.
+  return {x:(b.left+b.width/2-r.left)*size.width/r.width,y:(b.top+b.height/2-r.top)*size.height/r.height};
+}
+function firstDiagramStation(){
+  let first=null,rank=Infinity;
+  for(const marker of $('diagram-stage').querySelectorAll('[data-camera-rank]')){
+    const n=Number(marker.dataset.cameraRank);
+    if(n<rank){rank=n;first=marker}
+  }
+  return stationStagePoint(first);
+}
+function visibleDiagramAnchor(){
+  if(!hasDiagram())return null;
+  const v=canvasSize(),center={x:v.width/2,y:v.height/2};
+  let best=null;
+  for(const marker of $('diagram-stage').querySelectorAll('[data-camera-key]')){
+    const circle=marker.querySelector('circle');if(!circle)continue;
+    const r=circle.getBoundingClientRect(),p=canvasPoint(r.left+r.width/2,r.top+r.height/2);
+    if(p.x<0||p.x>v.width||p.y<0||p.y>v.height)continue;
+    const distance=(p.x-center.x)**2+(p.y-center.y)**2;
+    if(!best||distance<best.distance)best={key:marker.dataset.cameraKey,point:p,distance};
+  }
+  return best;
+}
 function applyDiagramCamera(){
   const stage=$('diagram-stage'),canvas=$('diagram-canvas');
   $('diagram-scale').textContent=(Math.round(diagramZoom*1000)/10)+'%';
+  // Never combine the explicit camera with a browser-created scroll offset.
+  if(canvas.scrollLeft)canvas.scrollLeft=0;if(canvas.scrollTop)canvas.scrollTop=0;
   if(!hasDiagram()){stage.style.transform='none';return}
-  const size=canvasSize();
-  if(!size.width||!size.height)return;
-  const c=D.clampCamera({zoom:diagramZoom,...diagramPan},size,stageSize());
+  const size=canvasSize(),content=stageSize();
+  if(!size.width||!size.height||!content.width||!content.height)return;
+  const c=D.clampCamera({zoom:diagramZoom,...diagramPan},size,content);
   diagramPan={x:c.x,y:c.y};
   stage.style.transform='translate3d('+c.x+'px,'+c.y+'px,0) scale('+c.zoom+')';
 }
 function setDiagramZoom(n,anchor){
+  if(!hasDiagram())return;
+  diagramAutoCamera=null;
   const v=canvasSize(),at=anchor||{x:v.width/2,y:v.height/2};
   const cam=D.zoomCamera({zoom:diagramZoom,...diagramPan},n,at);
   diagramZoom=cam.zoom;diagramPan={x:cam.x,y:cam.y};
   applyDiagramCamera();
 }
 function panDiagram(dx,dy){
+  if(!hasDiagram())return;
+  diagramAutoCamera=null;
   diagramPan.x+=dx;diagramPan.y+=dy;applyDiagramCamera();
 }
-function resetDiagramCamera(zoom=1){
-  diagramZoom=Math.max(D.MIN_ZOOM,Math.min(D.MAX_ZOOM,zoom));
+// Initial framing is independent of free-pan clamping. Keep a compact map
+// centered and bring the selected first station into view on a long route.
+function initialDiagramCamera(viewport,content,zoom=1,focus=null){
+  zoom=Math.max(D.MIN_ZOOM,Math.min(D.MAX_ZOOM,Number.isFinite(zoom)?zoom:1));
+  const axis=(frame,size,target)=>{
+    const scaled=size*zoom;
+    if(scaled<=frame)return (frame-scaled)/2;
+    const center=Number.isFinite(target)?target*zoom:scaled/2;
+    const padding=Math.min(12,frame/4);
+    return Math.max(frame-scaled-padding,Math.min(padding,frame/2-center));
+  };
+  return {zoom,x:axis(viewport.width,content.width,focus?.x),y:axis(viewport.height,content.height,focus?.y)};
+}
+function updateAutomaticCamera(){
+  if(!diagramAutoCamera)return applyDiagramCamera();
+  if(!hasDiagram()){diagramZoom=1;diagramPan={x:0,y:0};return applyDiagramCamera()}
   const v=canvasSize(),s=stageSize();
-  diagramPan={x:Math.max(12,(v.width-s.width*diagramZoom)/2),y:Math.max(12,(v.height-s.height*diagramZoom)/2)};
-  applyDiagramCamera();
+  // If the drawing section has not acquired its final size, leave the camera
+  // intent active. The resize observer will position it once visible.
+  if(!v.width||!v.height||!s.width||!s.height)return;
+  const widthFit=Math.max(1,v.width-24)/s.width,heightFit=Math.max(1,v.height-24)/s.height;
+  const zoom=diagramAutoCamera.mode==='fit'?Math.min(1,diagramMode==='network'?Math.min(widthFit,heightFit):widthFit):diagramAutoCamera.zoom;
+  const c=initialDiagramCamera(v,s,zoom,diagramMode==='line'?firstDiagramStation():null);
+  diagramZoom=c.zoom;diagramPan={x:c.x,y:c.y};applyDiagramCamera();
+}
+function resetDiagramCamera(zoom=1,mode='start'){
+  diagramAutoCamera={mode,zoom};updateAutomaticCamera();
 }
 function fitDiagram(){
-  if(!hasDiagram())return;
-  const v=canvasSize(),s=stageSize();
-  if(s.width)resetDiagramCamera(Math.min(1,Math.max(D.MIN_ZOOM,diagramMode==='network'?Math.min((v.width-24)/s.width,(v.height-24)/s.height):(v.width-24)/s.width)));
+  if(hasDiagram())resetDiagramCamera(1,'fit');
+}
+function restoreDiagramAnchor(anchor){
+  const marker=anchor&&[...$('diagram-stage').querySelectorAll('[data-camera-key]')].find(m=>m.dataset.cameraKey===anchor.key);
+  const p=stationStagePoint(marker);
+  if(!p){resetDiagramCamera(diagramZoom,diagramMode==='network'?'fit':'start');return}
+  diagramPan={x:anchor.point.x-p.x*diagramZoom,y:anchor.point.y-p.y*diagramZoom};
+  applyDiagramCamera();
 }
 function bindDiagramGestures(){
   const canvas=$('diagram-canvas'),points=new Map();
@@ -778,7 +844,9 @@ function bindDiagramGestures(){
     else if(e.key==='+'||e.key==='='){e.preventDefault();setDiagramZoom(diagramZoom*1.25)}
     else if(e.key==='-'){e.preventDefault();setDiagramZoom(diagramZoom/1.25)}
   });
-  window.addEventListener('resize',()=>{if(view==='diagram'||view==='network')applyDiagramCamera()});
+  const resize=()=>{if(view==='diagram'||view==='network')updateAutomaticCamera()};
+  window.addEventListener('resize',resize);
+  if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);
 }
 function diagramEmpty(s){$('diagram-stage').innerHTML='<div class="diagram-empty">'+esc(s)+'</div>'}
 function refreshDiagramSelectors(){
@@ -823,7 +891,8 @@ function renderNetworkDiagram(rebuild=true){
   const selected=$('network-component').value;
   $('diagram-stage').innerHTML=networkSvg(model.components.filter((c,i)=>selected==='all'||selected===String(i)),colors,model.routes,new Map(rs.map(r=>[r.id,D.stopServices(r)])));
 }
-function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
+function renderDiagram({selectors=false,rebuild=true,keepZoom=false,keepAnchor=false}={}){
+  const anchor=keepZoom&&keepAnchor&&!diagramAutoCamera?visibleDiagramAnchor():null;
   if(selectors)refreshDiagramSelectors();
   const line=diagramMode==='line';
   $('line-controls').hidden=!line;$('network-controls').hidden=line;$('diagram-fit').textContent=line?'适应宽度':'适应画布';
@@ -831,11 +900,14 @@ function renderDiagram({selectors=false,rebuild=true,keepZoom=false}={}){
   $('diagram-legend').insertAdjacentHTML('beforeend',virtualLegend());if($('diagram-show-virtual').checked)$('diagram-note').textContent+=' 虚拟站为示意提醒点，不代表真实停靠位置。';
   $('diagram-angle').textContent=diagramRotation[diagramMode]*90+'°';
   $('diagram-canvas').classList.toggle('empty',!hasDiagram());
-  if(!line&&!keepZoom&&hasDiagram())fitDiagram();else resetDiagramCamera(keepZoom?diagramZoom:1);
+  if(!keepZoom)resetDiagramCamera(1,line?'start':'fit');
+  else if(diagramAutoCamera)updateAutomaticCamera();
+  else if(keepAnchor)restoreDiagramAnchor(anchor);
+  else applyDiagramCamera();
 }
 function rotateDiagram(delta){
   diagramRotation[diagramMode]=delta===0?0:(diagramRotation[diagramMode]+delta+4)%4;
-  renderDiagram({rebuild:false,keepZoom:true});
+  renderDiagram({rebuild:false,keepZoom:true,keepAnchor:true});
 }
 
 function exportProject(){
