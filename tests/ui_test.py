@@ -8,6 +8,7 @@ import io
 import math
 import struct
 import wave
+from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as p:
@@ -727,6 +728,26 @@ with sync_playwright() as p:
     assert isolated.locator("#diagram-canvas .network-road-label").count()>0
     isolated.click("#diagram-fit")
     isolated.screenshot(path="/tmp/shantou-route-whole-network-test.png",full_page=True)
+
+    # Real reported 2013 three-route screenshot: the same four-arm junction
+    # is rendered from the worker's model in the mobile viewport.
+    crossing=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    exact_routes=json.loads((Path(__file__).parent/"fixtures"/"network-2013-2-5-7.json").read_text(encoding="utf-8"))
+    cross_data={"format":"shantou-bus-route-records","version":1,"routes":exact_routes,"draft":exact_routes[0],"draftRevision":2}
+    crossing.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(cross_data,ensure_ascii=False))+")")
+    crossing.goto("http://127.0.0.1:8765/")
+    crossing.click("#tab-network")
+    draw_network(crossing)
+    expect(crossing.locator("#diagram-summary")).to_contain_text("3 条线路")
+    expect(crossing.locator("#diagram-summary")).to_contain_text("63 个站点")
+    expect(crossing.locator("#diagram-canvas")).to_contain_text("金砂公园")
+    turns=crossing.evaluate("""() => networkModel.components.flatMap(c=>c.layers)
+      .filter(l=>['import-20130504-2','import-20130504-5'].includes(l.routeId))
+      .flatMap(l=>l.chunk.segments.filter(s=>s.edgeRoads.length===2&&s.edgeRoads.includes('汕樟路')&&s.edgeRoads.some(r=>['金砂中路','金砂西路'].includes(r))))
+      .map(s=>s.points[1])""")
+    assert len(turns)==4 and all(p==turns[0] for p in turns), turns
+    assert crossing.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    crossing.close()
 
     # Selecting by period is a hard gate, even with stored checkmarks,
     # "only selected", different companies, unknown dates and an applied diagram.

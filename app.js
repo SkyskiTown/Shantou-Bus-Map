@@ -1093,7 +1093,7 @@ function beginNetworkBuild(rs,key){
   }
   job.progress=setInterval(()=>{if(current())updateNetworkPickerStatus()},1000);
   try{
-    const worker=new Worker('network-worker.js?v=10.5.39');job.worker=worker;
+    const worker=new Worker('network-worker.js?v=10.5.40');job.worker=worker;
     worker.onmessage=e=>{if(!current())return;if(e.data?.ok)complete(e.data.model,null);else complete(null,e.data?.error||'无法计算线路图')};
     worker.onerror=e=>{e.preventDefault?.();fallback()};
     worker.onmessageerror=fallback;
@@ -1154,9 +1154,9 @@ function renderNetworkDiagram(rebuild=true){
   updateNetworkPickerStatus();
   const model=networkModel,colors=sharedRouteColors().byId;
   const unresolved=rs.reduce((n,r)=>n+['outbound','inbound'].reduce((a,k)=>a+r[k].stops.filter(s=>s.station.trim()&&!s.road.trim()).length,0),0);
-  $('diagram-summary').textContent=networkScopeLabel()+' · '+model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'')+(model.alignmentConflicts?' · '+model.alignmentConflicts+' 个站位暂无法无变形叠合':'');
+  $('diagram-summary').textContent=networkScopeLabel()+' · '+model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'')+(model.alignmentConflicts?' · '+model.alignmentConflicts+' 个站位暂无法无变形叠合':'')+(model.junctionConflicts?' · '+model.junctionConflicts+' 处已确认路口暂无法叠合':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+serviceLegend()+(model.alignmentConflicts?diagramKey('暂未叠合的共同站','dot network-conflict-key','#7953a5'):'')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number+(networkComparing()?' · '+C.periodLabel(r):'')+(r.variant?' · '+r.variant:''),'',colors.get(r.id))).join('');
-  $('diagram-note').textContent='全网图直接叠加所选线路的单线路图（去程与回程），连通片段整体旋转、平移或调整示意距离；保留原图的道路、转弯、曲线顶点、去回程贴合及断开位置。按相同道路上的同名站或已确认的同站异名对齐。无法同时叠合的站点保留各自位置并标记，不强行改变单线路走向。重叠线条分色显示，不代表未确认的路段已证实共线。站点标记必要时以短引线指向原锚点；无共同站点的片段分开放置。图示不代表实际地理距离、方位或交叉位置。';
+  $('diagram-note').textContent='全网图直接叠加所选线路的单线路图（去程与回程），连通片段整体旋转、平移或调整示意距离；保留原图的道路、转弯、曲线顶点、去回程贴合及断开位置。按相同道路上的同名站、已确认的同站异名及明确的共同道路转角对齐。无法同时叠合的站点保留各自位置并标记，不强行改变单线路走向。重叠线条分色显示，不代表未确认的路段已证实共线。站点标记必要时以短引线指向原锚点；无共同站点的片段分开放置。图示不代表实际地理距离、方位或交叉位置。';
   $('diagram-note').textContent+=' '+serviceNote+' 全网图标记表示至少有一条线路单向停靠，点击或悬停站点可查看具体线路和方向。';
   $('diagram-details').hidden=true;
   if(!model.components.length){diagramEmpty(rs.length?'尚无可绘制的道路资料。已保存线路及站序仍保留；补录道路和行驶步骤后，全网示意图会自动生成。':'尚无已保存的站点资料。保存线路并选择绘制后可生成示意图；未保存的草稿可在单条线路图预览。');return}

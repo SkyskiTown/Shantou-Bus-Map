@@ -1530,3 +1530,45 @@ test('network version scope is exact by default and comparison is explicit',()=>
   assert.deepEqual(C.selectNetworkVersions(routes,undefined),[]);
   assert.equal(JSON.stringify(routes),before);
 });
+
+test('2013 routes 2, 5 and 7 share the four arms of the Jinsha-Zhang Road crossroads',()=>{
+  // Exact public route snapshot from the reported three-route case.
+  const routes=require('./fixtures/network-2013-2-5-7.json'),before=JSON.stringify(routes),model=D.buildOverlayNetworkSchematic(routes);
+  assert.equal(model.alignmentConflicts,0);
+  assert.equal(model.junctionConflicts,0);
+  assert.equal(model.stations,63);
+  const layers=model.components.flatMap(c=>c.layers);
+  const turns=layers.filter(l=>['import-20130504-2','import-20130504-5'].includes(l.routeId)).flatMap(l=>l.chunk.segments.filter(s=>s.edgeRoads.length===2&&s.edgeRoads.includes('汕樟路')&&s.edgeRoads.some(r=>['金砂中路','金砂西路'].includes(r))));
+  assert.equal(turns.length,4);
+  const junction=turns[0].points[1];
+  const arms=new Set();
+  for(const s of turns){
+    assert.equal(s.points.length,3);
+    assert.deepEqual(s.points[1],junction);
+    for(const p of [s.points[0],s.points[2]]){
+      const x=p.x-junction.x,y=p.y-junction.y;
+      assert.ok((Math.abs(x)<1e-7)!==(Math.abs(y)<1e-7));
+      arms.add(Math.abs(x)>1e-7?'x'+Math.sign(x):'y'+Math.sign(y));
+      assert.ok(Math.hypot(x,y)>=48-1e-6);
+    }
+  }
+  assert.deepEqual([...arms].sort(),['x-1','x1','y-1','y1']);
+  // No new road, station, turn, or bend; single-route topology is retained.
+  const singles=new Map(routes.map(r=>[r.id,D.buildOverlay(r)]));
+  for(const l of layers){
+    const src=singles.get(l.routeId).layers[l.sourceLayer].chunk;
+    assert.deepEqual(l.chunk.stations.map(s=>[s.index,s.name,s.road]),src.stations.map(s=>[s.index,s.name,s.road]));
+    assert.deepEqual(l.chunk.segments.map(s=>[s.stationIndex,s.delta,s.edgeRoads,s.points.length]),src.segments.map(s=>[s.stationIndex,s.delta,s.edgeRoads,s.points.length]));
+    const rotated=D.rotateRouteChunk(src,l.overlayTransform.turn);
+    l.chunk.segments.forEach((s,i)=>{
+      const orig=rotated.segments[i];
+      for(let j=1;j<s.points.length;j++){
+        for(const axis of ['x','y']){
+          const initial=orig.points[j][axis]-orig.points[j-1][axis],final=s.points[j][axis]-s.points[j-1][axis];
+          assert.equal(Math.abs(initial)<1e-6?0:Math.sign(initial),Math.abs(final)<1e-6?0:Math.sign(final));
+        }
+      }
+    });
+  }
+  assert.equal(JSON.stringify(routes),before);
+});

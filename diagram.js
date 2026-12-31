@@ -2285,13 +2285,36 @@ function buildOverlayNetworkSchematic(routes){
     }
     return prepared.map(({path,ids,stops,...l})=>({...l,chunk:{...l.chunk,segments:l.chunk.segments.map(s=>({...s,corridorIds:s.corridorIds.map(root)}))}}));
   }
-  // Improve residual common-stop conflicts globally. Each connected source
-  // overlay has its own ordered x/y guide lines. Weld shared station guides
-  // only when *both* axes remain acyclic: this preserves every road's axis,
-  // direction and actual vertices, while allowing earlier distances to adapt.
+  // A road junction is a constraint distinct from a bus stop. Only accept
+  // real orthogonal turns between named road edges; curves, roundabouts,
+  // same-road bends and missing data do not establish junction identity.
+  function unitJunctions(unit,placement,i){
+    const found=new Map(),axis=(a,b)=>axisEqual(a.y,b.y)&&!axisEqual(a.x,b.x)?'x':axisEqual(a.x,b.x)&&!axisEqual(a.y,b.y)?'y':null;
+    // The user confirmed the two Jinsha branches meet Zhang Road at the
+    // same crossroads; normalize ONLY this junction, never road labels.
+    const junctionRoad=(name,other)=>other==='汕樟路'&&['金砂中路','金砂西路'].includes(name)?'金砂路（中西交界）':name;
+    for(const l of unit.layers){
+      const path=indexedPath(l.chunk),pts=path.points.map(p=>rotatePoint(p,placement.turn));
+      for(let k=1;k<pts.length-1;k++){
+        const from=txt(path.edgeRoads[k-1]),to=txt(path.edgeRoads[k]),p=pts[k];
+        if(!from||!to||from===to)continue;
+        const a=axis(pts[k-1],p),b=axis(p,pts[k+1]);if(!a||!b||a===b)continue;
+        const arms=[[junctionRoad(from,to),a],[junctionRoad(to,from),b]].sort((x,y)=>x[0].localeCompare(y[0]));
+        const key=JSON.stringify(arms);
+        if(!found.has(key))found.set(key,[]);
+        const list=found.get(key);
+        if(!list.some(m=>near(m.point,p)))list.push({i,point:p,target:placement.map(p),key,junction:true});
+      }
+    }
+    // More than one distinct occurrence is ambiguous, e.g. a loop or two
+    // crossings of the same road names; never collapse those by name.
+    return [...found.values()].filter(ms=>ms.length===1).map(ms=>ms[0]);
+  }
+  // Solve shared station AND junction guides together. Both axes must keep
+  // their original order, so no source road/turn/vertex is recreated.
   function optimizeOverlayAnchors(placements){
-    if(placements.length<2)return;
-    const stationGroups=new Map(),rows=[];
+    if(placements.length<2)return 0;
+    const stationGroups=new Map(),junctionGroups=new Map(),rows=[];
     for(let i=0;i<placements.length;i++){
       const {unit,placement}=placements[i],row=unit.markers.map(m=>{
         const point=rotatePoint(m.point,placement.turn),target=placement.map(point);
@@ -2301,21 +2324,46 @@ function buildOverlayNetworkSchematic(routes){
       for(const m of row)if(!m.separate){
         if(!stationGroups.has(m.key))stationGroups.set(m.key,[]);stationGroups.get(m.key).push(m);
       }
+      for(const m of unitJunctions(unit,placement,i)){
+        if(!junctionGroups.has(m.key))junctionGroups.set(m.key,[]);junctionGroups.get(m.key).push(m);
+      }
     }
-    const pairs=[];
+    const stationPairs=[],junctionPairs=[];
     for(const group of stationGroups.values())for(let i=0;i<group.length;i++)for(let j=0;j<i;j++){
       const a=group[i],b=group[j];if(a.i===b.i)continue;
-      pairs.push({a,b,exact:near(a.target,b.target)});
+      stationPairs.push({a,b,exact:near(a.target,b.target)});
     }
-    if(!pairs.some(p=>!p.exact))return;
+    for(const group of junctionGroups.values())for(let i=0;i<group.length;i++)for(let j=0;j<i;j++){
+      const a=group[i],b=group[j];
+      if(a.i===b.i||placements[a.i].unit.layers[0].routeId===placements[b.i].unit.layers[0].routeId)continue;
+      // Names and road axes agree within a connected component, and the
+      // placements already put the turns in the same local neighbourhood.
+      // Do not guess across remote or unrelated portions of a long road.
+      if(!a.key.includes('金砂路（中西交界）')&&Math.hypot(a.target.x-b.target.x,a.target.y-b.target.y)>228)continue;
+      junctionPairs.push({a,b,exact:near(a.target,b.target),verified:a.key.includes('金砂路（中西交界）')});
+      if(!rows[a.i].includes(a))rows[a.i].push(a);
+      if(!rows[b.i].includes(b))rows[b.i].push(b);
+    }
+    const pairs=[...stationPairs,...junctionPairs];
+    if(!pairs.some(p=>!p.exact))return 0;
     function axisGraph(axis){
       const nodes=[],guides=[],links=[];
       const key=v=>Math.round(v*1e6);
       for(const row of rows){
         const by=new Map(),ordered=[];
-        for(const m of row){const v=m.point[axis],k=key(v);if(!by.has(k)){const id=nodes.length;nodes.push({id,value:v,target:m.target[axis]});by.set(k,id);ordered.push(id)}}
+        for(const m of row){
+          const v=m.point[axis],k=key(v);
+          if(!by.has(k)){const id=nodes.length;nodes.push({id,value:v,target:m.target[axis],junction:!!m.junction});by.set(k,id);ordered.push(id)}
+          else if(m.junction)nodes[by.get(k)].junction=true;
+        }
         ordered.sort((a,b)=>nodes[a].value-nodes[b].value);
-        for(let i=1;i<ordered.length;i++){const a=ordered[i-1],b=ordered[i];links.push({a,b,gap:Math.max(.001,Math.min(32,(nodes[b].value-nodes[a].value)*.25))})}
+        for(let i=1;i<ordered.length;i++){
+          const a=ordered[i-1],b=ordered[i],distance=nodes[b].value-nodes[a].value;
+          // Keep the original short approach clearance at a junction, so a
+          // station or its route-number badge does not crowd out the corner.
+          const gap=nodes[a].junction||nodes[b].junction?Math.min(48,distance):Math.min(32,distance*.25);
+          links.push({a,b,gap:Math.max(.001,gap)});
+        }
         guides.push(by);
       }
       const parents=nodes.map(n=>n.id);
@@ -2346,13 +2394,17 @@ function buildOverlayNetworkSchematic(routes){
       }
       return {can,weld,solve};
     }
-    const previous=placements.map(p=>p.placement),exact=pairs.filter(p=>p.exact),pending=pairs.filter(p=>!p.exact);
+    const previous=placements.map(p=>p.placement),exact=pairs.filter(p=>p.exact),
+      pending=stationPairs.filter(p=>!p.exact),junctionPending=junctionPairs.filter(p=>!p.exact);
     const matches=(ps,{a,b})=>near(ps[a.i].map(a.point),ps[b.i].map(b.point));
-    const quality=ps=>{const conflicts=new Set();let count=0;for(const p of pairs){if(matches(ps,p))count++;else conflicts.add(p.a.key)}return [-conflicts.size,count]};
+    const scoreMatches=(ps,pset)=>{const conflicts=new Set();let count=0;for(const p of pset){if(matches(ps,p))count++;else conflicts.add(p.a.key)}return [-conflicts.size,count]};
+    const quality=ps=>[...scoreMatches(ps,stationPairs),...scoreMatches(ps,junctionPairs.filter(p=>p.verified)),...scoreMatches(ps,junctionPairs)];
     let best=previous,bestQuality=quality(previous);
-    // Preserve proven overlaps, then try different constraint orderings for
-    // unresolved pairs and prefer the fewest remaining station conflicts.
-    const orders=[pending,[...pending].reverse(),[...pending].sort((a,b)=>stationGroups.get(b.a.key).length-stationGroups.get(a.a.key).length)];
+    // Preserve existing station and junction overlaps. Try junctions early
+    // as well as late; never trade away a previously matched common stop.
+    const orders=[[...junctionPending,...pending],[...pending,...junctionPending],
+      [...pending].reverse().concat([...junctionPending].reverse()),
+      [...pending].sort((a,b)=>stationGroups.get(b.a.key).length-stationGroups.get(a.a.key).length).concat(junctionPending)];
     for(const ordered of orders){
       const x=axisGraph('x'),y=axisGraph('y');let added=0;
       for(const p of [...exact,...ordered]){
@@ -2368,6 +2420,7 @@ function buildOverlayNetworkSchematic(routes){
       const q=quality(next);if(compare(q,bestQuality)){best=next;bestQuality=q}
     }
     if(best!==previous)placements.forEach((p,i)=>p.placement=best[i]);
+    return new Set(junctionPairs.filter(p=>p.verified&&!matches(best,p)).map(p=>p.a.key)).size;
   }
 
   function rememberUnit(known,unit,placement){
@@ -2403,7 +2456,7 @@ function buildOverlayNetworkSchematic(routes){
       const candidate=fit(unit,others);
       if(matched(candidate)>current)item.placement=candidate;
     }
-    optimizeOverlayAnchors(placements);
+    const junctionConflicts=optimizeOverlayAnchors(placements);
     for(const {unit,placement} of placements){
       const {turn,x,y,sx,sy,dx,dy}=placement;
       for(const l of unit.layers){
@@ -2414,9 +2467,9 @@ function buildOverlayNetworkSchematic(routes){
       }
     }
     const finalLayers=sharedCorridorIds(layers),stations=markersFor(finalLayers),edges=networkCorridors(finalLayers);
-    components.push({layers:finalLayers,stations,edges,labels:roadLabels(edges,stations),routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:false,overlay:true,alignmentConflicts:stations.filter(s=>s.alignmentConflict).length});
+    components.push({layers:finalLayers,stations,edges,labels:roadLabels(edges,stations),routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:false,overlay:true,junctionConflicts,alignmentConflicts:stations.filter(s=>s.alignmentConflict).length});
   }
-  return {routes:routesInfo,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps,alignmentConflicts:unmatched.size,overlay:true};
+  return {routes:routesInfo,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps,alignmentConflicts:unmatched.size,junctionConflicts:components.reduce((n,c)=>n+(c.junctionConflicts||0),0),overlay:true};
 }
 
 // Rendering-only lane packing: independent centerlines that happen to lie
