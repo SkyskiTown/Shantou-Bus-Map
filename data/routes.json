@@ -1481,16 +1481,12 @@
             "movement": "右转",
             "via": [
               {
-                "road": "外马路",
-                "movement": "左转"
-              },
-              {
                 "road": "升平路",
-                "movement": "左转"
+                "movement": "右转"
               },
               {
                 "road": "民族路",
-                "movement": "右转"
+                "movement": "左转"
               }
             ]
           },
@@ -2104,16 +2100,12 @@
             "movement": "右转",
             "via": [
               {
-                "road": "外马路",
-                "movement": "左转"
-              },
-              {
                 "road": "升平路",
-                "movement": "左转"
+                "movement": "右转"
               },
               {
                 "road": "民族路",
-                "movement": "右转"
+                "movement": "左转"
               }
             ]
           },
@@ -4501,7 +4493,17 @@
           {
             "station": "金凤坛",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "公园头",
@@ -19290,7 +19292,17 @@
           {
             "station": "金凤坛",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "公园头",
@@ -20063,7 +20075,17 @@
           {
             "station": "金凤坛",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "公园头",
@@ -20565,7 +20587,17 @@
           {
             "station": "金凤坛",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "潮汕路客运站",
@@ -22344,7 +22376,17 @@
           {
             "station": "金凤坛",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "公园头",
@@ -23331,7 +23373,17 @@
           {
             "station": "金凤坛",
             "road": "中山路",
-            "movement": ""
+            "movement": "右转",
+            "via": [
+              {
+                "road": "升平路",
+                "movement": "右转"
+              },
+              {
+                "road": "民族路",
+                "movement": "左转"
+              }
+            ]
           },
           {
             "station": "公园头",
