@@ -659,7 +659,7 @@ function validateTopology(value){
     const locations=j.locations===undefined?[]:j.locations;
     if(!Array.isArray(locations)||locations.length>3000)throw Error('路口选点记录无效');
     const normalizedLocations=locations.map(l=>{
-      if(!l||!['outbound','inbound'].includes(l.direction)||!Number.isInteger(l.stationIndex)||l.stationIndex<2||l.stationIndex>MAX_STOPS||!Number.isInteger(l.stepIndex)||l.stepIndex<1||l.stepIndex>MAX_STEPS||typeof l.fraction!=='number'||!Number.isFinite(l.fraction)||l.fraction<=0||l.fraction>=1)throw Error('路口选点位置无效');
+      if(!l||!['outbound','inbound'].includes(l.direction)||!Number.isInteger(l.stationIndex)||l.stationIndex<2||l.stationIndex>MAX_STOPS||!Number.isInteger(l.stepIndex)||l.stepIndex<1||l.stepIndex>MAX_STEPS||typeof l.fraction!=='number'||!Number.isFinite(l.fraction)||l.fraction<0||l.fraction>1||(!l.passageRoad&&(l.fraction===0||l.fraction===1)))throw Error('路口选点位置无效');
       const out={direction:l.direction,stationIndex:l.stationIndex,stepIndex:l.stepIndex,fraction:l.fraction};
       for(const k of ['routeId','beforeStation','afterStation','beforeRoad','afterRoad','from','to'])out[k]=text(ownString(l[k]??'',k,k==='routeId'?100:300));
       if(!out.beforeStation||!out.afterStation)throw Error('路口选点需有前后站点');

@@ -1811,8 +1811,8 @@ function annotateJunctions(layers,route,topology){
           if(marks.some(x=>x.id===m.id))continue;
           const eligible=edgeRoads.map((r,i)=>({i,length:r===m.road?Math.hypot(points[i+1].x-points[i].x,points[i+1].y-points[i].y):0})).filter(x=>x.length>1e-7);
           let distance=eligible.reduce((n,x)=>n+x.length,0)*m.fraction;
-          for(const x of eligible){if(distance>x.length){distance-=x.length;continue}
-            const f=Math.max(.001,Math.min(.999,distance/x.length));if(!additions.has(x.i))additions.set(x.i,[]);
+          for(const x of eligible){if(distance>x.length+1e-7){distance-=x.length;continue}
+            const f=Math.max(0,Math.min(1,distance/x.length));if(!additions.has(x.i))additions.set(x.i,[]);
             additions.get(x.i).push({...m,f});break;
           }
         }
@@ -1825,7 +1825,7 @@ function annotateJunctions(layers,route,topology){
               if(!near(newPoints.at(-1),p)){newPoints.push(p);newRoads.push(edgeRoads[i]);if(corridorIds)newCorridors.push(corridorIds[i])}
               newMarks.push({id:m.id,vertex:newPoints.length-1,fromSlot:m.fromSlot,toSlot:m.toSlot});
             }
-            newPoints.push(b);newRoads.push(edgeRoads[i]);if(corridorIds)newCorridors.push(corridorIds[i]);indexMap.set(i+1,newPoints.length-1);
+            if(!near(newPoints.at(-1),b)){newPoints.push(b);newRoads.push(edgeRoads[i]);if(corridorIds)newCorridors.push(corridorIds[i])}indexMap.set(i+1,newPoints.length-1);
           }
           marks=marks.map(m=>({...m,vertex:indexMap.get(m.vertex)})).concat(newMarks);
           for(const m of autoMarks)m.vertex=indexMap.get(m.vertex);
@@ -1849,7 +1849,7 @@ function shapeConfirmedJunctions(layers,topology){
     const j=defs.get(m.id),p=s.points[m.vertex];if(!j||!p)continue;
     const a=j.arms.find(a=>a.slot===m.fromSlot),b=j.arms.find(a=>a.slot===m.toSlot);if(!a||!b)continue;
     const k=key(m.id,p);if(!groups.has(k))groups.set(k,[]);
-    groups.get(k).push([a.angle,deg(p,s.points[m.vertex-1])],[b.angle,deg(p,s.points[m.vertex+1])]);
+    if(s.points[m.vertex-1])groups.get(k).push([a.angle,deg(p,s.points[m.vertex-1])]);if(s.points[m.vertex+1])groups.get(k).push([b.angle,deg(p,s.points[m.vertex+1])]);
   }
   const rotations=new Map();
   for(const [k,obs] of groups){
@@ -1989,6 +1989,31 @@ function aotouCrossings(edges,routeIds){
     result.push({point,unit:{x:ex/other,y:ey/other},under:a.road,over:b.road,routeId});
   }
   return result;
+}
+// A click identifies the displayed geometric intersection, not the projection
+// of the raw finger coordinate onto one arbitrarily topmost route.
+function snapNetworkCrossing(edges,point,radius,accept=()=>true){
+  const distance=(e,p)=>{
+    const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,s=dx*dx+dy*dy;
+    const t=s?Math.max(0,Math.min(1,((p.x-e.a.x)*dx+(p.y-e.a.y)*dy)/s)):0;
+    return Math.hypot(p.x-e.a.x-t*dx,p.y-e.a.y-t*dy);
+  };
+  const local=edges.filter(e=>e.road&&distance(e,point)<=radius+1e-6);
+  let best=null;
+  for(let i=0;i<local.length;i++)for(let k=0;k<i;k++){
+    const a=local[i],b=local[k];if(a.road===b.road||!accept(a,b))continue;
+    const dx=a.b.x-a.a.x,dy=a.b.y-a.a.y,ex=b.b.x-b.a.x,ey=b.b.y-b.a.y,den=dx*ey-dy*ex;
+    if(Math.abs(den)<=Math.hypot(dx,dy)*Math.hypot(ex,ey)*1e-7)continue;
+    const x=b.a.x-a.a.x,y=b.a.y-a.a.y,t=(x*ey-y*ex)/den,u=(x*dy-y*dx)/den;
+    if(t< -1e-8||t>1+1e-8||u< -1e-8||u>1+1e-8)continue;
+    const q={x:a.a.x+dx*Math.max(0,Math.min(1,t)),y:a.a.y+dy*Math.max(0,Math.min(1,t))},d=Math.hypot(q.x-point.x,q.y-point.y);
+    if(d>radius+1e-6||best&&d>=best.distance-1e-8)continue;
+    best={point:q,distance:d,pair:[a,b]};
+  }
+  if(!best)return null;
+  // Never treat a parallel road or a nearby, offset junction as part of this
+  // point. Only edges which really contain the same coordinates match.
+  return {...best,edges:local.filter(e=>distance(e,best.point)<1e-4)};
 }
 function roadLabels(edges,stations=[]){
   const groups=new Map(),owners=new Map(),parents=edges.map((_,i)=>i);
@@ -2914,5 +2939,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {routeVariantOptions,applyRouteVariant,variantSourceIndex,aotouCrossings,stopServices,buildRoute,buildSingleRoute,buildOverlay,buildOverlayWithTopology,offsetPolyline,buildNetworkSchematic,buildOverlayNetworkSchematic,overlayDisplayEdges,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {routeVariantOptions,applyRouteVariant,variantSourceIndex,aotouCrossings,stopServices,buildRoute,buildSingleRoute,buildOverlay,buildOverlayWithTopology,offsetPolyline,snapNetworkCrossing,buildNetworkSchematic,buildOverlayNetworkSchematic,overlayDisplayEdges,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });

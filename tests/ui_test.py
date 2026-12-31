@@ -942,76 +942,24 @@ with sync_playwright() as p:
           const q={x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2};repairCenter(q);
           const svg=document.querySelector('#diagram-stage svg'),p=new DOMPoint(q.x,q.y).matrixTransform(svg.getScreenCTM());return [p.x,p.y];
         }""",[route_id,road])
-    # Precision mode: the reticle is fixed to the canvas, not to the
-    # transformed map. A tap only moves it; nothing is created until confirmed.
+    # One direct tap selects a road position. No separate aiming mode.
     centered=map_point("import-20130504-2","汕樟路")
     canvas=repair.locator("#diagram-canvas").bounding_box()
-    assert abs(centered[0]-(canvas["x"]+canvas["width"]/2))<.5,centered
-    assert abs(centered[1]-(canvas["y"]+canvas["height"]/2))<.5,centered
-    repair.click("#network-aim-toggle")
-    expect(repair.locator("#network-aim-crosshair")).to_be_visible()
-    try:
-        expect(repair.locator("#network-aim-confirm")).to_be_enabled()
-    except AssertionError:
-        print("precision debug:", repair.evaluate("""() => ({
-          preview:networkAimPreview, frame:networkAimFrame()?.point,
-          distance:document.querySelector('#network-aim-distance').textContent,
-          choices:document.querySelector('#network-aim-source').innerText,
-          draft:networkEditHasDraft(), tool:networkEditTool, pan:diagramPan, zoom:diagramZoom
-        })"""), repair_errors, flush=True)
-        raise
-    def reticle_center():
-        return repair.evaluate("""() => {
-          const c=document.querySelector('#diagram-canvas').getBoundingClientRect(),r=document.querySelector('#network-aim-crosshair').getBoundingClientRect();
-          return [r.left+r.width/2-c.left-c.width/2,r.top+r.height/2-c.top-c.height/2]
-        }""")
-    assert max(map(abs,reticle_center()))<.75
-    old=repair.evaluate("() => ({x:networkAimFrame().point.x,y:networkAimFrame().point.y,scale:networkAimFrame().scale})")
-    repair.click('[data-aim-nudge="0,1"]')
-    expect(repair.locator("#network-aim-align")).to_be_enabled()
-    new=repair.evaluate("() => ({x:networkAimFrame().point.x,y:networkAimFrame().point.y})")
-    assert abs((new["y"]-old["y"])*old["scale"]-1)<.12
-    assert max(map(abs,reticle_center()))<.75
-    expect(repair.locator("#network-repair-editor #topology-form")).to_be_hidden()
-    # Choose the specific through-road arm and align exactly to its projection.
-    def choose_aim_route(number):
-        repair.wait_for_function("(n)=>Array.from(document.querySelector('#network-aim-source').options).some(o=>o.textContent.startsWith(n+'路 · 汕樟路 · '))",arg=number)
-        value=repair.locator("#network-aim-source option").filter(has_text=re.compile("^"+number+"路 · 汕樟路 · ")).first.get_attribute("value")
-        repair.select_option("#network-aim-source",value)
-        repair.click("#network-aim-align")
-        expect(repair.locator("#network-aim-confirm")).to_be_enabled()
-        assert repair.evaluate("networkAimPreview.distance")<.05
-        return repair.evaluate("() => ({x:networkAimPreview.point.x,y:networkAimPreview.point.y})")
-    exact=choose_aim_route("2")
-    repair.click("#network-aim-confirm")
+    assert abs(centered[0]-(canvas["x"]+canvas["width"]/2))<.5
+    assert abs(centered[1]-(canvas["y"]+canvas["height"]/2))<.5
+    repair.mouse.click(*centered)
     expect(repair.locator("#network-repair-editor #topology-form")).to_be_visible()
     expect(repair.locator("#topology-shape")).to_have_value("straight")
     expect(repair.locator('[data-arm="front"] [data-arm-road]')).to_have_value("汕樟路")
     expect(repair.locator('[data-arm="back"] [data-arm-road]')).to_have_value("汕樟路")
     expect(repair.locator("#network-edit-positions")).to_contain_text("2路")
-    repair.wait_for_function("""(exact) => {
-      const f=networkAimFrame();return Math.hypot(f.point.x-exact.x,f.point.y-exact.y)*f.scale<.5
-    }""",arg=exact)
-    assert max(map(abs,reticle_center()))<.75
-    assert repair.evaluate("""(exact) => {
-      const l=[...networkRepairChosen.values()][0],p=repairLocationPoint(l);
-      return Math.hypot(p.x-exact.x,p.y-exact.y)<.05
-    }""",exact)
-    # Collapsing and reopening the dock must retain the same aim point.
-    repair.click("#network-edit-dock-toggle")
-    repair.wait_for_function("(p)=>Math.hypot(networkAimFrame().point.x-p.x,networkAimFrame().point.y-p.y)*networkAimFrame().scale<.5",arg=exact)
-    repair.click("#network-edit-dock-toggle")
-    repair.wait_for_function("(p)=>Math.hypot(networkAimFrame().point.x-p.x,networkAimFrame().point.y-p.y)*networkAimFrame().scale<.5",arg=exact)
-
     assert repair.evaluate("""() => {
       const c=document.querySelector('#diagram-canvas').getBoundingClientRect();
       return c.top>=0&&c.bottom<=innerHeight+1&&c.height>200;
     }""")
     # The example links the two sources only in this throwaway test project.
     repair.click('[data-edit-tool="link"]')
-    map_point("import-20130504-1","汕樟路")
-    choose_aim_route("1")
-    repair.click("#network-aim-confirm")
+    repair.mouse.click(*map_point("import-20130504-1","汕樟路"))
     expect(repair.locator("#network-edit-positions")).to_contain_text("1路")
     repair.click("#network-edit-save")
     expect(repair.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
@@ -1022,7 +970,6 @@ with sync_playwright() as p:
     assert {l["routeId"] for l in locs}=={"import-20130504-1","import-20130504-2"}
     assert all(l["passageRoad"]=="汕樟路" for l in locs)
     # Existing rule can be edited directly on the same map.
-    repair.click("#network-aim-toggle")
     repair.evaluate("""() => {
       const m=document.querySelector('.network-junction rect');const xy=m.getAttribute('transform').match(/rotate\(45 ([\d.-]+) ([\d.-]+)/);repairCenter({x:Number(xy[1]),y:Number(xy[2])})
     }""")
@@ -1040,6 +987,54 @@ with sync_playwright() as p:
     assert not repair_errors,repair_errors
     repair.screenshot(path="/tmp/shantou-route-local-repair-test.png",full_page=True)
     repair.close()
+
+    snap=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    a=net_route("cross-a",[ps("共同站","纵路"),ps("甲1","纵路","直行"),ps("甲2","纵路","直行"),ps("甲3","纵路","直行"),ps("甲4","纵路","直行"),ps("甲5","纵路","直行")])
+    b=net_route("cross-b",[ps("共同站","纵路"),ps("乙1","甲横路","右转"),ps("乙2","旁路","左转"),ps("乙3","乙横路","左转"),ps("乙4","乙横路","直行"),ps("乙5","乙横路","直行")])
+    a.update(number="1",period="交点测试");b.update(number="2",period="交点测试")
+    source={"format":"shantou-bus-route-records","version":1,"routes":[a,b],"draft":a,"draftRevision":2,"topology":{"junctions":[],"separations":[]}}
+    snap.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(source,ensure_ascii=False))+")")
+    snap_errors=[]
+    snap.on("pageerror",lambda e:snap_errors.append(str(e)))
+    snap.goto("http://127.0.0.1:8765/")
+    pristine=snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    snap.click("#tab-network")
+    draw_network(snap)
+    snap.click("#network-repair-toggle")
+    assert snap.locator("#network-aim-toggle,#network-aim-crosshair").count()==0
+    pt=snap.evaluate("""() => {
+      const edges=networkRepairLayout.groups.flatMap(g=>g.edges),a=edges.find(e=>e.road==='纵路'&&e.lanes.some(l=>l.routeId==='cross-a')&&edges.some(b=>b.road==='乙横路'&&b.a.x>aMin(e)&&b.a.x<aMax(e)));
+      function aMin(e){return Math.min(e.a.x,e.b.x)}
+      function aMax(e){return Math.max(e.a.x,e.b.x)}
+      const b=edges.find(e=>e.road==='乙横路'&&Math.min(e.a.y,e.b.y)<a.a.y&&Math.max(e.a.y,e.b.y)>a.a.y);
+      const q={x:b.a.x,y:a.a.y};repairCenter(q);
+      const c=new DOMPoint(q.x,q.y).matrixTransform(document.querySelector('#diagram-stage svg').getScreenCTM());
+      return {q,raw:[c.x+6,c.y+4]};
+    }""")
+    snap.mouse.click(*pt["raw"])
+    expect(snap.locator("#network-repair-editor #topology-form")).to_be_visible()
+    expect(snap.locator("#topology-shape")).to_have_value("cross")
+    expect(snap.locator("#network-edit-positions")).to_contain_text("1路")
+    expect(snap.locator("#network-edit-positions")).to_contain_text("2路")
+    picked=snap.evaluate("""() => ({point:networkRepairContext.point,snapped:networkRepairContext.snapped,locations:[...networkRepairChosen.values()].map(l=>({id:l.routeId,p:repairLocationPoint(l)}))})""")
+    assert picked["snapped"] and math.hypot(picked["point"]["x"]-pt["q"]["x"],picked["point"]["y"]-pt["q"]["y"])<.0001,picked
+    assert {l["id"] for l in picked["locations"]}=={"cross-a","cross-b"},picked
+    for l in picked["locations"]:
+        assert math.hypot(l["p"]["x"]-pt["q"]["x"],l["p"]["y"]-pt["q"]["y"])<.0001,l
+    expect(snap.locator("[data-repair-highlight] circle")).to_have_count(1)
+    marker=snap.locator("[data-network-pick=active]")
+    assert abs(float(marker.get_attribute("cx"))-pt["q"]["x"])<.0001
+    assert abs(float(marker.get_attribute("cy"))-pt["q"]["y"])<.0001
+    # Exact intersection is a draft only until normal save.
+    assert snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions.length")==0
+    snap.screenshot(path="/tmp/shantou-route-crossing-snap-test.png")
+    snap.click("#network-edit-save")
+    expect(snap.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
+    assert snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==pristine
+    saved=snap.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions[0]")
+    assert len(saved["locations"])==2 and saved["shape"]=="cross",saved
+    assert not snap_errors,snap_errors
+    snap.close()
 
     # Selecting by period is a hard gate, even with stored checkmarks,
     # "only selected", different companies, unknown dates and an applied diagram.

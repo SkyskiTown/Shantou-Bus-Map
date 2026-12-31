@@ -944,7 +944,6 @@ const diagramKey=(label,style='',color='#176d73')=>'<span class="diagram-key"><i
 // Conflict-driven repair is opt-in on the actual network map. It does not
 // require registering all intersections or clearing any recorded route data.
 let networkRepairActive=false,networkRepairLayout=null,networkRepairContext=null,networkRepairTap=null,networkRepairChosen=new Map(),networkRepairAfterSave=null,networkEditTool="junction",networkEditHistory=[],networkEditUndoing=false,networkEditHits=[],networkEditFirst=null,networkEditMove=null;
-let networkAimActive=false,networkAimTimer=null,networkAimPreferred='',networkAimPreview=null,networkAimViewport=null;
 const repairKey=l=>JSON.stringify([l.routeId,l.direction,l.stationIndex,l.stepIndex,l.passageRoad||'',l.passageRoad?Math.round(l.fraction*1000000):0]);
 function repairRoutes(){
   const ids=new Set(networkApplied);return project.routes.filter(r=>ids.has(r.id));
@@ -968,7 +967,7 @@ function repairLocationPoint(loc){
   if(loc.passageRoad){
     const edges=roads.map((r,i)=>({i,d:r===loc.passageRoad?Math.hypot(points[i+1].x-points[i].x,points[i+1].y-points[i].y):0})).filter(x=>x.d>0);
     let distance=edges.reduce((n,x)=>n+x.d,0)*(loc.fraction??.5);
-    for(const x of edges){if(distance>x.d){distance-=x.d;continue}const a=points[x.i],b=points[x.i+1],f=distance/x.d;return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}}
+    for(const x of edges){if(distance>x.d+1e-7){distance-=x.d;continue}const a=points[x.i],b=points[x.i+1],f=Math.max(0,Math.min(1,distance/x.d));return {x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}}
   }
   const k=roads.findIndex((r,i)=>i>0&&r!==roads[i-1]);if(k>0)return points[k];
   return {x:(points[0].x+points.at(-1).x)/2,y:(points[0].y+points.at(-1).y)/2};
@@ -982,16 +981,16 @@ function repairCenter(p){
   if(!ctm||!r.width||!r.height||!size.width||!size.height)return;
   const q=new DOMPoint(p.x,p.y).matrixTransform(ctm),x=(q.x-r.left)*size.width/r.width,y=(q.y-r.top)*size.height/r.height;
   diagramAutoCamera=null;diagramZoom=Math.min(D.MAX_ZOOM,Math.max(diagramZoom,.8));
-  if(networkAimActive)networkAimViewport=v;
   diagramPan={x:v.width/2-x*diagramZoom,y:v.height/2-y*diagramZoom};applyDiagramCamera();
-  networkAimCenter(p); // Remove any sub-pixel rounding after the zoom change.
+  const svgNow=stage.querySelector('svg'),matrix=svgNow?.getScreenCTM();if(matrix){const q=new DOMPoint(p.x,p.y).matrixTransform(matrix),c=$('diagram-canvas'),box=c.getBoundingClientRect();panDiagram(box.left+c.clientLeft+c.clientWidth/2-q.x,box.top+c.clientTop+c.clientHeight/2-q.y)}
 }
 function repairHighlight(){
   const g=$('diagram-stage').querySelector('[data-repair-highlight]');if(!g)return;
   if(!networkRepairActive){g.innerHTML='';return}
-  const pos=networkRepairTap?repairLocationPoint(networkRepairTap):networkRepairContext?.point;
-  const points=[...(pos?[{point:pos,active:true}]:[]),...[...networkRepairChosen.values()].map(l=>({point:repairLocationPoint(l),active:false})).filter(x=>x.point)];
-  g.innerHTML=points.map(({point:p,active})=>'<circle cx="'+p.x+'" cy="'+p.y+'" r="'+(active?16:10)+'" fill="none" stroke="'+(active?'#bf6928':'#1b8480')+'" stroke-width="3.5" vector-effect="non-scaling-stroke" stroke-dasharray="'+(active?'':'4 3')+'"/>').join('');
+  const pos=networkRepairContext?.snapped?networkRepairContext.point:networkRepairTap?repairLocationPoint(networkRepairTap):networkRepairContext?.point,points=[];
+  const add=(point,active)=>{if(!point)return;const old=points.find(x=>Math.hypot(x.point.x-point.x,x.point.y-point.y)<.002);if(old){old.active||=active;return}points.push({point,active})};
+  add(pos,true);for(const l of networkRepairChosen.values())add(repairLocationPoint(l),false);
+  g.innerHTML=points.map(({point:p,active})=>'<circle data-network-pick="'+(active?'active':'linked')+'" cx="'+p.x+'" cy="'+p.y+'" r="'+(active?12:9)+'" fill="none" stroke="'+(active?'#bf6928':'#1b8480')+'" stroke-width="3.5" vector-effect="non-scaling-stroke" stroke-dasharray="'+(active?'':'4 3')+'"/>').join('');
 }
 function repairMetrics(m){return m?{stations:m.alignmentConflicts||0,automatic:m.autoJunctionConflicts||0,manual:m.junctionConflicts||0,shapes:m.shapeConflicts||0,separation:m.separationConflicts||0}:null}
 function repairSetPeriod(p){
@@ -1014,29 +1013,28 @@ function networkEditHasDraft(){return !$('topology-form').hidden||!$('separation
 function networkEditStatus(message,bad=false){const el=$('network-repair-status');el.textContent=message;el.style.color=bad?'#a33131':''}
 function networkEditCollapse(on){
   if($('diagram-workspace').classList.contains('network-edit-collapsed')===on)return;
-  const v=canvasSize(),p={x:(v.width/2-diagramPan.x)/diagramZoom,y:(v.height/2-diagramPan.y)/diagramZoom},aim=networkAimActive?networkAimFrame()?.point:null;
+  const v=canvasSize(),p={x:(v.width/2-diagramPan.x)/diagramZoom,y:(v.height/2-diagramPan.y)/diagramZoom};
   $('diagram-workspace').classList.toggle('network-edit-collapsed',on);
   $('network-edit-dock-body').hidden=on;
   $('network-edit-dock-toggle').textContent=on?'展开':'收起';
   $('network-edit-dock-toggle').setAttribute('aria-expanded',String(!on));
-  requestAnimationFrame(()=>{if(!networkRepairActive)return;if(aim&&networkAimActive){networkAimCenter(aim);return}if(diagramAutoCamera)updateAutomaticCamera();else{const v=canvasSize();diagramPan={x:v.width/2-p.x*diagramZoom,y:v.height/2-p.y*diagramZoom};applyDiagramCamera()}});
+  requestAnimationFrame(()=>{if(!networkRepairActive)return;if(diagramAutoCamera)updateAutomaticCamera();else{const v=canvasSize();diagramPan={x:v.width/2-p.x*diagramZoom,y:v.height/2-p.y*diagramZoom};applyDiagramCamera()}});
 }
 function networkEditSetTool(tool){
-  networkEditTool=tool;networkEditMove=null;networkEditFirst=null;networkAimPreferred='';
+  networkEditTool=tool;networkEditMove=null;networkEditFirst=null;
   repairRenderSelected();
 }
 function networkEditClear(){
   $('topology-form').hidden=true;$('separation-form').hidden=true;
   workbenchPlacements=[];workbenchSourceRefs.clear();networkRepairChosen.clear();
   networkRepairTap=null;networkRepairContext=null;networkEditHits=[];networkEditFirst=null;networkEditMove=null;
-  networkEditTool='junction';networkEditStatus('');networkAimPreferred='';
+  networkEditTool='junction';networkEditStatus('');
   repairRenderSelected();repairHighlight();
 }
 function repairToggle(on){
   if(on===networkRepairActive)return true;
   if(!on&&networkEditHasDraft()&&!confirm('尚未保存当前路口修改，确定退出并放弃本次修改？'))return false;
   const v=canvasSize(),p={x:(v.width/2-diagramPan.x)/diagramZoom,y:(v.height/2-diagramPan.y)/diagramZoom},automatic=!!diagramAutoCamera;
-  if(!on)networkAimToggle(false);
   networkRepairActive=!!on;
   $('network-repair-toggle').setAttribute('aria-pressed',String(on));
   $('network-repair-toggle').hidden=on;$('network-edit-tools').hidden=!on;
@@ -1081,8 +1079,8 @@ function repairRenderSelected(){
   $('network-edit-undo').disabled=!networkEditHistory.length||editing||!!networkRepairAfterSave;
   for(const b of document.querySelectorAll('[data-edit-tool]')){const tool=b.dataset.editTool;b.setAttribute('aria-pressed',String(tool===networkEditTool));b.disabled=!!networkRepairAfterSave||((tool==='link'||tool==='arm')&&!form)||(tool==='separate'&&editing)}
   const hints={junction:editing?'当前路口正在编辑；可接入其它线路或指定方向站点。':'点击地图上的道路或路口，直接在此创建或编辑。',link:'点击其它线路上的同一实际路口，将其接入当前规则。',arm:'选择一个方向，再点击地图上的站点或道路。',separate:networkEditFirst?'点击第二条实际不相交的道路。':'点击第一条道路，再点击另一条不相交道路。'};
-  $('network-repair-hint').textContent=networkAimActive?'移动地图使准星对准目标；选择线路，确认选点后才登记。'+(networkEditMove?'（重新定位）':''):networkEditMove?'点击原线路的同一道路，将选点移到新位置。':hints[networkEditTool];
-  repairSyncArmPicker();if(networkAimActive)networkAimSchedule();
+  $('network-repair-hint').textContent=networkEditMove?'点击原线路的同一道路，将选点移到新位置。':hints[networkEditTool];
+  repairSyncArmPicker();
 }
 function repairSelectPoint(point,hint={}){
   if(!networkRepairLayout)return null;
@@ -1091,17 +1089,25 @@ function repairSelectPoint(point,hint={}){
     if(networkEditHasDraft()||networkEditFirst){networkEditStatus('当前规则只能接入同一时期的线路。',true);return null}
     $('network-repair-period').value=C.periodKey(rHint);repairSetPeriod(repairPeriod());
   }
-  const ids=new Set(routes.filter(r=>C.periodKey(r)===repairPeriod()).map(r=>r.id)),hits=[],precision=!!hint.precision,scale=hint.scale||diagramZoom;
-  const reach=precision?Math.min(180,24/scale):Math.min(180,Math.max(25,22/diagramZoom));
-  for(const group of networkRepairLayout.groups)for(const edge of group.edges){
-    const lanes=edge.lanes.filter(l=>ids.has(l.routeId)&&(!hint.routeId||l.routeId===hint.routeId));if(!lanes.length)continue;
-    if(hint.road&&edge.road!==hint.road)continue;
-    const at=repairPointOnEdge(point,edge.a,edge.b);if(at.distance<=reach)hits.push({...at,edge,lanes});
+  const ids=new Set(routes.filter(r=>C.periodKey(r)===repairPeriod()).map(r=>r.id)),scale=hint.scale||diagramZoom,reach=Math.min(180,Math.max(25,22/scale));
+  const edges=[];
+  for(const group of networkRepairLayout.groups)for(const e of group.edges){
+    const lanes=e.lanes.filter(l=>ids.has(l.routeId));if(lanes.length)edges.push({...e,lanes});
   }
-  hits.sort((a,b)=>a.distance-b.distance);
-  const best=hits[0];if(!best){if(!hint.quiet)networkEditStatus('请点击靠近所选线路道路的位置。',true);return null}
-  const ctx={road:best.edge.road,point:best.q,manualId:hint.manualId||null,autoId:hint.autoId||null},locs=[],cache=new Map();
-  const nearby=precision?hits:hits.filter(h=>h.distance<=best.distance+Math.max(6,Math.min(18,7/diagramZoom)));
+  const matchesHint=e=>(!hint.road||e.road===hint.road)&&(!hint.routeId||e.lanes.some(l=>l.routeId===hint.routeId));
+  const separated=C.projectTopology(project).separations.filter(s=>s.period===repairPeriod());
+  const incompatible=(a,b)=>a.lanes.every(x=>b.lanes.every(y=>separated.some(s=>
+    (s.roadA===a.road&&s.roadB===b.road&&(!s.routeA||s.routeA===x.routeId)&&(!s.routeB||s.routeB===y.routeId))||
+    (s.roadB===a.road&&s.roadA===b.road&&(!s.routeB||s.routeB===x.routeId)&&(!s.routeA||s.routeA===y.routeId)))));
+  const crossing=hint.snap&&!hint.manualId?D.snapNetworkCrossing(edges,point,Math.min(60,16/scale),(a,b)=>(!hint.locked||matchesHint(a)||matchesHint(b))&&!incompatible(a,b)):null;
+  const target=crossing?.point||point;
+  const eligible=crossing?crossing.edges.filter(e=>!hint.locked||matchesHint(e)):edges.filter(matchesHint);
+  const hits=eligible.map(edge=>({...repairPointOnEdge(target,edge.a,edge.b),edge,lanes:edge.lanes.filter(l=>crossing&&!hint.locked||!hint.routeId||l.routeId===hint.routeId)})).filter(h=>h.lanes.length&&h.distance<=(crossing?1e-4:reach)).sort((a,b)=>a.distance-b.distance);
+  const best=hits[0];if(!best){networkEditStatus('请点击靠近所选线路道路的位置。',true);return null}
+  const ctx={road:crossing?[...new Set(crossing.pair.map(e=>e.road))].join(' × '):best.edge.road,point:crossing?.point||best.q,manualId:hint.manualId||null,autoId:crossing?null:hint.autoId||null,snapped:!!crossing,crossingEdges:crossing?.edges||[]},locs=[],cache=new Map();
+  // Only locations which really meet the selected point are offered; nearby
+  // offset turns and other streets are not silently projected into a junction.
+  const nearby=crossing?hits:hits.filter(h=>repairPointOnEdge(best.q,h.edge.a,h.edge.b).distance<1e-4);
   for(const hit of nearby)for(const lane of hit.lanes){
     const base=routes.find(r=>r.id===lane.routeId);if(!base||(networkAppliedVariants.get(base.id)||'original')!=='original')continue;
     if(!cache.has(base.id))cache.set(base.id,C.junctionPickLocations(base));
@@ -1109,21 +1115,23 @@ function repairSelectPoint(point,hint={}){
       const loc=cache.get(base.id).find(l=>l.direction===ref.direction&&l.stationIndex===ref.stationIndex&&l.stepIndex===ref.stepIndex),seg=loc&&repairLayerSegment(loc);if(!seg)continue;
       const road=hit.edge.road,pieces=seg.edgeRoads.map((r,i)=>({i,len:r===road?Math.hypot(seg.points[i+1].x-seg.points[i].x,seg.points[i+1].y-seg.points[i].y):0})).filter(x=>x.len>0);
       let done=0,nearest=null,total=pieces.reduce((n,x)=>n+x.len,0);
-      for(const piece of pieces){const at=repairPointOnEdge(hit.q,seg.points[piece.i],seg.points[piece.i+1]);if(!nearest||at.distance<nearest.distance)nearest={...at,fraction:(done+at.f*piece.len)/total};done+=piece.len}
-      if(!nearest||!total)continue;
-      const turn=seg.edgeRoads.findIndex((r,i)=>i>0&&r!==seg.edgeRoads[i-1]);
-      const actual=turn>0&&loc.sourceKey&&Math.hypot(point.x-seg.points[turn].x,point.y-seg.points[turn].y)<Math.max(10,Math.min(25,9/diagramZoom));
-      const passage={...loc,passageRoad:road,fraction:Math.max(.000001,Math.min(.999999,nearest.fraction))};
-      const choices=precision?[passage,...(turn>0&&loc.sourceKey&&Math.hypot(point.x-seg.points[turn].x,point.y-seg.points[turn].y)*scale<=24?[loc]:[])]:[actual?loc:passage];
-      for(const candidate of choices)if(!locs.some(l=>repairKey(l)===repairKey(candidate)))locs.push(candidate);
+      for(const piece of pieces){const at=repairPointOnEdge(ctx.point,seg.points[piece.i],seg.points[piece.i+1]);if(!nearest||at.distance<nearest.distance)nearest={...at,fraction:(done+at.f*piece.len)/total};done+=piece.len}
+      if(!nearest||!total||nearest.distance>1e-3)continue;
+      const turn=seg.edgeRoads.findIndex((r,i)=>i>0&&r!==seg.edgeRoads[i-1]),actualTurn=turn>0&&loc.sourceKey&&Math.hypot(ctx.point.x-seg.points[turn].x,ctx.point.y-seg.points[turn].y)<1e-4;
+      const candidate=actualTurn&&!hint.locked?loc:{...loc,passageRoad:road,fraction:Math.max(0,Math.min(1,nearest.fraction))};
+      if(!locs.some(l=>repairKey(l)===repairKey(candidate)))locs.push(candidate);
     }
   }
-  if(hint.autoId){const j=resolvedTopology().automatic.find(j=>j.id===hint.autoId);for(const e of j?.refs||[]){
-    if(!ids.has(e.routeId))continue;const base=routes.find(r=>r.id===e.routeId);const l=base&&C.junctionPickLocations(base).find(l=>l.sourceKey===e.sourceKey);
-    const p=l&&repairLocationPoint(l);if(p&&Math.hypot(point.x-p.x,point.y-p.y)<Math.max(12,15/diagramZoom))locs.unshift(l);
+  // Explicit automatic marker clicks keep their own exact vertex, unless a
+  // closer real geometric crossing was selected instead.
+  if(hint.autoId&&!crossing){const j=resolvedTopology().automatic.find(j=>j.id===hint.autoId);for(const e of j?.refs||[]){
+    if(!ids.has(e.routeId)||hint.routeId&&hint.routeId!==e.routeId)continue;
+    const base=routes.find(r=>r.id===e.routeId),l=base&&C.junctionPickLocations(base).find(l=>l.sourceKey===e.sourceKey),p=l&&repairLocationPoint(l);
+    if(p&&Math.hypot(point.x-p.x,point.y-p.y)*scale<=16){ctx.point=p;ctx.road=l.from+' × '+l.to;ctx.snapped=true;return {ctx,loc:l,candidates:[l]}}
   }}
   const candidates=[...new Map(locs.map(l=>[repairKey(l),l])).values()];
-  return {ctx,loc:candidates[0]||null,candidates};
+  const preferred=candidates.find(l=>(!hint.road||l.passageRoad===hint.road||l.from===hint.road||l.to===hint.road)&&(!hint.routeId||l.routeId===hint.routeId));
+  return {ctx,loc:preferred||candidates[0]||null,candidates};
 }
 function networkEditPickArm(station,road){
   if($('topology-form').hidden)return;
@@ -1158,25 +1166,26 @@ function repairLinkLocation(loc){
   networkEditStatus(missing?'已选点；请补齐该道路的实际方向（直行须有相对方向）。':'已接入选中的线路位置。请确认路口形状、各方向道路与邻近站点。',missing);
   repairRenderSelected();repairHighlight();
 }
-function repairPickCanvas(e,target,aim=null){
+function repairPickCanvas(e,target){
   if(networkRepairAfterSave)return;
   const svg=$('diagram-stage').querySelector('svg'),ctm=svg?.getScreenCTM();if(!ctm)return;
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(ctm.inverse()),station=target?.closest('.network-station'),lane=target?.closest('.network-route-lane,.network-fast-lane'),corridor=target?.closest('.network-corridor'),manual=target?.closest('.network-junction'),auto=target?.closest('.auto-junction-marker');
-  if(aim?.station&&networkEditTool==='arm'){networkEditPickArm(aim.station.name,aim.station.road);return}
   const hint={road:station?.dataset.stationRoad||corridor?.dataset.road||'',routeId:lane?.dataset.routeId||target?.closest('[data-route-id]')?.dataset.routeId,manualId:manual?.dataset.junctionId,autoId:auto?.dataset.autoJunctionId};
-  if(aim?.manualId)hint.manualId=aim.manualId;
-  if(station){p.x=Number(station.dataset.anchorX);p.y=Number(station.dataset.anchorY)}
+  if(station&&networkEditTool==='arm'){p.x=Number(station.dataset.anchorX);p.y=Number(station.dataset.anchorY)}
+  if(manual){const rect=manual.querySelector('rect');if(rect){p.x=Number(rect.getAttribute('x'))+Number(rect.getAttribute('width'))/2;p.y=Number(rect.getAttribute('y'))+Number(rect.getAttribute('height'))/2}}
   if(networkEditTool==='arm'&&station){networkEditPickArm(station.dataset.stationName,station.dataset.stationRoad);return}
   if(networkEditTool==='junction'&&networkEditHasDraft()&&!networkEditMove){networkEditStatus('请先保存或取消当前修改；要合并同一处路口，请选择「接入线路」。');return}
   const moving=networkEditMove&&networkRepairChosen.get(networkEditMove);
-  if(moving){hint.routeId=moving.routeId;hint.road=moving.passageRoad}
+  if(moving){hint.routeId=moving.routeId;hint.road=moving.passageRoad;hint.locked=true}
+  hint.scale=Math.hypot(ctm.a,ctm.b);hint.snap=networkEditTool==='junction'||networkEditTool==='link';
   if(hint.manualId&&!networkEditHasDraft()){const rule=C.projectTopology(project).junctions.find(j=>j.id===hint.manualId);if(rule){$('network-repair-period').value=rule.period;repairSetPeriod(rule.period)}}
-  const selected=aim?{ctx:{road:aim.road,point:aim.point,manualId:aim.manualId||null},loc:aim.loc||null,candidates:aim.loc?[aim.loc]:[]}:repairSelectPoint(p,hint);
+  const selected=repairSelectPoint(p,hint);
   if(!selected&&!hint.manualId)return;
   if(networkEditTool==='arm'){if(selected)networkEditPickArm('',selected.ctx.road);return}
   if(moving){const l=selected?.candidates.find(l=>l.routeId===moving.routeId&&l.passageRoad===moving.passageRoad&&l.direction===moving.direction);
     if(!l){networkEditStatus('请点原线路、原方向的同一道路。',true);return}
     workbenchPlacements=workbenchPlacements.filter(x=>repairKey(x)!==networkEditMove);networkRepairChosen.delete(networkEditMove);networkEditMove=null;
+    if(networkRepairTap&&repairKey(networkRepairTap)===repairKey(moving)){networkRepairTap=l;networkRepairContext={...selected.ctx,point:repairLocationPoint(l)}}
     repairLinkLocation(l);return
   }
   if(networkEditTool==='separate'){
@@ -1191,17 +1200,39 @@ function repairPickCanvas(e,target,aim=null){
   }
   networkEditHits=selected?.candidates||[];
   if(networkEditTool==='link'){
-    if(selected?.loc)repairLinkLocation(selected.loc);else networkEditStatus('此处未找到可接入的原始线路位置。',true);return
+    const locs=selected?.ctx.snapped?selected.candidates.filter(l=>!networkRepairChosen.has(repairKey(l))):selected?.loc?[selected.loc]:[];
+    if(locs.length)for(const l of locs)repairLinkLocation(l);else networkEditStatus(selected?.ctx.snapped?'该交点匹配的线路已接入。':'此处未找到可接入的原始线路位置。',!selected?.ctx.snapped);return
   }
   networkRepairContext=selected?.ctx||{road:'已确认路口',point:{x:p.x,y:p.y},manualId:hint.manualId};
   networkRepairTap=selected?.loc||null;networkRepairChosen.clear();
-  if(selected?.loc&&!hint.manualId)networkRepairChosen.set(repairKey(selected.loc),selected.loc);
+  if(selected?.loc&&!hint.manualId){const locs=selected.ctx.snapped?selected.candidates:[selected.loc];for(const l of locs)networkRepairChosen.set(repairKey(l),l)}
   if(!networkRepairChosen.size&&!hint.manualId){networkEditStatus('此处无法建立原始线路选点；请使用原线路走向版本。',true);return}
   repairOpenRule();networkEditCollapse(false);
-  const chosenPoint=aim?.point||networkRepairContext?.point;
-  if(chosenPoint){if(aim)networkAimCenter(chosenPoint);else repairCenter(chosenPoint)}
+  const chosenPoint=networkRepairContext?.point;
+  if(chosenPoint){
+    const canvas=$('diagram-canvas'),box=canvas.getBoundingClientRect(),matrix=svg.getScreenCTM();
+    if(matrix){const q=new DOMPoint(chosenPoint.x,chosenPoint.y).matrixTransform(matrix),x=q.x-box.left-canvas.clientLeft,y=q.y-box.top-canvas.clientTop,m=20;
+      const dx=Math.max(m,Math.min(canvas.clientWidth-m,x))-x,dy=Math.max(m,Math.min(canvas.clientHeight-m,y))-y;
+      if(dx||dy)panDiagram(dx,dy);
+    }
+  }
 }
 function repairPrefill(chosen){
+  const byRoad=new Map();for(const l of chosen)if(l.passageRoad&&!byRoad.has(l.passageRoad))byRoad.set(l.passageRoad,l);
+  if(networkRepairContext?.snapped&&byRoad.size===2){
+    const [a,b]=[...byRoad.values()],q=networkRepairContext.point;
+    const vector=l=>{const seg=repairLayerSegment(l);if(!seg)return null;for(let i=0;i<seg.edgeRoads.length;i++){const from=seg.points[i],to=seg.points[i+1];if(seg.edgeRoads[i]===l.passageRoad&&repairPointOnEdge(q,from,to).distance<1e-4){const d=Math.hypot(to.x-from.x,to.y-from.y);if(d>1e-7)return {x:(from.x-to.x)/d,y:(from.y-to.y)/d}}}return null};
+    const u=vector(a),v=vector(b);
+    if(u&&v){
+      let angle=(Math.atan2(u.x*v.y-u.y*v.x,u.x*v.x+u.y*v.y)*180/Math.PI+360)%360;
+      const beforeRight=angle<180;if(!beforeRight)angle-=180;
+      if(angle>1&&angle<179){
+        const shape=Math.abs(angle-90)<.01?'cross':'skew',right=shape==='cross'?90:angle;
+        const arm=(l,slot,angle,before)=>({slot,angle,road:l.passageRoad,station:before?(l.beforeRoad===l.passageRoad?l.beforeStation:''):(l.afterRoad===l.passageRoad?l.afterStation:'')});
+        return {shape,name:a.passageRoad+' × '+b.passageRoad,arms:[arm(a,'front',0,true),arm(b,'right',right,beforeRight),arm(a,'back',180,false),arm(b,'left',right+180,!beforeRight)]};
+      }
+    }
+  }
   const first=chosen.find(l=>l.passageRoad)||chosen[0],from=first.passageRoad||first.from,to=first.passageRoad||first.to,delta=first.passageRoad?0:first.delta;
   const a={slot:'front',angle:0,road:from,station:from===first.beforeRoad?first.beforeStation:''},b={slot:'back',angle:delta===1?270:delta===-1?90:180,road:to,station:to===first.afterRoad?first.afterStation:''};
   const roads=[...new Set(chosen.flatMap(l=>l.passageRoad?[l.passageRoad]:[l.from,l.to]).filter(Boolean))];
@@ -1224,7 +1255,7 @@ function repairOpenRule(){
   else{const suggested=repairPrefill(chosen);openJunction(null,false);$('topology-form-title').textContent='编辑选中路口';$('topology-name').value=suggested.name;$('topology-shape').value=suggested.shape;renderTopologyArms(suggested.arms,true)}
   for(const l of chosen)saveWorkbenchPlacement(l);
   repairRenderSelected();repairHighlight();scheduleRuleImpact();
-  networkEditStatus('地图已标记选点；核对路口形状后，可继续接入其他线路或指定方向站点。');
+  networkEditStatus(networkRepairContext?.snapped?'已自动对齐道路交点，匹配 '+new Set(chosen.map(l=>l.routeId)).size+' 条线路。请核对路口规则后保存。':'地图已标记选点；核对路口形状后，可继续接入其他线路或指定方向站点。');
 }
 function repairAfterNetworkRender(){
   $('network-repair-toolbar').hidden=view!=='network'||(!networkRepairActive&&(!networkModel||!networkRepairLayout));
@@ -1237,107 +1268,7 @@ function repairAfterNetworkRender(){
   }
   repairRender();
 }
-function networkAimFrame(){
-  const canvas=$('diagram-canvas'),r=canvas.getBoundingClientRect(),svg=$('diagram-stage').querySelector('svg'),ctm=svg?.getScreenCTM();
-  if(!ctm||!canvas.clientWidth||!canvas.clientHeight)return null;
-  const screen={x:r.left+canvas.clientLeft+canvas.clientWidth/2,y:r.top+canvas.clientTop+canvas.clientHeight/2};
-  return {canvas,r,screen,ctm,scale:Math.hypot(ctm.a,ctm.b),point:new DOMPoint(screen.x,screen.y).matrixTransform(ctm.inverse())};
-}
-function networkAimCenter(point){
-  const frame=networkAimFrame();if(!frame||!point)return;
-  const x=new DOMPoint(point.x,point.y).matrixTransform(frame.ctm);
-  networkAimViewport=canvasSize();
-  panDiagram(frame.screen.x-x.x,frame.screen.y-x.y);
-}
-function networkAimToggle(on){
-  if(networkAimActive===!!on)return;
-  const frame=networkAimFrame();
-  networkAimActive=!!on;networkAimPreferred='';networkAimPreview=null;networkAimViewport=on?canvasSize():null;clearTimeout(networkAimTimer);
-  $('network-aim-toggle').setAttribute('aria-pressed',String(on));
-  $('network-aim-controls').hidden=!on;$('network-aim-crosshair').hidden=!on;$('network-aim-target').hidden=true;
-  if(on){
-    diagramAutoCamera=null;
-    if(frame?.point)networkAimCenter(frame.point);
-    repairRenderSelected();if(frame?.point)networkAimCenter(frame.point);networkAimSchedule();
-  }else if(networkRepairActive){repairRenderSelected();if(frame?.point)networkAimCenter(frame.point)}
-}
-function networkAimTap(e){
-  const frame=networkAimFrame();if(!frame)return;
-  networkAimPreferred='';
-  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(frame.ctm.inverse());networkAimCenter(p);
-}
-function networkAimKey(loc){return JSON.stringify([loc.routeId,loc.direction,loc.stationIndex,loc.stepIndex,loc.passageRoad||'turn'])}
-function networkAimCandidates(frame){
-  if(!networkRepairLayout||networkRepairAfterSave)return [];
-  const moving=networkEditMove&&networkRepairChosen.get(networkEditMove),routes=repairRoutes(),ids=new Set(routes.filter(r=>C.periodKey(r)===repairPeriod()).map(r=>r.id));
-  const found=repairSelectPoint(frame.point,{precision:true,quiet:true,scale:frame.scale,routeId:moving?.routeId,road:moving?.passageRoad});
-  const out=[],add=c=>{
-    if(!c.point)return;
-    const q=new DOMPoint(c.point.x,c.point.y).matrixTransform(frame.ctm);
-    const distance=Math.hypot(q.x-frame.screen.x,q.y-frame.screen.y);
-    if(distance<=24)out.push({...c,distance,q});
-  };
-  for(const l of found?.candidates||[]){
-    if((networkEditTool==='separate'||networkEditTool==='arm')&&!l.passageRoad)continue;
-    if(moving&&(l.routeId!==moving.routeId||l.direction!==moving.direction||l.passageRoad!==moving.passageRoad))continue;
-    if(networkEditTool==='link'&&!moving&&networkRepairChosen.has(repairKey(l)))continue;
-    if(networkEditTool==='separate'&&networkEditFirst?.routeId===l.routeId&&networkEditFirst?.road===(l.passageRoad||l.from))continue;
-    const road=l.passageRoad||l.from,route=routes.find(r=>r.id===l.routeId);
-    add({key:networkAimKey(l),loc:l,point:repairLocationPoint(l),road,label:(route?.number||'')+'路 · '+(l.passageRoad||l.from+'→'+l.to)+' · '+(l.direction==='outbound'?'去':'回')+' · '+l.beforeStation+'—'+l.afterStation});
-  }
-  if(networkEditTool==='arm'){
-    for(const g of networkRepairLayout.groups)for(const st of g.stations||[]){
-      if(!st.refs.some(r=>ids.has(r.routeId)))continue;
-      add({key:'station:'+st.key+':'+st.point.x+','+st.point.y,station:{name:st.name,road:st.road},road:st.road,point:st.point,label:st.name+'（'+st.road+'）'});
-    }
-  }
-  if(networkEditTool==='junction'&&!networkEditHasDraft()){
-    const rules=new Map(C.projectTopology(project).junctions.filter(j=>j.period===repairPeriod()).map(j=>[j.id,j]));
-    for(const g of networkRepairLayout.groups)for(const l of g.layers||[])for(const s of l.chunk.segments)for(const j of s.confirmedJunctions||[]){
-      const rule=rules.get(j.id),point=s.points[j.vertex];if(rule&&point)add({key:'junction:'+j.id+':'+point.x+','+point.y,manualId:j.id,road:rule.name,point,label:'已确认 · '+rule.name});
-    }
-  }
-  // Keep all selectable routes at the reticle, including crossing routes.
-  const rank=c=>c.station||c.manualId?0:c.loc?.passageRoad?2:1;
-  const best=new Map();for(const a of out){const old=best.get(a.key);if(!old||a.distance<old.distance)best.set(a.key,a)}
-  return [...best.values()].sort((a,b)=>Math.abs(a.distance-b.distance)<.25?rank(a)-rank(b):a.distance-b.distance);
-}
-function networkAimRefresh(){
-  clearTimeout(networkAimTimer);networkAimTimer=null;
-  if(!networkAimActive||!networkRepairActive)return null;
-  const frame=networkAimFrame(),list=frame?networkAimCandidates(frame):[];
-  const select=$('network-aim-source'),desired=networkAimPreferred,selected=desired?list.find(x=>x.key===desired):list[0];
-  select.innerHTML=option('',list.length?'请选择准星处线路 / 站点':'准星附近没有可选位置')+list.map(c=>option(c.key,c.label)).join('');
-  select.value=selected?.key||'';select.disabled=!list.length;
-  networkAimPreview=selected||null;
-  const aligned=!!selected&&selected.distance<=.5,blocked=networkRepairAfterSave||networkEditTool==='junction'&&networkEditHasDraft()&&!networkEditMove;
-  $('network-aim-align').disabled=!selected||!!blocked;
-  $('network-aim-confirm').disabled=!aligned||!!blocked;
-  $('network-aim-crosshair').dataset.aligned=String(aligned);
-  const distance=$('network-aim-distance');distance.dataset.aligned=String(aligned);distance.textContent=selected?(aligned?'已对齐':'偏差 '+selected.distance.toFixed(1)+'px'):'未对准';
-  const marker=$('network-aim-target');marker.hidden=!selected;
-  if(selected&&frame){marker.style.left=(selected.q.x-frame.r.left-frame.canvas.clientLeft)+'px';marker.style.top=(selected.q.y-frame.r.top-frame.canvas.clientTop)+'px';marker.dataset.aligned=String(aligned)}
-  return selected||null;
-}
-function networkAimSchedule(){
-  if(!networkAimActive)return;
-  clearTimeout(networkAimTimer);$('network-aim-confirm').disabled=true;$('network-aim-align').disabled=true;$('network-aim-target').hidden=true;$('network-aim-crosshair').dataset.aligned='false';$('network-aim-distance').dataset.aligned='false';$('network-aim-distance').textContent='定位中…';
-  networkAimTimer=setTimeout(networkAimRefresh,75);
-}
-function networkAimConfirm(){
-  const expected=networkAimPreview?.key;const c=networkAimRefresh();
-  if(!c||c.key!==expected||c.distance>.5||$('network-aim-confirm').disabled)return;
-  const frame=networkAimFrame();if(!frame)return;
-  // The exact source fraction used for the preview is also used for saving.
-  repairPickCanvas({clientX:frame.screen.x,clientY:frame.screen.y},null,c);
-  networkAimPreferred='';networkAimCenter(c.point);networkAimSchedule();
-}
 function bindNetworkRepair(){
-  $('network-aim-toggle').onclick=()=>networkAimToggle(!networkAimActive);
-  $('network-aim-source').onchange=()=>{networkAimPreferred=$('network-aim-source').value;networkAimRefresh()};
-  $('network-aim-align').onclick=()=>{const target=networkAimRefresh();if(target){networkAimPreferred=target.key;networkAimCenter(target.point);networkAimRefresh()}};
-  $('network-aim-confirm').onclick=networkAimConfirm;
-  for(const b of document.querySelectorAll('[data-aim-nudge]'))b.onclick=()=>{const [x,y]=b.dataset.aimNudge.split(',').map(Number);panDiagram(-x,-y)};
   $('network-repair-toggle').onclick=()=>repairToggle(true);$('network-repair-close').onclick=()=>repairToggle(false);
   $('network-edit-dock-toggle').onclick=()=>networkEditCollapse(!$('diagram-workspace').classList.contains('network-edit-collapsed'));
   $('network-edit-minus').onclick=()=>setDiagramZoom(diagramZoom/1.3);$('network-edit-plus').onclick=()=>setDiagramZoom(diagramZoom*1.3);$('network-edit-fit').onclick=fitDiagram;$('network-edit-rotate').onclick=()=>rotateDiagram(1);
@@ -1355,7 +1286,7 @@ function bindNetworkRepair(){
   $('network-edit-positions').onclick=e=>{
     const focus=e.target.closest('[data-edit-pin-locate]'),move=e.target.closest('[data-edit-pin-move]');
     const l=networkRepairChosen.get(focus?.dataset.editPinLocate||move?.dataset.editPinMove);if(!l)return;
-    if(move){networkEditMove=move.dataset.editPinMove;networkEditTool='link';networkAimPreferred='';networkAimToggle(true);repairRenderSelected()}
+    if(move){networkEditMove=move.dataset.editPinMove;networkEditTool='link';repairRenderSelected()}
     repairCenter(repairLocationPoint(l));
   };
   $('network-edit-hit-select').onchange=()=>{const v=$('network-edit-hit-select').value;if(v!=='')repairLinkLocation(networkEditHits[Number(v)])};
@@ -1827,11 +1758,9 @@ function applyDiagramCamera(){
   if(!hasDiagram()){stage.style.transform='none';return}
   const size=canvasSize(),content=stageSize();
   if(!size.width||!size.height||!content.width||!content.height)return;
-  if(networkRepairActive&&networkAimActive){if(networkAimViewport){diagramPan.x+=(size.width-networkAimViewport.width)/2;diagramPan.y+=(size.height-networkAimViewport.height)/2}networkAimViewport=size}
-  const c=networkRepairActive&&networkAimActive?{zoom:diagramZoom,x:Math.max(size.width/2-content.width*diagramZoom,Math.min(size.width/2,diagramPan.x)),y:Math.max(size.height/2-content.height*diagramZoom,Math.min(size.height/2,diagramPan.y))}:D.clampCamera({zoom:diagramZoom,...diagramPan},size,content);
+  const c=D.clampCamera({zoom:diagramZoom,...diagramPan},size,content);
   diagramPan={x:c.x,y:c.y};
   stage.style.transform='translate3d('+c.x+'px,'+c.y+'px,0) scale('+c.zoom+')';
-  if(networkRepairActive&&networkAimActive)networkAimSchedule();
 }
 function setDiagramZoom(n,anchor){
   if(!hasDiagram())return;
@@ -1932,7 +1861,7 @@ function bindDiagramGestures(){
   });
   const release=e=>{
     if(e.type==='pointerup'&&tap?.id===e.pointerId&&(view==='network'||view==='diagram')&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8){
-      const target=document.elementFromPoint(e.clientX,e.clientY);if(view==='network'&&networkRepairActive){if(networkAimActive)networkAimTap(e);else repairPickCanvas(e,target);tap=null;points.delete(e.pointerId);if(!points.size)canvas.classList.remove('dragging');return}
+      const target=document.elementFromPoint(e.clientX,e.clientY);if(view==='network'&&networkRepairActive){repairPickCanvas(e,target);tap=null;points.delete(e.pointerId);if(!points.size)canvas.classList.remove('dragging');return}
       const junction=target?.closest('.network-junction'),auto=target?.closest('.auto-junction-marker');
       if(auto&&canvas.contains(auto)){const j=resolvedTopology().automatic.find(x=>x.id===auto.dataset.autoJunctionId);if(j){setView('topology');$('topology-period').value=j.period;renderTopologyLists();openAutoJunction(j.id)}}
       if(junction&&canvas.contains(junction)){
@@ -2047,7 +1976,7 @@ function beginNetworkBuild(rs,key,topology){
   }
   job.progress=setInterval(()=>{if(current())updateNetworkPickerStatus()},1000);
   try{
-    const worker=new Worker('network-worker.js?v=10.5.47');job.worker=worker;
+    const worker=new Worker('network-worker.js?v=10.5.48');job.worker=worker;
     worker.onmessage=e=>{if(!current())return;if(e.data?.ok)complete(e.data.model,null);else complete(null,e.data?.error||'无法计算线路图')};
     worker.onerror=e=>{e.preventDefault?.();fallback()};
     worker.onmessageerror=fallback;

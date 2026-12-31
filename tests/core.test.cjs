@@ -1793,3 +1793,30 @@ test('explicit local junction registers a through point on the incoming road of 
   const m=D.buildOverlayNetworkSchematic(routes,t);assert.ok(m.components.some(c=>c.routeIds.includes(a.id)&&c.routeIds.includes(b.id)&&!c.routeIds.includes('repair-c')));
   assert.ok(m.junctionStatus.some(v=>v.id===j.id&&v.locations===1));assert.equal(JSON.stringify(routes),before);
 });
+
+test('a nearby map tap snaps to the exact finite crossing, not one road projection',()=>{
+  const edges=[
+    {a:{x:0,y:40},b:{x:100,y:40},road:'甲路',lanes:[]},
+    {a:{x:60,y:0},b:{x:60,y:100},road:'乙路',lanes:[]},
+    {a:{x:0,y:44},b:{x:48,y:44},road:'并行短路',lanes:[]},
+    {a:{x:66,y:60},b:{x:66,y:100},road:'未延伸道路',lanes:[]}
+  ];
+  const hit=D.snapNetworkCrossing(edges,{x:64,y:43},12);
+  assert.deepEqual(hit.point,{x:60,y:40});
+  assert.deepEqual(new Set(hit.edges.map(e=>e.road)),new Set(['甲路','乙路']));
+  assert.equal(D.snapNetworkCrossing(edges,{x:80,y:40},8),null);
+  assert.equal(D.snapNetworkCrossing(edges,{x:60,y:40},12,()=>false),null);
+  const end=D.snapNetworkCrossing([{a:{x:0,y:0},b:{x:10,y:0},road:'A'},{a:{x:10,y:0},b:{x:10,y:20},road:'B'}],{x:11,y:1},3);
+  assert.deepEqual(end.point,{x:10,y:0});
+});
+test('explicit passage at an existing road endpoint stays at that vertex after rebuilding',()=>{
+  const r=route('end-pick','9',{heading:'',stops:[stop('甲','甲路'),stop('乙','甲路','直行')]});
+  const loc=C.junctionPickLocations(r)[0];
+  for(const fraction of [0,1]){
+    const rule={id:'endpoint',period:C.periodKey(r),name:'端点',shape:'straight',arms:[{slot:'front',angle:0,road:'甲路',station:'甲'},{slot:'back',angle:180,road:'甲路',station:'乙'}],locations:[{...loc,passageRoad:'甲路',fraction}]};
+    const t=C.validateTopology({junctions:[rule],separations:[]}),model=D.buildOverlayWithTopology(r,C.deriveTopology([r],t));
+    const seg=model.layers.flatMap(l=>l.chunk.segments).find(s=>s.confirmedJunctions?.length);
+    assert.ok(seg);assert.equal(seg.confirmedJunctions[0].vertex,fraction===0?0:seg.points.length-1);
+    assert.ok(seg.points.every((p,i)=>i===0||Math.hypot(p.x-seg.points[i-1].x,p.y-seg.points[i-1].y)>0));
+  }
+});

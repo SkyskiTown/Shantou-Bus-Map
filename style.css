@@ -403,21 +403,3 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
   .network-map-editing.network-edit-collapsed .network-repair{min-height:0;max-height:none}
   .network-edit-collapsed .network-edit-dock-head{flex-wrap:nowrap}
 }
-
-/* Precision aiming uses the viewport (not transformed SVG) as its reference. */
-#network-aim-toggle[aria-pressed="true"]{color:white;background:#176d73;border-color:#176d73}
-.network-aim-controls{display:grid;gap:4px}
-.network-aim-source,.network-aim-actions{display:flex;gap:5px;align-items:center;min-width:0}
-.network-aim-source select{min-width:0;flex:1;min-height:32px;padding:3px 7px;font-size:.78rem}
-#network-aim-distance{font-size:.75rem;white-space:nowrap;color:#98651c;font-variant-numeric:tabular-nums}
-#network-aim-distance[data-aligned="true"]{color:#176d73}
-.network-aim-actions button{min-width:33px;min-height:36px;padding:4px 8px;font-size:.8rem}
-.network-aim-actions #network-aim-align{margin-left:auto}
-.network-aim-crosshair{position:absolute;z-index:5;left:50%;top:50%;width:32px;height:32px;transform:translate(-50%,-50%);pointer-events:none;border:1.5px solid #b23f60;border-radius:50%;box-shadow:0 0 0 1px white;color:#b23f60}
-.network-aim-crosshair::before,.network-aim-crosshair::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;box-shadow:0 0 0 .6px white;transform:translate(-50%,-50%)}
-.network-aim-crosshair::before{width:46px;height:1px}
-.network-aim-crosshair::after{width:1px;height:46px}
-.network-aim-crosshair[data-aligned="true"]{color:#145e63;border-color:#145e63}
-.network-aim-target{position:absolute;z-index:6;width:9px;height:9px;transform:translate(-50%,-50%);pointer-events:none;background:#fff;border:2px solid #087f8c;box-shadow:0 0 0 1px white;border-radius:1px}
-.network-aim-target[data-aligned="true"]{background:#087f8c;width:5px;height:5px;border-width:1px}
-@media(max-width:760px){.network-aim-actions button{padding:4px 6px;min-width:30px;font-size:.75rem}.network-aim-source select{font-size:.75rem}}
