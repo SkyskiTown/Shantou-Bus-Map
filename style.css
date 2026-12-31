@@ -209,3 +209,5 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
   .network-route-choice{min-height:52px}
   .network-controls button{min-height:36px}
 }
+
+.diagram-key i.network-conflict-key{border:2px dashed var(--key);outline:1px solid var(--key);outline-offset:2px;margin:0 3px}

@@ -2060,6 +2060,240 @@ function buildNetworkSchematic(routes){
   }
   return {routes:routeList,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps};
 }
+// A network is an assembly of the same outbound/inbound overlays used by the
+// single-route view. A connected piece of one overlay is moved as a unit:
+// one quarter-turn, translation and monotone changes of schematic x/y
+// spacing. Never align each direction independently or synthesize bends.
+function buildOverlayNetworkSchematic(routes){
+  const routesInfo=routes.map((r,index)=>({id:r.id,number:r.number,company:C.companyKey(r),index}));
+  const units=[],roads=new Set();let gaps=0;
+  function unionGroups(items,keys){
+    const parents=items.map((_,i)=>i),owners=new Map();
+    const root=i=>{while(parents[i]!==i){parents[i]=parents[parents[i]];i=parents[i]}return i};
+    items.forEach((item,i)=>{for(const key of keys(item)){
+      if(owners.has(key))parents[root(i)]=root(owners.get(key));else owners.set(key,i);
+    }});
+    const groups=new Map();
+    items.forEach((item,i)=>{const p=root(i);if(!groups.has(p))groups.set(p,[]);groups.get(p).push(item)});
+    return [...groups.values()];
+  }
+  const exactPoint=p=>Math.round(p.x*1e6)+','+Math.round(p.y*1e6);
+  const localKey=s=>JSON.stringify([stationKey(s),exactPoint(s.point)]);
+  for(const route of routes){
+    const overlay=buildOverlay(route);gaps+=overlay.outbound.gaps+overlay.inbound.gaps;
+    const layers=overlay.layers.map((l,sourceLayer)=>({...l,routeId:route.id,sourceLayer}));
+    for(const l of layers){
+      if(l.chunk.originRoad)roads.add(l.chunk.originRoad);
+      for(const s of l.chunk.stations)roads.add(s.road);
+      for(const s of l.chunk.segments){if(s.from)roads.add(s.from);if(s.road)roads.add(s.road)}
+    }
+    for(const group of unionGroups(layers,l=>l.chunk.stations.map(localKey))){
+      const markers=new Map();
+      for(const l of group)for(const s of l.chunk.stations){
+        const key=localKey(s);
+        if(!markers.has(key))markers.set(key,{...s,key:stationKey(s),heading:stationHeading(l.chunk,s)});
+      }
+      units.push({layers:group,markers:[...markers.values()],order:units.length});
+    }
+  }
+  const components=[],unmatched=new Set();
+  const axisEqual=(a,b)=>Math.abs(a-b)<1e-6;
+  const sameOrder=(a,b,c,d)=>axisEqual(a,b)?axisEqual(c,d):!axisEqual(c,d)&&Math.sign(a-b)===Math.sign(c-d);
+  function compatible(a,b){
+    return sameOrder(a.source.x,b.source.x,a.target.x,b.target.x)&&sameOrder(a.source.y,b.source.y,a.target.y,b.target.y);
+  }
+  function axisControls(pairs,axis){
+    const entries=pairs.map(p=>[p.source[axis],p.target[axis]]).sort((a,b)=>a[0]-b[0]);
+    return entries.filter((p,i)=>!i||!axisEqual(p[0],entries[i-1][0]));
+  }
+  function axisMap(controls,v,scale=1){
+    if(!controls.length)return v*scale;
+    for(const p of controls)if(axisEqual(v,p[0]))return p[1];
+    if(controls.length===1)return controls[0][1]+(v-controls[0][0])*scale;
+    // Outside the shared markers, retain the original schematic spacing.
+    const a=controls[0],b=controls.at(-1);
+    if(v<a[0])return a[1]+v-a[0];
+    if(v>b[0])return b[1]+v-b[0];
+    let i=1;while(v>controls[i][0])i++;
+    const [x,y]=controls[i-1],[u,w]=controls[i];
+    return y+(w-y)*(v-x)/(u-x);
+  }
+  const compare=(a,b)=>a.some((n,i)=>n!==b[i]&&a.slice(0,i).every((v,k)=>v===b[k])&&n>b[i]);
+  function fit(unit,known){
+    const targets=[...known.values()].flat();
+    let best=null;
+    for(let turn=0;turn<4;turn++){
+      const source=unit.markers.map(s=>({...s,point:rotatePoint(s.point,turn)}));
+      const pairs=source.flatMap(s=>(known.get(s.key)||[]).filter(t=>!s.separatePlatform&&!t.separatePlatform).map(t=>({source:s.point,target:t.point,s,t})));
+      if(!pairs.length)continue;
+      // Try starting with each shared anchor. All accepted controls preserve
+      // equality and ordering on both axes; conflicting constraints are
+      // left visibly unmerged instead of remaking a route's shape.
+      const unique=new Set(),sets=[];
+      for(const seed of pairs){
+        const accepted=[seed];
+        for(const p of pairs)if(p!==seed&&accepted.every(q=>compatible(p,q)))accepted.push(p);
+        const key=accepted.map(p=>pairs.indexOf(p)).sort((a,b)=>a-b).join(',');
+        if(!unique.has(key)){unique.add(key);sets.push(accepted)}
+      }
+      for(const accepted of sets){
+        const x=axisControls(accepted,'x'),y=axisControls(accepted,'y');
+        for(const sx of x.length<2?[1,1.35,1.75,.75]:[1])for(const sy of y.length<2?[1,1.35,1.75,.75]:[1]){
+          const map=p=>({x:axisMap(x,p.x,sx),y:axisMap(y,p.y,sy)});
+          let exact=0,collision=0,agree=0,distortion=Math.abs(sx-1)+Math.abs(sy-1);
+          for(const m of source){
+            const p=map(m.point),same=(known.get(m.key)||[]).find(t=>near(t.point,p));
+            if(same){exact++;if(m.heading!=null&&same.heading!=null&&mod(m.heading+turn-same.heading,2)===0)agree++}
+            for(const t of targets)if(t.key!==m.key&&Math.hypot(t.point.x-p.x,t.point.y-p.y)<STATION_CLEARANCE-1e-6)collision++;
+          }
+          for(const controls of [x,y])for(let i=1;i<controls.length;i++){
+            const scale=(controls[i][1]-controls[i-1][1])/(controls[i][0]-controls[i-1][0]);
+            distortion+=Math.abs(Math.log(scale));
+          }
+          const score=[exact,-collision,agree,-Math.round(distortion*1e6),-turn];
+          if(!best||compare(score,best.score))best={score,turn,x,y,sx,sy,map};
+        }
+      }
+    }
+    if(best)return best;
+    // No compatible non-platform shared anchor: keep an intact independent
+    // piece in the component, and never draw a link across the missing data.
+    const source=unit.markers.map(s=>s.point);
+    const dx=targets.length?Math.max(...targets.map(t=>t.point.x))-Math.min(...source.map(p=>p.x))+240:0;
+    const dy=targets.length?Math.max(...targets.map(t=>t.point.y))-Math.min(...source.map(p=>p.y))+240:0;
+    return {turn:0,x:[],y:[],sx:1,sy:1,map:p=>({x:p.x+dx,y:p.y+dy}),dx,dy};
+  }
+  function markersFor(layers){
+    const groups=new Map();
+    for(const l of layers)for(const s of l.chunk.stations){
+      const key=stationKey(s),id=localKey(s),name=C.canonicalStationName(s.name,s.road);
+      if(!groups.has(id))groups.set(id,{id,key,name,road:s.road,point:{...s.point},refs:[],...(s.separatePlatform?{separatePlatform:true}:{})});
+      const m=groups.get(id),ref={routeId:l.routeId,direction:l.direction,index:s.index,...(s.isStart?{isStart:true}:{}),...(s.isEnd?{isEnd:true}:{})};
+      if(name!==s.name){m.aliases??=[];if(!m.aliases.includes(s.name))m.aliases.push(s.name);ref.sourceName=s.name}
+      m.refs.push(ref);
+    }
+    const byKey=new Map();
+    for(const m of groups.values()){if(!byKey.has(m.key))byKey.set(m.key,[]);byKey.get(m.key).push(m)}
+    for(const [key,ms] of byKey)if(ms.filter(m=>!m.separatePlatform).length>1&&new Set(ms.filter(m=>!m.separatePlatform).flatMap(m=>m.refs.map(r=>r.routeId))).size>1){
+      // Same station identity cannot be superposed without changing at least
+      // one route geometry. Preserve both actual marker positions and flag.
+      unmatched.add(key);
+      for(const m of ms)m.alignmentConflict=true;
+    }
+    return [...groups.values()];
+  }
+  // Preserve corridor IDs within each original route. Across routes, admit
+  // a shared corridor only with the same two already-overlaid stations,
+  // same recorded road/turn signature, same road and overlapping centerline.
+  function sharedCorridorIds(layers){
+    const parent=new Map(),root=id=>{if(!parent.has(id))parent.set(id,id);let p=id;while(parent.get(p)!==p)p=parent.get(p);while(parent.get(id)!==id){const next=parent.get(id);parent.set(id,p);id=next}return p};
+    const weld=(a,b)=>{const x=root(a),y=root(b);if(x!==y)parent.set(y,x)};
+    const prepared=layers.map((l,li)=>{
+      const chunk={...l.chunk,segments:l.chunk.segments.map((s,si)=>({...s,corridorIds:s.points.slice(1).map((_,i)=>JSON.stringify([l.routeId,s.corridorIds?.[i]??('layer:'+li+':'+si+':'+i)]))}))};
+      const path=indexedPath(chunk),ids=path.segments.flatMap(s=>s.segment.corridorIds);
+      return {...l,chunk,path,ids,stops:new Map(chunk.stations.map(s=>[localKey(s),path.stations.get(s.index)]))};
+    });
+    for(let i=0;i<prepared.length;i++)for(let j=0;j<i;j++){
+      const a=prepared[i],b=prepared[j];
+      if(a.routeId===b.routeId)continue;
+      const shared=[...a.stops.keys()].filter(k=>b.stops.has(k));
+      for(let k=1;k<shared.length;k++){
+        const u=shared[k-1],v=shared[k],a0=a.stops.get(u),a1=a.stops.get(v),b0=b.stops.get(u),b1=b.stops.get(v);
+        if(a0===a1||b0===b1||spanSignature(a.path,a0,a1)!==spanSignature(b.path,b0,b1))continue;
+        for(let p=Math.min(a0,a1);p<Math.max(a0,a1);p++)for(let q=Math.min(b0,b1);q<Math.max(b0,b1);q++){
+          if(a.path.edgeRoads[p]!==b.path.edgeRoads[q])continue;
+          const overlap=edgeCoverage(a.path.points[p],a.path.points[p+1],b.path.points[q],b.path.points[q+1]);
+          if(overlap&&overlap.overlap>1e-5)weld(a.ids[p],b.ids[q]);
+        }
+      }
+    }
+    return prepared.map(({path,ids,stops,...l})=>({...l,chunk:{...l.chunk,segments:l.chunk.segments.map(s=>({...s,corridorIds:s.corridorIds.map(root)}))}}));
+  }
+  function rememberUnit(known,unit,placement){
+    for(const m of unit.markers){
+      const point=placement.map(rotatePoint(m.point,placement.turn)),entry={...m,point,heading:m.heading==null?null:mod(m.heading+placement.turn,4)};
+      if(!known.has(m.key))known.set(m.key,[]);
+      if(!known.get(m.key).some(t=>near(t.point,point)))known.get(m.key).push(entry);
+    }
+  }
+  for(const group of unionGroups(units,u=>u.markers.map(m=>m.key))){
+    const known=new Map(),layers=[],remaining=[...group],placements=[];
+    while(remaining.length){
+      let best=0,score=-Infinity;
+      for(let i=0;i<remaining.length;i++){
+        const u=remaining[i],matches=u.markers.filter(m=>known.has(m.key)).length;
+        const value=matches*1e7+u.markers.length*1000+u.layers.reduce((n,l)=>n+l.chunk.segments.length,0);
+        if(value>score){score=value;best=i}
+      }
+      const unit=remaining.splice(best,1)[0],placement=fit(unit,known);
+      placements.push({unit,placement});rememberUnit(known,unit,placement);
+    }
+    // Revisit the first greedy decisions once all neighboring routes exist.
+    // Accept a move only if it increases the number of exactly shared stops;
+    // this improves overlay coverage without distorting earlier source shapes.
+    for(let i=placements.length-1;i>0;i--){
+      const item=placements[i],unit=item.unit;
+      if(unit.markers.length<2)continue;
+      const others=new Map();
+      for(let j=0;j<placements.length;j++)if(j!==i)rememberUnit(others,placements[j].unit,placements[j].placement);
+      const matched=placement=>unit.markers.filter(m=>(others.get(m.key)||[]).some(t=>near(t.point,placement.map(rotatePoint(m.point,placement.turn))))).length;
+      const current=matched(item.placement),possible=unit.markers.filter(m=>others.has(m.key)).length;
+      if(current>=possible)continue;
+      const candidate=fit(unit,others);
+      if(matched(candidate)>current)item.placement=candidate;
+    }
+    for(const {unit,placement} of placements){
+      const {turn,x,y,sx,sy,dx,dy}=placement;
+      for(const l of unit.layers){
+        const rotated=rotateRouteChunk(l.chunk,turn),chunk={...rotated,
+          stations:rotated.stations.map(s=>({...s,point:placement.map(s.point)})),
+          segments:rotated.segments.map(s=>({...s,points:s.points.map(placement.map),label:placement.map(s.label)}))};
+        layers.push({...l,chunk,sourceUnit:unit.order,overlayTransform:{turn,x,y,sx,sy,dx:dx||0,dy:dy||0}});
+      }
+    }
+    const finalLayers=sharedCorridorIds(layers),stations=markersFor(finalLayers),edges=networkCorridors(finalLayers);
+    components.push({layers:finalLayers,stations,edges,labels:roadLabels(edges,stations),routeIds:[...new Set(finalLayers.map(l=>l.routeId))],grid:false,overlay:true,alignmentConflicts:stations.filter(s=>s.alignmentConflict).length});
+  }
+  return {routes:routesInfo,components,roads:roads.size,stations:components.reduce((n,c)=>n+c.stations.length,0),edges:components.reduce((n,c)=>n+c.edges.length,0),gaps,alignmentConflicts:unmatched.size,overlay:true};
+}
+
+// Rendering-only lane packing: independent centerlines that happen to lie
+// on top of one another also need distinct colors. This does NOT assert they
+// are the same road/corridor; the verified model and its labels are unchanged.
+function overlayDisplayEdges(edges){
+  const groups=new Map(),round=n=>Math.round(n*1e5)/1e5;
+  for(const e of edges){
+    const dx=e.b.x-e.a.x,dy=e.b.y-e.a.y,len=Math.hypot(dx,dy);if(len<1e-7)continue;
+    let ux=dx/len,uy=dy/len;if(ux< -1e-8||Math.abs(ux)<1e-8&&uy<0){ux=-ux;uy=-uy}
+    const d=-uy*e.a.x+ux*e.a.y,key=JSON.stringify([round(ux),round(uy),round(d)]);
+    if(!groups.has(key))groups.set(key,{items:[],events:new Map(),ux,uy});
+    const g=groups.get(key),ta=round(e.a.x*g.ux+e.a.y*g.uy),tb=round(e.b.x*g.ux+e.b.y*g.uy);
+    if(Math.abs(ta-tb)<1e-7)continue;
+    const reverse=ta>tb,id=g.items.length;
+    g.items.push({e,reverse});
+    const add=(t,p)=>{if(!g.events.has(t))g.events.set(t,{point:p,add:[],remove:[]});return g.events.get(t)};
+    add(Math.min(ta,tb),reverse?e.b:e.a).add.push(id);add(Math.max(ta,tb),reverse?e.a:e.b).remove.push(id);
+  }
+  const result=[];
+  for(const g of groups.values()){
+    const events=[...g.events].sort((a,b)=>a[0]-b[0]),active=new Set();
+    for(let i=0;i<events.length-1;i++){
+      const [,ev]=events[i],next=events[i+1][1];
+      for(const id of ev.remove)active.delete(id);for(const id of ev.add)active.add(id);
+      if(!active.size||near(ev.point,next.point))continue;
+      const lanes=new Map(),roads=new Set();let verifiedLaneCount=0;
+      for(const id of active){
+        const {e,reverse}=g.items[id];roads.add(e.road);verifiedLaneCount=Math.max(verifiedLaneCount,e.lanes.length);
+        for(const lane of e.lanes){
+          if(!lanes.has(lane.routeId))lanes.set(lane.routeId,{routeId:lane.routeId,directions:new Set(),refs:[]});
+          const l=lanes.get(lane.routeId);for(const d of lane.directions)l.directions.add(reverse?-d:d);l.refs.push(...lane.refs);
+        }
+      }
+      result.push({a:{...ev.point},b:{...next.point},road:[...roads].join(' / '),lanes:[...lanes.values()].map(l=>({...l,directions:[1,-1].filter(d=>l.directions.has(d))})),verifiedLaneCount,visualCoincidence:active.size>1});
+    }
+  }
+  return result;
+}
 // Rotate true line/station geometry, then pack disconnected fragments into
 // one canvas with whitespace rather than inventing connecting lines.
 function layoutNetworkSchematic(components,turns=0){
@@ -2127,5 +2361,5 @@ function clampCamera(camera,viewport,content){
   };
   return {...camera,x:axis(camera.x,viewport.width,content.width*camera.zoom),y:axis(camera.y,viewport.height,content.height*camera.zoom)};
 }
-return {aotouCrossings,stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
+return {aotouCrossings,stopServices,buildRoute,buildSingleRoute,buildOverlay,offsetPolyline,buildNetworkSchematic,buildOverlayNetworkSchematic,overlayDisplayEdges,layoutNetworkSchematic,networkCorridors,roadLabels,rotatePoint,rotateRouteChunk,routeColors,arrowPoints,zoomCamera,clampCamera,MIN_ZOOM,MAX_ZOOM};
 });

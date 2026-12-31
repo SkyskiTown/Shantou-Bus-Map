@@ -1437,3 +1437,48 @@ test('confirmed old station names share one physical station only on Chao Shan R
   assert.equal(other.length,1);assert.equal(other[0].name,science);assert.equal(other[0].aliases,undefined);
   assert.equal(JSON.stringify([a,b,c]),original,'preserve original input names and data');
 });
+
+test('network overlay uses the exact single-route source layers, not a rebuilt route',()=>{
+  const outbound=[stop('起点','甲路'),stop('中途','乙路','左转'),stop('终点','乙路','直行')];
+  const inbound=[stop('终点','乙路'),stop('另一个站','支路','右转'),stop('起点','甲路','右转')];
+  const r=route('canonical','9',{heading:'',stops:outbound},{heading:'',stops:inbound});
+  const before=JSON.stringify(r),single=D.buildOverlay(r),network=D.buildOverlayNetworkSchematic([r]);
+  const layers=network.components.flatMap(c=>c.layers);
+  assert.equal(layers.length,single.layers.length);
+  for(const l of layers){
+    const src=single.layers[l.sourceLayer];
+    assert.equal(l.direction,src.direction);
+    assert.deepEqual(l.chunk.stations,src.chunk.stations);
+    assert.deepEqual(l.chunk.segments.map(({corridorIds,...s})=>s),src.chunk.segments.map(({corridorIds,...s})=>s));
+  }
+  assert.equal(JSON.stringify(r),before);
+});
+test('network overlay joins a route with extra stops at the same anchors without adding a bend',()=>{
+  const a=route('overlay-a','1',{heading:'',stops:[stop('甲','甲路'),stop('中途','甲路','直行'),stop('乙','甲路','直行')]});
+  const b=route('overlay-b','2',{heading:'',stops:[stop('乙','甲路'),stop('甲','甲路','直行')]});
+  const c=D.buildOverlayNetworkSchematic([a,b]).components[0];
+  assert.equal(c.stations.length,3);
+  assert.equal(c.stations.filter(s=>s.refs.length===2).length,2);
+  assert.equal(c.edges.length,2);
+  assert.ok(c.edges.every(e=>e.lanes.length===2&&e.lanes[0].directions[0]===-e.lanes[1].directions[0]));
+  assert.equal(c.alignmentConflicts,0);
+  for(const l of c.layers){
+    const src=D.buildOverlay(l.routeId===a.id?a:b).layers[l.sourceLayer].chunk;
+    assert.deepEqual(l.chunk.segments.map(s=>s.edgeRoads),src.segments.map(s=>s.edgeRoads));
+    assert.deepEqual(l.chunk.segments.map(s=>s.points.length),src.segments.map(s=>s.points.length));
+  }
+});
+test('incompatible common-station constraints are flagged without fabricating bends or merging different roads',()=>{
+  const a=route('overlay-a','1',{heading:'',stops:[stop('甲','甲路'),stop('乙','甲路','直行'),stop('丙','甲路','直行')]});
+  const b=route('overlay-b','2',{heading:'',stops:[stop('甲','甲路'),stop('丙','甲路','直行'),stop('乙','甲路','直行')]});
+  const net=D.buildOverlayNetworkSchematic([a,b]),c=net.components[0];
+  assert.ok(net.alignmentConflicts>0);
+  assert.ok(c.stations.some(s=>s.alignmentConflict));
+  for(const l of c.layers){
+    const src=D.buildOverlay(l.routeId===a.id?a:b).layers[l.sourceLayer].chunk;
+    assert.deepEqual(l.chunk.segments.map(s=>[s.stationIndex,s.delta,s.edgeRoads,s.points.length]),src.segments.map(s=>[s.stationIndex,s.delta,s.edgeRoads,s.points.length]));
+    assert.ok(l.chunk.segments.every(s=>s.points.every(p=>Math.abs(p.y-s.points[0].y)<1e-6)||s.points.every(p=>Math.abs(p.x-s.points[0].x)<1e-6)));
+  }
+  const displays=D.overlayDisplayEdges(c.edges);
+  assert.ok(displays.every(e=>e.lanes.length>0));
+});

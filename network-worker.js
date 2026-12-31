@@ -1,11 +1,11 @@
 'use strict';
 // Compute the existing network layout off the browser UI thread.
-importScripts('core.js?v=10.5.36','diagram.js?v=10.5.36');
+importScripts('core.js?v=10.5.37','diagram.js?v=10.5.37');
 self.onmessage=e=>{
   try{
     const routes=e.data?.routes;
     if(!Array.isArray(routes))throw Error('线路资料格式无效');
-    const model=self.RouteDiagram.buildNetworkSchematic(routes);
+    const model=self.RouteDiagram.buildOverlayNetworkSchematic(routes);
     self.postMessage({ok:true,model});
   }catch(error){self.postMessage({ok:false,error:error?.message||String(error)})}
 };
