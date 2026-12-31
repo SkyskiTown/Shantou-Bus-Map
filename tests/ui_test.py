@@ -1736,7 +1736,7 @@ with sync_playwright() as p:
     network_alias=alias.locator('.network-station[data-station-name="农业科技园"][data-station-road="潮汕路"]')
     expect(network_alias).to_have_count(1)
     expect(network_alias).to_have_attribute("data-route-count","2")
-    expect(network_alias.locator("title")).to_contain_text("农业科学园")
+    expect(network_alias.locator(":scope > title")).to_contain_text("农业科学园")
     assert not alias_errors,alias_errors
     alias_ctx.close()
     browser.close()
