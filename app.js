@@ -40,14 +40,28 @@ function refreshCompanySelect(id){
 function companyRouteOptions(routes){
   return C.groupCompanies(routes).map(g=>'<optgroup label="'+esc(g.label)+'">'+g.routes.map(r=>option('saved:'+r.id,routeText(r))).join('')+'</optgroup>').join('');
 }
+function sidebarRouteId(){
+  const active=view==='diagram'?$('diagram-route')?.value:view==='announcement'?$('announce-route')?.value:'';
+  return active?.startsWith('saved:')?active.slice(6):draft.id;
+}
+function highlightSidebarRoute(){
+  const id=sidebarRouteId();
+  for(const btn of $('route-list').querySelectorAll('[data-id]'))btn.classList.toggle('selected',btn.dataset.id===id);
+}
 function renderList(){
+  const list=$('route-list'),position={left:list.scrollLeft,top:list.scrollTop};
+  const focused=list.contains(document.activeElement)?document.activeElement.closest('[data-id]')?.dataset.id:null;
   refreshCompanySelect('sidebar-company');
   const subset=C.filterCompanies(project.routes,companySelection('sidebar-company'));
   $('route-count').textContent=new Set(subset.map(C.versionGroup)).size;
   const s=$('search').value.trim().toLowerCase();
   const rs=subset.filter(r=>[r.number,r.start,r.end,C.periodLabel(r),C.companyLabel(r),...r.outbound.stops.flatMap(x=>[x.station,...C.stopSteps(x).map(step=>step.road)]),...r.inbound.stops.flatMap(x=>[x.station,...C.stopSteps(x).map(step=>step.road)])].some(v=>v.toLowerCase().includes(s)));
-  $('route-list').innerHTML=rs.length?C.groupCompanies(rs).map(g=>'<section class="company-group"><h3 class="company-heading">'+esc(g.label)+'</h3><div class="company-routes">'+g.routes.map(r=>'<button class="route-item'+(r.id===draft.id?' selected':'')+'" data-id="'+esc(r.id)+'"><span class="route-number">'+esc(r.number)+'</span><span class="route-text"><span class="route-title">'+esc(r.start)+' → '+esc(r.end)+'</span><span class="route-period">'+esc(C.periodLabel(r))+'</span><span class="route-sub">'+esc(C.directionLabel(r,'outbound'))+' '+r.outbound.stops.length+' 站 · '+esc(C.directionLabel(r,'inbound'))+' '+r.inbound.stops.length+' 站'+(r.inboundProvisional?'（待校对）':'')+($('sidebar-show-virtual').checked&&Announce.virtualRowsForRoute(r).length?' · 虚拟 '+Announce.virtualRowsForRoute(r).length+' 个':'')+'</span></span></button>').join('')+'</div></section>').join(''):'<div class="list-empty">'+(project.routes.length?'没有符合搜索条件或公司的线路。':'暂无线路，点击「新增线路」开始。')+'</div>';
+  $('route-list').innerHTML=rs.length?C.groupCompanies(rs).map(g=>'<section class="company-group"><h3 class="company-heading">'+esc(g.label)+'</h3><div class="company-routes">'+g.routes.map(r=>'<button class="route-item'+(r.id===sidebarRouteId()?' selected':'')+'" data-id="'+esc(r.id)+'"><span class="route-number">'+esc(r.number)+'</span><span class="route-text"><span class="route-title">'+esc(r.start)+' → '+esc(r.end)+'</span><span class="route-period">'+esc(C.periodLabel(r))+'</span><span class="route-sub">'+esc(C.directionLabel(r,'outbound'))+' '+r.outbound.stops.length+' 站 · '+esc(C.directionLabel(r,'inbound'))+' '+r.inbound.stops.length+' 站'+(r.inboundProvisional?'（待校对）':'')+($('sidebar-show-virtual').checked&&Announce.virtualRowsForRoute(r).length?' · 虚拟 '+Announce.virtualRowsForRoute(r).length+' 个':'')+'</span></span></button>').join('')+'</div></section>').join(''):'<div class="list-empty">'+(project.routes.length?'没有符合搜索条件或公司的线路。':'暂无线路，点击「新增线路」开始。')+'</div>';
   $('direction-badge').textContent=new Set(project.routes.map(C.versionGroup)).size;
+  // Replacing button markup must not move the mobile horizontal strip or
+  // desktop list, nor move keyboard focus back to the start of the document.
+  if(focused){const btn=[...list.querySelectorAll('[data-id]')].find(b=>b.dataset.id===focused);btn?.focus({preventScroll:true})}
+  list.scrollLeft=position.left;list.scrollTop=position.top;
 }
 function stepMarkup(step,prefix,stationIndex,j,length,officialStart){
   const multi=length>1,first=stationIndex===0,last=j===length-1;
@@ -190,6 +204,7 @@ function setView(v){
     renderDiagram({selectors:true});
   }
   if(v==='announcement')Announce.refresh();
+  highlightSidebarRoute();
   window.scrollTo({top:0,behavior:'instant'});
 }
 function allowSwitch(){return !dirty()||confirm('当前存在未保存为线路的草稿。继续会放弃这份草稿（已保存线路不受影响）。是否继续？')}
@@ -197,7 +212,42 @@ function openNew({force=false}={}){
   if(!force&&!allowSwitch())return;
   draft=C.blankRoute();message('');persist();renderForm();setView('entry');$('number').focus();
 }
-function openRoute(id){const r=project.routes.find(x=>x.id===id);if(!r)return;if(draft.id===id){setView('entry');return}if(!allowSwitch())return;draft=clone(r);message('');persist();renderForm();setView('entry');}
+function keepPagePosition(action){
+  const position={x:window.scrollX,y:window.scrollY};
+  try{return action()}finally{
+    if(window.scrollX!==position.x||window.scrollY!==position.y)window.scrollTo({left:position.x,top:position.y,behavior:'instant'});
+  }
+}
+function openRoute(id){
+  const r=project.routes.find(x=>x.id===id);if(!r)return;
+  const changed=draft.id!==id,line=view==='diagram',announce=view==='announcement';
+  const lineChanged=line&&$('diagram-route').value!=='draft',announceChanged=announce&&$('announce-route').value!=='draft';
+  if(!changed&&!lineChanged&&!announceChanged)return;
+  if(changed&&!allowSwitch())return;
+  const position={x:window.scrollX,y:window.scrollY};
+  // Selecting a line changes the active draft as before. The current
+  // workspace is independent: never navigate to entry on a line selection.
+  if(announce)Announce.stop();
+  if(changed){
+    draft=clone(r);
+    message('');persist();
+    // The chosen route becomes the active draft in the other route-aware
+    // views too. Their direction, filters and other UI preferences survive.
+    $('diagram-route').value='draft';$('announce-route').value='draft';
+    renderForm();
+  }
+  if(line){
+    $('diagram-route').value='draft';
+    renderDiagram({selectors:true,keepZoom:true,reframe:true});
+  }else if(announce){
+    $('announce-route').value='draft';
+    Announce.refresh();
+  }
+  highlightSidebarRoute();
+  // Renders can change document height. Restore the requested position,
+  // allowing the browser to clamp it if the new route has fewer rows.
+  if(window.scrollX!==position.x||window.scrollY!==position.y)window.scrollTo({left:position.x,top:position.y,behavior:'instant'});
+}
 function copyHistoricalVersion(){
   const source=activeRoute();
   if(!source)return;
@@ -891,7 +941,7 @@ function renderNetworkDiagram(rebuild=true){
   const selected=$('network-component').value;
   $('diagram-stage').innerHTML=networkSvg(model.components.filter((c,i)=>selected==='all'||selected===String(i)),colors,model.routes,new Map(rs.map(r=>[r.id,D.stopServices(r)])));
 }
-function renderDiagram({selectors=false,rebuild=true,keepZoom=false,keepAnchor=false}={}){
+function renderDiagram({selectors=false,rebuild=true,keepZoom=false,keepAnchor=false,reframe=false}={}){
   const anchor=keepZoom&&keepAnchor&&!diagramAutoCamera?visibleDiagramAnchor():null;
   if(selectors)refreshDiagramSelectors();
   const line=diagramMode==='line';
@@ -901,6 +951,9 @@ function renderDiagram({selectors=false,rebuild=true,keepZoom=false,keepAnchor=f
   $('diagram-angle').textContent=diagramRotation[diagramMode]*90+'°';
   $('diagram-canvas').classList.toggle('empty',!hasDiagram());
   if(!keepZoom)resetDiagramCamera(1,line?'start':'fit');
+  // New route/direction: keep the user-selected zoom or auto-fit mode,
+  // but frame the new content rather than reuse an unrelated translation.
+  else if(reframe)resetDiagramCamera(diagramZoom,diagramAutoCamera?.mode==='fit'?'fit':'start');
   else if(diagramAutoCamera)updateAutomaticCamera();
   else if(keepAnchor)restoreDiagramAnchor(anchor);
   else applyDiagramCamera();
@@ -947,8 +1000,8 @@ function init(){
   $('copy-version').onclick=copyHistoricalVersion;
   $('analysis-period').onchange=$('analysis-company').onchange=renderAnalysis;
   $('sidebar-company').onchange=renderList;
-  $('network-company').onchange=()=>{$('network-route').value='all';renderDiagram({selectors:true})};
-  $('network-period').onchange=()=>{$('network-route').value='all';renderDiagram()};
+  $('network-company').onchange=()=>keepPagePosition(()=>{$('network-route').value='all';renderDiagram({selectors:true,keepZoom:true,reframe:true})});
+  $('network-period').onchange=()=>keepPagePosition(()=>{$('network-route').value='all';renderDiagram({keepZoom:true,reframe:true})});
   for(const key of ['outbound','inbound']){
     const count=$(key+'-stop-count'),rows=$(key+'-rows');
     count.addEventListener('focus',()=>count.select());
@@ -992,18 +1045,22 @@ function init(){
   $('route-list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)openRoute(b.dataset.id)});
   $('tab-entry').addEventListener('click',()=>setView('entry'));$('tab-analysis').addEventListener('click',()=>setView('analysis'));$('refresh-analysis').addEventListener('click',()=>{renderAnalysis();showToast('已重新分析已保存的线路')});$('back-entry').addEventListener('click',()=>setView('entry'));
   $('tab-diagram').onclick=()=>setView('diagram');$('tab-network').onclick=()=>setView('network');$('tab-announcement').onclick=()=>setView('announcement');
-  $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound')};$('open-diagram').onclick=()=>setView('network');
-  for(const id of ['diagram-route','diagram-direction','network-route'])$(id).onchange=()=>renderDiagram();
+  $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound');highlightSidebarRoute()};$('open-diagram').onclick=()=>setView('network');
+  for(const id of ['diagram-route','diagram-direction','network-route'])$(id).onchange=()=>keepPagePosition(()=>{
+    renderDiagram({keepZoom:true,reframe:true});highlightSidebarRoute();
+  });
   $('diagram-show-virtual').onchange=()=>renderDiagram({rebuild:false,keepZoom:true});$('sidebar-show-virtual').onchange=renderList;
-  for(const k of ['outbound','inbound']){$(k+'-show-virtual').onchange=()=>renderVirtualEntryRows(k);$(k+'-manage-virtual').onclick=()=>{if(!draft.id){showToast('请先保存线路，再设置虚拟站');return}setView('announcement');Announce.select('draft',k)}}
-  $('network-component').onchange=()=>renderDiagram({rebuild:false});
-  $('diagram-details').onclick=e=>{const b=e.target.closest('[data-announce-index]');if(!b)return;const route=$('diagram-route').value;setView('announcement');Announce.select(route,b.dataset.announceDirection,Number(b.dataset.announceIndex));Announce.play()};
+  for(const k of ['outbound','inbound']){$(k+'-show-virtual').onchange=()=>renderVirtualEntryRows(k);$(k+'-manage-virtual').onclick=()=>{if(!draft.id){showToast('请先保存线路，再设置虚拟站');return}setView('announcement');Announce.select('draft',k);highlightSidebarRoute()}}
+  $('network-component').onchange=()=>keepPagePosition(()=>renderDiagram({rebuild:false,keepZoom:true,reframe:true}));
+  $('diagram-details').onclick=e=>{const b=e.target.closest('[data-announce-index]');if(!b)return;const route=$('diagram-route').value;setView('announcement');Announce.select(route,b.dataset.announceDirection,Number(b.dataset.announceIndex));highlightSidebarRoute();Announce.play()};
   $('diagram-plus').onclick=()=>setDiagramZoom(diagramZoom*1.25);$('diagram-minus').onclick=()=>setDiagramZoom(diagramZoom/1.25);
   $('diagram-rotate-left').onclick=()=>rotateDiagram(-1);$('diagram-rotate-right').onclick=()=>rotateDiagram(1);$('diagram-rotate-reset').onclick=()=>rotateDiagram(0);
   $('diagram-fit').onclick=fitDiagram;bindDiagramGestures();
   $('save-route').onclick=$('save-bottom').onclick=()=>saveRoute();$('save-new').onclick=()=>saveRoute(true);
   $('delete-route').onclick=deleteRoute;$('discard-draft').onclick=()=>{if(dirty()&&!confirm('清空当前草稿？已保存的线路不受影响。'))return;openNew({force:true})};
   Announce.init({routes:()=>project.routes,draft:()=>draft,routeText,companyRouteOptions,toast:showToast,saved:()=>RepoSync.changed('data'),directionLabel:C.directionLabel,virtualChanged:()=>{renderList();for(const k of ['outbound','inbound'])renderVirtualEntryRows(k);if(view==='diagram'||view==='network')renderDiagram({rebuild:false,keepZoom:true})}});
+  const announceRouteChanged=$('announce-route').onchange;
+  $('announce-route').onchange=e=>keepPagePosition(()=>{announceRouteChanged?.call($('announce-route'),e);highlightSidebarRoute()});
   RepoSync.init({
     routes:includeDraft=>C.validateProject({...clone(project),...(includeDraft?{draft:clone(draft)}:{})}),
     audio:Announce.syncSnapshot,
