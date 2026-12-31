@@ -1765,3 +1765,31 @@ test('junction picked before entering roads round-trips without modifying statio
   assert.equal(C.matchJunctionEvent(p.topology.junctions,e).match.id,j.id);
   assert.ok(D.buildOverlayWithTopology(later,C.deriveTopology([later],p.topology)).layers.some(l=>l.chunk.segments.some(s=>s.confirmedJunctions?.some(m=>m.id===j.id))));
 });
+
+test('local repair finds both 2013 routes on Shanzhang Road even with no existing station/junction conflict',()=>{
+  const routes=require('./fixtures/network-2013-1-2.json'),t=C.deriveTopology(routes,{junctions:[],separations:[]}),m=D.buildOverlayNetworkSchematic(routes,t);
+  assert.equal(m.components.length,2);
+  const locs=C.junctionRepairCandidates(routes,['汕樟路'],'2013年资料');
+  assert.deepEqual(new Set(locs.map(l=>l.number)),new Set(['1','2']));
+  assert.ok(locs.some(l=>l.number==='1'&&l.from==='长平路'&&l.to==='汕樟路'));
+  assert.ok(locs.some(l=>l.number==='2'&&l.from==='金砂中路'&&l.to==='汕樟路'));
+  assert.ok(locs.some(l=>l.number==='2'&&l.to==='中山路'));
+  assert.equal(C.junctionRepairCandidates(routes,['汕樟路'],'别的时期').length,0);
+});
+
+test('explicit local junction registers a through point on the incoming road of a turn and aligns only confirmed routes',()=>{
+  const a={...route('repair-a','1',{heading:'',stops:[stop('甲站','共同路'),stop('甲终点','甲路','右转')]}),period:'2013'};
+  const b={...route('repair-b','2',{heading:'',stops:[stop('乙站','共同路'),stop('乙终点','乙路','左转')]}),period:'2013'};
+  const c={...route('repair-c','3',{heading:'',stops:[stop('丙站','共同路'),stop('丙终点','丙路','左转')]}),period:'2013'};
+  const routes=[a,b,c],before=JSON.stringify(routes),locs=[a,b].map(r=>({...C.junctionPickLocations(r)[0],passageRoad:'共同路',fraction:.5}));
+  const j={id:'local-repair',period:'2013',name:'共同路局部路口',shape:'straight',arms:[{slot:'front',angle:0,road:'共同路',station:''},{slot:'back',angle:180,road:'共同路',station:''}],locations:locs};
+  const t=C.deriveTopology(routes,C.validateTopology({junctions:[j],separations:[]}));
+  assert.ok(!t.automatic.some(g=>g.refs.some(e=>e.manualId===j.id))); // original turns were not falsely reclassified
+  for(const r of [a,b]){
+    const s=D.buildOverlayWithTopology(r,t).layers[0].chunk.segments[0],m=s.confirmedJunctions.find(m=>m.id===j.id);
+    assert.ok(m);assert.equal(s.edgeRoads[m.vertex-1],'共同路');assert.equal(s.edgeRoads[m.vertex],'共同路');
+    assert.equal(s.edgeRoads.at(-1),r.outbound.stops[1].road);
+  }
+  const m=D.buildOverlayNetworkSchematic(routes,t);assert.ok(m.components.some(c=>c.routeIds.includes(a.id)&&c.routeIds.includes(b.id)&&!c.routeIds.includes('repair-c')));
+  assert.ok(m.junctionStatus.some(v=>v.id===j.id&&v.locations===1));assert.equal(JSON.stringify(routes),before);
+});

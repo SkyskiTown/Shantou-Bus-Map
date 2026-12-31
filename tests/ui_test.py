@@ -912,6 +912,74 @@ with sync_playwright() as p:
     placer.screenshot(path="/tmp/shantou-route-junction-placement-test.png",full_page=True)
     placer.close()
 
+    # Local repair starts from the actual 2013 routes 1 and 2 (which have
+    # disjoint stops/junctions on Shanzhang Road and no automatic conflict).
+    repair=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    repair_routes=json.loads((Path(__file__).parent/"fixtures"/"network-2013-1-2.json").read_text(encoding="utf-8"))
+    repair_data={"format":"shantou-bus-route-records","version":1,"routes":repair_routes,"draft":repair_routes[0],"draftRevision":2,"topology":{"junctions":[],"separations":[]}}
+    repair.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(repair_data,ensure_ascii=False))+")")
+    repair_errors=[]
+    repair.on("pageerror",lambda e:repair_errors.append(str(e)))
+    repair.goto("http://127.0.0.1:8765/")
+    repair_stored=repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    repair.click("#tab-network")
+    draw_network(repair)
+    expect(repair.locator("#diagram-summary")).to_contain_text("2 条线路")
+    repair.click("#network-repair-toggle")
+    repair.select_option("#network-repair-road","汕樟路")
+    expect(repair.locator("#network-repair-context-title")).to_contain_text("2 条相关线路")
+    expect(repair.locator("#network-repair-candidates")).to_contain_text("公交总公司 · 1 路")
+    expect(repair.locator("#network-repair-candidates")).to_contain_text("公交总公司 · 2 路")
+    # Directly tap a world point on route 2's Shanzhang Road; the live canvas
+    # resolves the original driving step without entering the topology tab.
+    repair.evaluate("""() => {
+      const e=networkRepairLayout.groups.flatMap(g=>g.edges).find(e=>e.road==='汕樟路'&&e.lanes.some(l=>l.routeId==='import-20130504-2'));
+      repairCenter({x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2});
+    }""")
+    repair.locator("#diagram-canvas").scroll_into_view_if_needed()
+    pt=repair.evaluate("""() => {
+      const e=networkRepairLayout.groups.flatMap(g=>g.edges).find(e=>e.road==='汕樟路'&&e.lanes.some(l=>l.routeId==='import-20130504-2'));
+      const svg=document.querySelector('#diagram-stage svg'),p=new DOMPoint((e.a.x+e.b.x)/2,(e.a.y+e.b.y)/2).matrixTransform(svg.getScreenCTM());return [p.x,p.y];
+    }""")
+    repair.mouse.click(*pt)
+    expect(repair.locator("#network-repair-context-title")).to_contain_text("汕樟路")
+    expect(repair.locator("#network-repair-point")).to_be_enabled()
+    repair.click("#network-repair-point")
+    expect(repair.locator("#network-repair-selected")).to_contain_text("2路")
+    # Register a through-road point, rather than claiming different street
+    # intersections are the same. Save inside the network screen.
+    repair.click("#network-repair-create")
+    expect(repair.locator("#network-repair-editor #topology-form")).to_be_visible()
+    expect(repair.locator("#topology-shape")).to_have_value("straight")
+    expect(repair.locator('[data-arm="front"] [data-arm-road]')).to_have_value("汕樟路")
+    expect(repair.locator('[data-arm="back"] [data-arm-road]')).to_have_value("汕樟路")
+    repair.click("#topology-save")
+    expect(repair.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
+    expect(repair.locator("#diagram-summary")).to_contain_text("2 条线路")
+    assert repair.locator("#network").is_visible()
+    assert repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==repair_stored
+    assert repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions[0].locations[0].passageRoad")=="汕樟路"
+    # A second actual turn can be selected and entered using only the local
+    # road view; reject no road by name alone.
+    turn=repair.locator(".network-repair-source").filter(has_text="金砂公园 → 汕头中旅").filter(has_text="金砂中路 → 汕樟路")
+    turn.locator("input").check()
+    repair.click("#network-repair-create")
+    expect(repair.locator("#topology-shape")).to_have_value("bend")
+    expect(repair.locator('[data-arm="front"] [data-arm-road]')).to_have_value("金砂中路")
+    expect(repair.locator('[data-arm="back"] [data-arm-road]')).to_have_value("汕樟路")
+    repair.click("#topology-save")
+    expect(repair.locator("#network-cancel")).to_be_disabled(timeout=30000)
+    expect(repair.locator("#network-repair-result")).to_contain_text("重新绘制",timeout=30000)
+    assert len(repair.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions"))==2
+    repair.click("#network-repair-close")
+    repair.click("#tab-topology")
+    expect(repair.locator("#topology-list [data-junction-id]")).to_have_count(2)
+    assert repair.locator(".topology-workbench-layout #topology-form").count()==1
+    assert repair.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    assert not repair_errors,repair_errors
+    repair.screenshot(path="/tmp/shantou-route-local-repair-test.png",full_page=True)
+    repair.close()
+
     # Selecting by period is a hard gate, even with stored checkmarks,
     # "only selected", different companies, unknown dates and an applied diagram.
     period_page=browser.new_context(viewport={"width":390,"height":844}).new_page()

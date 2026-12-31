@@ -1733,9 +1733,24 @@ function annotateJunctions(layers,route,topology){
       const prior=l.chunk.stations.filter(t=>t.index<s.stationIndex).at(-1),next=l.chunk.stations.find(t=>t.index===s.stationIndex);
       const armMatch=(a,road,station)=>a.road===road&&(!a.station||station&&C.stationIdentity(a.station,road)===C.stationIdentity(station.name,station.road)&&station.road===road);
       let points=s.points,edgeRoads=s.edgeRoads,corridorIds=s.corridorIds,marks=[];
+      const loc=pickLocations.get(l.direction+':'+s.stationIndex+':'+s.stepIndex),passages=[];
+      if(loc)for(const j of junctions)for(const placement of j.locations||[]){
+        if(!placement.passageRoad||!edgeRoads.includes(placement.passageRoad))continue;
+        const hit=C.locationMatch(placement,loc);if(!hit)continue;
+        const road=placement.passageRoad,pairs=[];
+        for(const a of j.arms)for(const b of j.arms)if(a.road===road&&b.road===road&&mod(a.angle-b.angle,360)===180){
+          const am=a.station&&prior?.road===road&&C.stationIdentity(a.station,road)===C.stationIdentity(prior.name,road),bm=b.station&&next?.road===road&&C.stationIdentity(b.station,road)===C.stationIdentity(next.name,road);
+          pairs.push({a,b,score:Number(!!am)+Number(!!bm)});
+        }
+        pairs.sort((a,b)=>b.score-a.score);
+        if(pairs.length===2&&pairs[0].score===pairs[1].score&&hit.reverse)pairs.reverse();
+        if(!pairs.length||pairs.length>2&&pairs[0].score===pairs[1].score)continue;
+        passages.push({id:j.id,road,fraction:hit.fraction,fromSlot:pairs[0].a.slot,toSlot:pairs[0].b.slot});
+      }
       if(s.from===s.road){
-        const through=[],loc=pickLocations.get(l.direction+':'+s.stationIndex+':'+s.stepIndex);
+        const through=[];
         for(const j of junctions){
+          if(passages.some(p=>p.id===j.id))continue;
           const candidates=[];
           for(let k=1;k<points.length-1;k++){
             const a=j.arms.filter(a=>armMatch(a,edgeRoads[k-1],prior)),b=j.arms.filter(a=>armMatch(a,edgeRoads[k],next));
@@ -1746,13 +1761,13 @@ function annotateJunctions(layers,route,topology){
             if(a.length===1&&b.length===1&&a[0].slot!==b[0].slot)candidates.push({vertex:1,fromSlot:a[0].slot,toSlot:b[0].slot,insert:true});
           }
           if(candidates.length===1){
-            const placement=loc&&j.locations?.map(p=>C.locationMatch(p,loc)).find(Boolean);
+            const placement=loc&&j.locations?.filter(p=>!p.passageRoad).map(p=>C.locationMatch(p,loc)).find(Boolean);
             through.push({...candidates[0],id:j.id,...(placement?{fraction:placement.fraction,explicit:true}:{})});
           }
         }
         if(points.length===2&&s.delta===0&&prior?.road===s.road&&next?.road===s.road){
           for(const v of confirmedThrough.get(pairKey(s.road,prior.name,next.name))||[]){
-            if(through.some(x=>x.id===v.id))continue;
+            if(through.some(x=>x.id===v.id)||passages.some(p=>p.id===v.id))continue;
             const forward=C.stationIdentity(prior.name,s.road)===C.stationIdentity(v.from,s.road);
             through.push({id:v.id,vertex:1,fromSlot:forward?v.fromSlot:v.toSlot,toSlot:forward?v.toSlot:v.fromSlot,insert:true});
           }
@@ -1784,6 +1799,37 @@ function annotateJunctions(layers,route,topology){
           const j=[...candidates.values()][0],p=points[0],q=points[1];
           points=[p,{x:(p.x+q.x)/2,y:(p.y+q.y)/2},q];edgeRoads=[s.road,s.road];if(corridorIds)corridorIds=[corridorIds[0],corridorIds[0]];
           autoMarks.push({id:j.id,vertex:1,align:true,through:true});
+        }
+      }
+      // Explicit point on an existing road edge may be a junction a
+      // through-service passes without stopping or changing road names.
+      // Insert the point into that edge; never connect different road pieces
+      // or overwrite the originally recorded turn.
+      if(passages.length){
+        const additions=new Map();
+        for(const m of passages){
+          if(marks.some(x=>x.id===m.id))continue;
+          const eligible=edgeRoads.map((r,i)=>({i,length:r===m.road?Math.hypot(points[i+1].x-points[i].x,points[i+1].y-points[i].y):0})).filter(x=>x.length>1e-7);
+          let distance=eligible.reduce((n,x)=>n+x.length,0)*m.fraction;
+          for(const x of eligible){if(distance>x.length){distance-=x.length;continue}
+            const f=Math.max(.001,Math.min(.999,distance/x.length));if(!additions.has(x.i))additions.set(x.i,[]);
+            additions.get(x.i).push({...m,f});break;
+          }
+        }
+        if(additions.size){
+          const newPoints=[points[0]],newRoads=[],newCorridors=[],indexMap=new Map([[0,0]]),newMarks=[];
+          for(let i=0;i<edgeRoads.length;i++){
+            const a=points[i],b=points[i+1],items=(additions.get(i)||[]).sort((x,y)=>x.f-y.f);
+            for(const m of items){
+              const p={x:a.x+(b.x-a.x)*m.f,y:a.y+(b.y-a.y)*m.f};
+              if(!near(newPoints.at(-1),p)){newPoints.push(p);newRoads.push(edgeRoads[i]);if(corridorIds)newCorridors.push(corridorIds[i])}
+              newMarks.push({id:m.id,vertex:newPoints.length-1,fromSlot:m.fromSlot,toSlot:m.toSlot});
+            }
+            newPoints.push(b);newRoads.push(edgeRoads[i]);if(corridorIds)newCorridors.push(corridorIds[i]);indexMap.set(i+1,newPoints.length-1);
+          }
+          marks=marks.map(m=>({...m,vertex:indexMap.get(m.vertex)})).concat(newMarks);
+          for(const m of autoMarks)m.vertex=indexMap.get(m.vertex);
+          points=newPoints;edgeRoads=newRoads;if(corridorIds)corridorIds=newCorridors;changed=true;
         }
       }
       if(autoMarks.length||marks.length){changed=true;return {...s,points,edgeRoads,corridorIds,...(marks.length?{confirmedJunctions:marks}:{}),...(autoMarks.length?{autoJunctions:autoMarks}:{})}}

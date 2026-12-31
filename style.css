@@ -325,3 +325,28 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
 .review-sequence-leg.review-location-selected{background:#fff2d8;color:#9c541b}
 .review-sequence-stop:hover,.review-sequence-leg:hover{background:#e4f1f0}
 @media(max-width:500px){.review-sequence-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.review-sequence-direction{padding:4px}.review-sequence-stop{font-size:.78rem}.review-sequence-leg{font-size:.72rem}.review-sequence-body{max-height:480px}.workbench-map-viewport{height:400px}.workbench-expanded .workbench-map-viewport{height:66vh}}
+
+/* Repair only the selected problem area; the network diagram stays visible. */
+.network-repair-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 9px}
+.network-repair-toolbar[hidden],.network-repair[hidden]{display:none}
+#network-repair-toggle[aria-pressed="true"]{color:#fff;background:#a95c20;border-color:#a95c20}
+.network-repair{margin-top:12px;padding:12px;border:1px solid #c9d8d7;border-radius:10px;background:#fff}
+.network-repair h3,.network-repair h4{margin:0}
+.network-repair-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:8px 0}
+.network-repair-fields label{min-width:0}
+.network-repair-fields select{width:100%}
+.network-repair #network-repair-editor{margin-top:12px;min-width:0}
+.network-repair #network-repair-editor #topology-form,.network-repair #network-repair-editor #separation-form{margin:0}
+.network-repair-candidates{max-height:380px;overflow:auto;overscroll-behavior:contain;border:1px solid #dce7e8;border-radius:8px;margin:8px 0}
+.network-repair-group{background:#f0f6f6;padding:7px 9px;position:sticky;top:0;z-index:1;font-size:.88rem;overflow-wrap:anywhere}
+.network-repair-source{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:7px;align-items:center;padding:8px;border-bottom:1px solid #e2e9e9;min-width:0}
+.network-repair-source input{width:20px;height:20px;margin:0}
+.network-repair-source label{font-size:.85rem;overflow-wrap:anywhere;cursor:pointer}
+.network-repair-source small{display:block;color:#587176;font-size:.75rem}
+.network-repair-source button{padding:6px 8px;font-size:.78rem}
+#network-repair-issues{border:1px solid #dce7e8;border-radius:7px;padding:8px;margin:8px 0}
+#network-repair-issue-list{max-height:240px;overflow:auto}
+.network-repair-issue{display:block;text-align:left;width:100%;padding:7px;background:#f6f9f9;border:0;border-bottom:1px solid #e0e8e8;white-space:normal;overflow-wrap:anywhere}
+.network-repair-active .diagram-stage{cursor:crosshair}
+.network-repair-choice-selected{background:#e8f4f2}
+@media(max-width:500px){.network-repair{padding:9px}.network-repair-fields{grid-template-columns:1fr}.network-repair-toolbar{align-items:flex-start}.network-repair-source{grid-template-columns:22px minmax(0,1fr) auto}.network-repair .section-head{flex-wrap:wrap}}

@@ -1,6 +1,6 @@
 'use strict';
 // Compute the existing network layout off the browser UI thread.
-importScripts('core.js?v=10.5.44','diagram.js?v=10.5.44');
+importScripts('core.js?v=10.5.45','diagram.js?v=10.5.45');
 self.onmessage=e=>{
   try{
     const routes=e.data?.routes;

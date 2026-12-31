@@ -84,6 +84,10 @@ function junctionPickLocations(route){
   }
   return result;
 }
+function junctionRepairCandidates(routes,roads,period){
+  const selected=new Set((roads||[]).map(topologyRoad));
+  return routes.filter(r=>period===undefined||periodKey(r)===period).flatMap(r=>junctionPickLocations(r).filter(l=>selected.has(l.from)||selected.has(l.to)).map(l=>({...l,number:r.number,company:companyLabel(r),period:periodKey(r)})));
+}
 function locationMatch(a,b){
   // Explicit source placement remains identifiable after earlier stations
   // are inserted. Shared placements require both actual road/stop identities.
@@ -122,7 +126,7 @@ function matchJunctionArms(j,e,{explicit=false}={}){
   return candidates.length&&(!candidates[1]||candidates[0].score>candidates[1].score)?candidates[0]:null;
 }
 function matchJunctionEvent(junctions,e){
-  const explicit=junctions.filter(j=>j.period===e.period&&(j.sourceRefs?.includes(e.sourceKey)||j.locations?.some(l=>locationMatch(l,{routeId:e.routeId,direction:e.direction,stationIndex:e.stationIndex,stepIndex:e.stepIndex,beforeStation:e.before?.name||'',afterStation:e.after?.name||'',beforeRoad:e.before?.road||'',afterRoad:e.after?.road||'',from:e.from,to:e.to}))));
+  const explicit=junctions.filter(j=>j.period===e.period&&(j.sourceRefs?.includes(e.sourceKey)||j.locations?.some(l=>!l.passageRoad&&locationMatch(l,{routeId:e.routeId,direction:e.direction,stationIndex:e.stationIndex,stepIndex:e.stepIndex,beforeStation:e.before?.name||'',afterStation:e.after?.name||'',beforeRoad:e.before?.road||'',afterRoad:e.after?.road||'',from:e.from,to:e.to}))));
   const pool=explicit.length?explicit:junctions.filter(j=>j.period===e.period),matches=[];
   for(const j of pool){const match=matchJunctionArms(j,e,{explicit:explicit.includes(j)});if(match)matches.push({id:j.id,...match})}
   matches.sort((a,b)=>b.score-a.score);
@@ -659,6 +663,11 @@ function validateTopology(value){
       const out={direction:l.direction,stationIndex:l.stationIndex,stepIndex:l.stepIndex,fraction:l.fraction};
       for(const k of ['routeId','beforeStation','afterStation','beforeRoad','afterRoad','from','to'])out[k]=text(ownString(l[k]??'',k,k==='routeId'?100:300));
       if(!out.beforeStation||!out.afterStation)throw Error('路口选点需有前后站点');
+      if(l.passageRoad!==undefined&&text(l.passageRoad)){
+        out.passageRoad=text(ownString(l.passageRoad,'直行经过道路',300));
+        const pair=arms.flatMap(a=>arms.filter(b=>a.road===out.passageRoad&&b.road===out.passageRoad&&mod(a.angle-b.angle,360)===180).map(b=>[a,b]));
+        if(!pair.length)throw Error('选定的直行经过道路「'+out.passageRoad+'」需要在路口两侧登记相对的方向。');
+      }
       return out;
     });
     return {id,period,name,shape:j.shape,arms,...(sourceRefs.length?{sourceRefs:[...new Set(sourceRefs)]}:{}),...(normalizedLocations.length?{locations:normalizedLocations}:{})};
@@ -752,6 +761,6 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,canonicalStationName,stationIdentity,junctionOccurrences,junctionPickLocations,locationMatch,deriveTopology,matchJunctionArms,matchJunctionEvent,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,canonicalStationName,stationIdentity,junctionOccurrences,junctionPickLocations,junctionRepairCandidates,locationMatch,deriveTopology,matchJunctionArms,matchJunctionEvent,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });
 
