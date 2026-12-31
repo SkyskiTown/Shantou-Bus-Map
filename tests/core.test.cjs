@@ -1517,3 +1517,16 @@ test('11 scenic short-line keeps ferry return, two left turns and original stati
   assert.equal(JSON.stringify(r),before);
   assert.equal(D.applyRouteVariant(r,'original'),r);
 });
+
+test('network version scope is exact by default and comparison is explicit',()=>{
+  const first={id:'old-2',number:'2',company:'公交总公司',period:'2013年资料'},second={id:'new-2',number:'2',period:'欣欣旅游网资料（年代待考）'},unlabelled={id:'none',number:'3'},same={id:'old-2-revision',familyId:'old-2',number:'2',company:'公交总公司',period:'2013年资料'};
+  const routes=[first,second,unlabelled,same],before=JSON.stringify(routes);
+  assert.deepEqual(C.selectNetworkVersions(routes,'period:2013年资料').map(r=>r.id),['old-2-revision']);
+  assert.deepEqual(C.selectNetworkVersions(routes,'period:欣欣旅游网资料（年代待考）').map(r=>r.id),['new-2']);
+  assert.deepEqual(C.selectNetworkVersions(routes,'period:').map(r=>r.id),['none']);
+  assert.deepEqual(C.selectNetworkVersions(routes,'compare-all').map(r=>r.id),routes.map(r=>r.id));
+  assert.deepEqual(C.selectNetworkVersions(routes,'compare-latest').map(r=>r.id),['old-2-revision','new-2','none']);
+  assert.deepEqual(C.selectNetworkVersions(routes,'all'),[]);
+  assert.deepEqual(C.selectNetworkVersions(routes,undefined),[]);
+  assert.equal(JSON.stringify(routes),before);
+});

@@ -262,6 +262,13 @@ function selectVersions(routes,period=null){
   }
   return [...groups.values()];
 }
+// Network drawing must not combine periods unless explicitly requested.
+function selectNetworkVersions(routes,scope){
+  if(scope==='compare-all')return routes.slice();
+  if(scope==='compare-latest')return selectVersions(routes);
+  if(typeof scope==='string'&&scope.startsWith('period:'))return selectVersions(routes,scope.slice(7));
+  return [];
+}
 function validateRoute(r,{draft=false}={}){
   if(!r||typeof r!=='object')throw Error('线路格式无效');
   const out={id:ownString(r.id,'线路ID',100),number:ownString(r.number,'线路编号',100),start:ownString(r.start,'起始站',300),end:ownString(r.end,'终点站',300),outbound:validateDirection(r.outbound,'去程'),inbound:validateDirection(r.inbound,'回程')};
@@ -375,5 +382,5 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,canonicalStationName,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,canonicalStationName,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });

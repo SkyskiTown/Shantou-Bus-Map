@@ -264,6 +264,16 @@ function refreshPeriodSelect(id){
   select.innerHTML=option('all','每条线路最近新增时期')+periods.map(p=>option('period:'+p,p||'未标注时期')).join('');
   if([...select.options].some(o=>o.value===previous))select.value=previous;
 }
+function refreshNetworkPeriodSelect(){
+  const select=$('network-period'),previous=select.value;
+  const periods=[...new Set(project.routes.map(C.periodKey))];
+  const preferred=activeRoute()?C.periodKey(activeRoute()):periods[0]??'';
+  const fallback='period:'+(periods.includes(preferred)?preferred:periods[0]??'');
+  select.innerHTML=(periods.length?periods:['']).map(p=>option('period:'+p,p||'未标注时期')).join('')+
+    option('compare-all','跨时期比较（全部版本）')+option('compare-latest','跨时期比较（每条线路最近新增）');
+  // The old implicit "all/latest" selection is deliberately not carried over.
+  select.value=[...select.options].some(o=>o.value===previous)?previous:fallback;
+}
 function periodSelection(id){
   const v=$(id).value;return v.startsWith('period:')?v.slice(7):null;
 }
@@ -422,13 +432,14 @@ function refreshLineVariant(r){
   select.innerHTML=variantOptionsMarkup(r);select.value=selectedVariant(r);
 }
 function refreshNetworkVariants(){
-  const list=$('network-variants'),rs=project.routes.filter(r=>networkChosen.has(r.id)&&D.routeVariantOptions(r).length>1);
+  const list=$('network-variants'),rs=networkScopeRoutes().filter(r=>networkChosen.has(r.id)&&D.routeVariantOptions(r).length>1);
   list.hidden=!rs.length;
   list.innerHTML=rs.length?'<h4>已选线路的走向</h4><div class="network-variant-list">'+rs.map(r=>'<label><span>'+esc(C.companyLabel(r)+' · '+r.number+' · '+C.periodLabel(r))+'</span><select data-variant-route="'+esc(r.id)+'" aria-label="'+esc(r.number+' 路走向')+'">'+D.routeVariantOptions(r).map(o=>'<option value="'+esc(o.id)+'"'+(o.id===selectedVariant(r)?' selected':'')+'>'+esc(o.label)+'</option>').join('')+'</select></label>').join('')+'</div>':'';
 }
 
 let diagramMode='line',diagramZoom=1,networkModel=null;
-const networkChosen=new Set();
+let networkChosen=new Set(),networkScope=null;
+const networkSelections=new Map();
 let networkApplied=[],networkModelKey=null,networkJob=null,networkFailedKey=null,networkError='';
 let diagramPan={x:0,y:0},diagramAutoCamera=null;
 const diagramRotation={line:0,network:0};
@@ -726,7 +737,7 @@ function renderOverlay(r,color){
 function networkSvg(components,colors,routeList,serviceByRoute,lightweight=false,routeRecords=new Map(),showRouteBadges=true){
   const map=D.layoutNetworkSchematic(components,diagramRotation.network,showRouteBadges);
   const byId=new Map(routeList.map((r,i)=>[r.id,{...r,index:i}]));
-  const routeName=id=>{const r=byId.get(id);return r?(r.company?r.company+' · ':'')+r.number+(r.variant?' · '+r.variant:''):id};
+  const routeName=id=>{const r=byId.get(id);return r?(r.company?r.company+' · ':'')+r.number+(networkComparing()?' · '+C.periodLabel(rs.find(x=>x.id===r.id)||{}):'')+(r.variant?' · '+r.variant:''):id};
   const content=map.groups.map((c,index)=>{
     const occupied=[],labels=[],laneArrows=[],fastLines=new Map(),fastArrows=new Map(),fastBadgeCircles=new Map();
     const collect=(map,key,meta,path)=>{if(!map.has(key))map.set(key,{...meta,paths:[]});map.get(key).paths.push(path)};
@@ -994,13 +1005,42 @@ function bindDiagramGestures(){
   if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);
 }
 function diagramEmpty(s){$('diagram-stage').innerHTML='<div class="diagram-empty">'+esc(s)+'</div>'}
+function networkScopeRoutes(){return C.selectNetworkVersions(project.routes,$('network-period').value)}
+function refreshNetworkCompanySelect(){
+  const select=$('network-company'),previous=select.value;
+  select.innerHTML=option('all','全部公司')+C.groupCompanies(networkScopeRoutes()).map(g=>option('company:'+g.key,g.label)).join('');
+  if([...select.options].some(o=>o.value===previous))select.value=previous;
+}
+function networkScopeLabel(){return $('network-period').selectedOptions[0]?.textContent||'未标注时期'}
+function networkComparing(){return $('network-period').value.startsWith('compare-')}
 function networkCandidates(){
-  const only=$('network-selected-only').checked;
-  const rs=only?project.routes.filter(r=>networkChosen.has(r.id)):C.selectVersions(C.filterCompanies(project.routes,companySelection('network-company')),periodSelection('network-period'));
+  const only=$('network-selected-only').checked,scoped=networkScopeRoutes();
+  const rs=only?scoped.filter(r=>networkChosen.has(r.id)):C.filterCompanies(scoped,companySelection('network-company'));
   const query=$('network-search').value.trim().toLowerCase();
   return rs.filter(r=>!query||[r.number,r.start,r.end,C.companyLabel(r),C.periodLabel(r)].join(' ').toLowerCase().includes(query));
 }
-function networkAppliedRoutes(){const ids=new Set(networkApplied);return project.routes.filter(r=>ids.has(r.id)).map(r=>D.applyRouteVariant(r,networkAppliedVariants.get(r.id)||'original'))}
+function networkAppliedRoutes(){const ids=new Set(networkApplied);return networkScopeRoutes().filter(r=>ids.has(r.id)).map(r=>D.applyRouteVariant(r,networkAppliedVariants.get(r.id)||'original'))}
+// Keep independent selections for each exact period and each explicit comparison mode.
+// Never retain an already-drawn map from a different scope.
+function syncNetworkScope(){
+  const scope=$('network-period').value;
+  if(scope!==networkScope){
+    const previous=networkScope;
+    networkScope=scope;
+    refreshNetworkCompanySelect();
+    if(!networkSelections.has(scope))networkSelections.set(scope,new Set());
+    networkChosen=networkSelections.get(scope);
+    if(previous!==null){
+      stopNetworkJob();networkApplied=[];networkAppliedVariants=new Map();
+      networkModel=null;networkModelKey=null;networkFailedKey=null;networkError='';
+      $('network-station-info').hidden=true;$('network-picker').open=true;
+    }
+  }
+  const ids=new Set(networkScopeRoutes().map(r=>r.id));
+  for(const id of networkChosen)if(!ids.has(id))networkChosen.delete(id);
+  networkApplied=networkApplied.filter(id=>ids.has(id));
+  for(const id of networkAppliedVariants.keys())if(!ids.has(id))networkAppliedVariants.delete(id);
+}
 function updateNetworkPickerStatus(){
   const candidates=networkCandidates(),visible=candidates.filter(r=>networkChosen.has(r.id)).length,n=networkChosen.size;
   const applied=networkApplied.length,changed=applied!==n||networkApplied.some(id=>!networkChosen.has(id)||selectedVariant(project.routes.find(r=>r.id===id)||{})!==(networkAppliedVariants.get(id)||'original'));
@@ -1012,13 +1052,12 @@ function updateNetworkPickerStatus(){
   $('network-cancel').disabled=!networkJob;
   let status=networkJob?'正在后台计算 '+networkJob.count+' 条线路（'+Math.floor((Date.now()-networkJob.started)/1000)+' 秒），可继续操作或取消。':networkError||(!applied?'请选择需要显示的线路，再点击绘制。':'已应用 '+applied+' 条线路。');
   if(changed)status+=' 选择尚未应用。';
-  if(n>visible)status+=' '+(n-visible)+' 条已选线路不在当前筛选结果中。';
+  if(n>visible)status+=' '+(n-visible)+' 条本时期/比较模式内的已选线路不在当前筛选结果中。';
+  if(networkComparing())status+=' 当前为跨时期比较模式。';
   $('network-status').textContent=status;
 }
 function refreshNetworkPicker(){
-  const ids=new Set(project.routes.map(r=>r.id));
-  for(const id of networkChosen)if(!ids.has(id))networkChosen.delete(id);
-  networkApplied=networkApplied.filter(id=>ids.has(id));
+  syncNetworkScope();
   const list=$('network-route-list'),top=list.scrollTop,rs=networkCandidates();
   list.innerHTML=rs.length?rs.map(r=>'<label class="network-route-choice"><input type="checkbox" data-network-id="'+esc(r.id)+'" '+(networkChosen.has(r.id)?'checked':'')+'><span class="network-route-number">'+esc(r.number||'未编号')+'</span><span class="network-route-description"><span>'+esc((r.start||'起始站')+' → '+(r.end||'终点站'))+'</span><small>'+esc(C.companyLabel(r)+' · '+C.periodLabel(r))+'</small></span></label>').join(''):'<p class="field-note network-no-results">没有符合条件的线路。</p>';
   list.scrollTop=top;refreshNetworkVariants();updateNetworkPickerStatus();
@@ -1054,7 +1093,7 @@ function beginNetworkBuild(rs,key){
   }
   job.progress=setInterval(()=>{if(current())updateNetworkPickerStatus()},1000);
   try{
-    const worker=new Worker('network-worker.js?v=10.5.38');job.worker=worker;
+    const worker=new Worker('network-worker.js?v=10.5.39');job.worker=worker;
     worker.onmessage=e=>{if(!current())return;if(e.data?.ok)complete(e.data.model,null);else complete(null,e.data?.error||'无法计算线路图')};
     worker.onerror=e=>{e.preventDefault?.();fallback()};
     worker.onmessageerror=fallback;
@@ -1063,7 +1102,8 @@ function beginNetworkBuild(rs,key){
   updateNetworkPickerStatus();
 }
 function applyNetworkSelection(){
-  stopNetworkJob();networkApplied=project.routes.filter(r=>networkChosen.has(r.id)).map(r=>r.id);networkAppliedVariants=new Map(project.routes.filter(r=>networkChosen.has(r.id)).map(r=>[r.id,selectedVariant(r)]));
+  syncNetworkScope();const selected=networkScopeRoutes().filter(r=>networkChosen.has(r.id));
+  stopNetworkJob();networkApplied=selected.map(r=>r.id);networkAppliedVariants=new Map(selected.map(r=>[r.id,selectedVariant(r)]));
   networkFailedKey=null;networkError='';$('network-station-info').hidden=true;
   if(networkApplied.length)$('network-picker').open=false;
   else{networkModel=null;networkModelKey=null;}
@@ -1079,7 +1119,7 @@ function refreshDiagramSelectors(){
   $('diagram-route').innerHTML=option('draft','当前草稿 · '+routeText(draft))+companyRouteOptions(project.routes);
   if([...$('diagram-route').options].some(o=>o.value===old))$('diagram-route').value=old;
   if(diagramMode==='network'){
-    refreshPeriodSelect('network-period');refreshCompanySelect('network-company');refreshNetworkPicker();
+    refreshNetworkPeriodSelect();refreshNetworkCompanySelect();refreshNetworkPicker();
   }
 }
 function renderLineDiagram(){
@@ -1114,7 +1154,7 @@ function renderNetworkDiagram(rebuild=true){
   updateNetworkPickerStatus();
   const model=networkModel,colors=sharedRouteColors().byId;
   const unresolved=rs.reduce((n,r)=>n+['outbound','inbound'].reduce((a,k)=>a+r[k].stops.filter(s=>s.station.trim()&&!s.road.trim()).length,0),0);
-  $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'')+(model.alignmentConflicts?' · '+model.alignmentConflicts+' 个站位暂无法无变形叠合':'');
+  $('diagram-summary').textContent=networkScopeLabel()+' · '+model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'')+(model.alignmentConflicts?' · '+model.alignmentConflicts+' 个站位暂无法无变形叠合':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+serviceLegend()+(model.alignmentConflicts?diagramKey('暂未叠合的共同站','dot network-conflict-key','#7953a5'):'')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number+(r.variant?' · '+r.variant:''),'',colors.get(r.id))).join('');
   $('diagram-note').textContent='全网图直接叠加所选线路的单线路图（去程与回程），连通片段整体旋转、平移或调整示意距离；保留原图的道路、转弯、曲线顶点、去回程贴合及断开位置。按相同道路上的同名站或已确认的同站异名对齐。无法同时叠合的站点保留各自位置并标记，不强行改变单线路走向。重叠线条分色显示，不代表未确认的路段已证实共线。站点标记必要时以短引线指向原锚点；无共同站点的片段分开放置。图示不代表实际地理距离、方位或交叉位置。';
   $('diagram-note').textContent+=' '+serviceNote+' 全网图标记表示至少有一条线路单向停靠，点击或悬停站点可查看具体线路和方向。';
@@ -1187,10 +1227,13 @@ function init(){
   $('copy-version').onclick=copyHistoricalVersion;
   $('analysis-period').onchange=$('analysis-company').onchange=renderAnalysis;
   $('sidebar-company').onchange=renderList;
-  $('network-company').onchange=$('network-period').onchange=$('network-selected-only').onchange=refreshNetworkPicker;
+  $('network-company').onchange=$('network-selected-only').onchange=refreshNetworkPicker;
+  $('network-period').onchange=()=>keepPagePosition(()=>{
+    refreshNetworkPicker();renderDiagram({rebuild:false,keepZoom:true,reframe:true});
+  });
   $('network-search').oninput=refreshNetworkPicker;
   $('network-route-list').onchange=e=>{
-    const id=e.target.dataset.networkId;if(!id)return;
+    const id=e.target.dataset.networkId;if(!id||!networkScopeRoutes().some(r=>r.id===id))return;
     if(e.target.checked)networkChosen.add(id);else networkChosen.delete(id);
     if($('network-selected-only').checked)refreshNetworkPicker();else{refreshNetworkVariants();updateNetworkPickerStatus()}
   };
