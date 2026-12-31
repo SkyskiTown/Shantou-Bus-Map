@@ -62,6 +62,42 @@ function junctionOccurrences(routes){
   }
   return events;
 }
+// Every station-to-station step is selectable, not just already drawn
+// turns. Unrecorded routes expose their original sequence without guessing geometry.
+function junctionPickLocations(route){
+  const events=new Map(junctionOccurrences([route]).map(e=>[e.direction+':'+e.stationIndex+':'+e.stepIndex,e])),result=[];
+  for(const direction of ['outbound','inbound']){
+    const rows=route[direction]?.stops||[];let before=null;
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i];if(!text(row.station))continue;
+      const after={station:text(row.station),road:topologyRoad(row.road),index:i+1};
+      if(before){
+        const steps=stopSteps(row),list=steps.length?steps:[{road:'',movement:''}];let from=before.road;
+        for(let k=0;k<list.length;k++){
+          const step=list[k],to=topologyRoad(step.road),key=direction+':'+(i+1)+':'+(k+1),event=events.get(key),m=parseMovement(step.movement,from,to);
+          result.push({key,routeId:route.id||'',direction,stationIndex:i+1,stepIndex:k+1,beforeStation:before.station,afterStation:after.station,beforeRoad:before.road,afterRoad:after.road,from,to,delta:from&&to&&m.kind==='relative'?m.delta:null,gap:!!row.gapBefore||before.index!==i||!!(row.isStart&&!hasIncomingSteps(row)),sourceKey:event?.sourceKey||'',fraction:.5});
+          from=to;
+        }
+      }
+      before=after;
+    }
+  }
+  return result;
+}
+function locationMatch(a,b){
+  // Explicit source placement remains identifiable after earlier stations
+  // are inserted. Shared placements require both actual road/stop identities.
+  const equal=(x,y,r)=>!!x&&!!y&&(r?stationIdentity(x,r)===stationIdentity(y,r):text(x)===text(y));
+  const local=a.routeId===b.routeId&&a.direction===b.direction&&a.stationIndex===b.stationIndex;
+  const roads=(x,y)=>!!x&&!!y&&topologyRoad(x)===topologyRoad(y);
+  const forward=equal(a.beforeStation,b.beforeStation,b.beforeRoad)&&equal(a.afterStation,b.afterStation,b.afterRoad);
+  const reverse=equal(a.beforeStation,b.afterStation,b.afterRoad)&&equal(a.afterStation,b.beforeStation,b.beforeRoad);
+  if(local&&forward&&a.stepIndex===b.stepIndex&&(!a.from||!b.from||roads(a.from,b.from))&&(!a.to||!b.to||roads(a.to,b.to)))return {reverse:false,fraction:a.fraction??.5};
+  if(forward&&roads(a.beforeRoad,b.beforeRoad)&&roads(a.afterRoad,b.afterRoad)&&roads(a.from,b.from)&&roads(a.to,b.to)&&a.stepIndex===b.stepIndex)return {reverse:false,fraction:a.fraction??.5};
+  if(reverse&&roads(a.beforeRoad,b.afterRoad)&&roads(a.afterRoad,b.beforeRoad)&&roads(a.from,b.to)&&roads(a.to,b.from))return {reverse:true,fraction:1-(a.fraction??.5)};
+  return null;
+}
+
 // Confirmed topology is shared by a whole period, not by a route ID. A
 // route can skip a nearest stop while traversing the same two road arms.
 // Resolve by station+road evidence and recorded movement; refuse ties where
@@ -86,7 +122,7 @@ function matchJunctionArms(j,e,{explicit=false}={}){
   return candidates.length&&(!candidates[1]||candidates[0].score>candidates[1].score)?candidates[0]:null;
 }
 function matchJunctionEvent(junctions,e){
-  const explicit=junctions.filter(j=>j.period===e.period&&j.sourceRefs?.includes(e.sourceKey));
+  const explicit=junctions.filter(j=>j.period===e.period&&(j.sourceRefs?.includes(e.sourceKey)||j.locations?.some(l=>locationMatch(l,{routeId:e.routeId,direction:e.direction,stationIndex:e.stationIndex,stepIndex:e.stepIndex,beforeStation:e.before?.name||'',afterStation:e.after?.name||'',beforeRoad:e.before?.road||'',afterRoad:e.after?.road||'',from:e.from,to:e.to}))));
   const pool=explicit.length?explicit:junctions.filter(j=>j.period===e.period),matches=[];
   for(const j of pool){const match=matchJunctionArms(j,e,{explicit:explicit.includes(j)});if(match)matches.push({id:j.id,...match})}
   matches.sort((a,b)=>b.score-a.score);
@@ -616,7 +652,16 @@ function validateTopology(value){
       return {slot:a.slot,angle:a.angle,road,station};
     });
     const sourceRefs=j.sourceRefs===undefined?[]:j.sourceRefs;if(!Array.isArray(sourceRefs)||sourceRefs.length>3000||sourceRefs.some(x=>typeof x!=='string'||!x||x.length>300))throw Error('路口来源记录无效');
-    return {id,period,name,shape:j.shape,arms,...(sourceRefs.length?{sourceRefs:[...new Set(sourceRefs)]}:{})};
+    const locations=j.locations===undefined?[]:j.locations;
+    if(!Array.isArray(locations)||locations.length>3000)throw Error('路口选点记录无效');
+    const normalizedLocations=locations.map(l=>{
+      if(!l||!['outbound','inbound'].includes(l.direction)||!Number.isInteger(l.stationIndex)||l.stationIndex<2||l.stationIndex>MAX_STOPS||!Number.isInteger(l.stepIndex)||l.stepIndex<1||l.stepIndex>MAX_STEPS||typeof l.fraction!=='number'||!Number.isFinite(l.fraction)||l.fraction<=0||l.fraction>=1)throw Error('路口选点位置无效');
+      const out={direction:l.direction,stationIndex:l.stationIndex,stepIndex:l.stepIndex,fraction:l.fraction};
+      for(const k of ['routeId','beforeStation','afterStation','beforeRoad','afterRoad','from','to'])out[k]=text(ownString(l[k]??'',k,k==='routeId'?100:300));
+      if(!out.beforeStation||!out.afterStation)throw Error('路口选点需有前后站点');
+      return out;
+    });
+    return {id,period,name,shape:j.shape,arms,...(sourceRefs.length?{sourceRefs:[...new Set(sourceRefs)]}:{}),...(normalizedLocations.length?{locations:normalizedLocations}:{})};
   });
   const separations=value.separations.map(s=>{
     const id=idFor(s),period=text(ownString(s.period,'时期',200)),routeA=text(ownString(s.routeA,'线路 A',100)),routeB=text(ownString(s.routeB,'线路 B',100)),roadA=text(ownString(s.roadA,'道路 A',300)),roadB=text(ownString(s.roadB,'道路 B',300));
@@ -707,6 +752,6 @@ function analyze(project){
   }).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
   return {roads,relations:[...relations.values()],pending,conflicts,summary:{roads:roads.length,confirmed:roads.filter(r=>r.state==='confirmed').length,relative:roads.filter(r=>r.state==='relative').length,conflict:roads.filter(r=>r.state==='conflict').length}};
 }
-return {FORMAT,VERSION,canonicalStationName,stationIdentity,junctionOccurrences,deriveTopology,matchJunctionArms,matchJunctionEvent,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
+return {FORMAT,VERSION,canonicalStationName,stationIdentity,junctionOccurrences,junctionPickLocations,locationMatch,deriveTopology,matchJunctionArms,matchJunctionEvent,versionGroup,companyKey,companyLabel,directionLabel,directionShort,sameRouteIdentity,filterCompanies,groupCompanies,periodLabel,periodKey,copyVersion,selectVersions,selectNetworkVersions,JUNCTION_SHAPES,JUNCTION_SLOTS,defaultTopology,validateTopology,projectTopology,MAX_STOPS,DEFAULT_STOPS,MAX_STEPS,MOVEMENTS,startStopIndex,endStopIndex,setStartStop,setEndStop,hasIncomingSteps,stopSteps,emptyStep,withStopSteps,hasStepData,resetLegacyDraftCounts,reverseStopList,supplementReverseStops,insertStop,blank,blankRoute,emptyRow,emptyDirection,hasStopData,resizeStops,validateRoute,validateProject,parseHeading,parseMovement,analyze,headingName};
 });
 

@@ -835,7 +835,6 @@ with sync_playwright() as p:
     expect(review.locator('[data-arm="front"] [data-arm-road]')).to_have_value("甲路")
     expect(review.locator('[data-arm="front"] [data-arm-station]')).to_have_value("甲(甲路)")
     expect(review.locator("#topology-pick-slot")).to_have_value("back")
-    b.locator(".workbench-stops summary").click()
     b.locator('[data-review-station="乙远"]').click()
     expect(review.locator('[data-arm="back"] [data-arm-station]')).to_have_value("乙远")
     expect(review.locator('[data-arm="back"] [data-arm-road]')).to_have_value("乙路")
@@ -855,6 +854,63 @@ with sync_playwright() as p:
     assert not review_errors,review_errors
     review.screenshot(path="/tmp/shantou-route-junction-workbench-test.png",full_page=True)
     review.close()
+
+    # Full route selection, including steps not yet drawn. New junctions
+    # can be established at a turn in the main SVG or an undrawn leg.
+    placer=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    drawn=net_route("pick-drawn",[ps("甲站","甲路"),ps("乙站","甲路","直行"),ps("丙站","乙路","右转"),ps("丁站","")])
+    undrawn=net_route("pick-undrawn",[ps("新甲",""),ps("新乙",""),ps("新丙","")])
+    undrawn["inbound"]["stops"]=[ps("新丙",""),ps("新乙",""),ps("新甲","")]
+    drawn.update(number="40",company="公交总公司",period="2013年资料")
+    undrawn.update(number="41",company="公交总公司",period="2013年资料")
+    place_data={"format":"shantou-bus-route-records","version":1,"routes":[drawn,undrawn],"draft":drawn,"draftRevision":2}
+    placer.add_init_script("if (!localStorage.getItem('shantou-bus-route-records-v1')) localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(place_data,ensure_ascii=False))+")")
+    place_errors=[]
+    placer.on("pageerror",lambda e:place_errors.append(str(e)))
+    placer.goto("http://127.0.0.1:8765/")
+    stored_place_routes=placer.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")
+    placer.click("#tab-topology")
+    placer.locator('[data-workbench-route="pick-drawn"]').check()
+    placer.locator('[data-workbench-route="pick-undrawn"]').check()
+    drawn_card=placer.locator('[data-review-id="pick-drawn"]')
+    blank_card=placer.locator('[data-review-id="pick-undrawn"]')
+    expect(drawn_card.locator(".review-sequence-stop")).to_have_count(4)
+    expect(blank_card.locator(".review-sequence-stop")).to_have_count(6)
+    expect(blank_card.locator(".review-sequence-leg")).to_have_count(4)
+    expect(drawn_card.locator(".review-map-location")).to_have_count(2)
+    drawn_card.locator('[data-review-action="fit"]').click()
+    assert drawn_card.locator(".workbench-map-viewport").evaluate("""v=>{const s=v.querySelector('svg');return s.clientWidth<=v.clientWidth+2&&s.clientHeight<=v.clientHeight+2}""")
+    # Directly choose the existing road-change point in the actual drawing.
+    drawn_card.locator('.review-map-location[data-review-location="outbound:3:1"]').click()
+    expect(drawn_card.locator(".review-location-detail")).to_contain_text("乙站 → 丙站")
+    drawn_card.locator('[data-review-action="place-new"]').click()
+    expect(placer.locator("#topology-shape")).to_have_value("bend")
+    expect(placer.locator('[data-arm="front"] [data-arm-station]')).to_have_value("乙站")
+    expect(placer.locator('[data-arm="back"] [data-arm-station]')).to_have_value("丙站")
+    placer.click("#topology-save")
+    expect(placer.locator("#topology-list [data-junction-id]")).to_have_count(1)
+    assert placer.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).topology.junctions[0].locations[0].stationIndex")==3
+    # No road data at all: choose a position on the full stop-order diagram.
+    blank_card.locator('.review-sequence-leg[data-review-location="outbound:2:1"]').click()
+    expect(blank_card.locator(".review-location-detail")).to_contain_text("新甲 → 新乙")
+    blank_card.locator('[data-review-action="place-new"]').click()
+    expect(placer.locator('[data-arm="front"] [data-arm-station]')).to_have_value("新甲")
+    expect(placer.locator('[data-arm="back"] [data-arm-station]')).to_have_value("新乙")
+    expect(placer.locator('[data-arm="front"] [data-arm-road]')).to_have_value("")
+    placer.locator('[data-arm="front"] [data-arm-road]').fill("新路")
+    placer.locator('[data-arm="back"] [data-arm-road]').fill("新路")
+    placer.click("#topology-save")
+    expect(placer.locator("#topology-list [data-junction-id]")).to_have_count(2)
+    expect(blank_card.locator('.review-sequence-leg[data-review-location="outbound:2:1"]')).to_contain_text("已注册")
+    assert placer.evaluate("JSON.parse(localStorage.getItem('shantou-bus-route-records-v1')).routes")==stored_place_routes
+    placer.reload()
+    placer.click("#tab-topology")
+    placer.locator('[data-workbench-route="pick-undrawn"]').check()
+    expect(blank_card.locator('.review-sequence-leg[data-review-location="outbound:2:1"]')).to_contain_text("已注册")
+    assert placer.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    assert not place_errors,place_errors
+    placer.screenshot(path="/tmp/shantou-route-junction-placement-test.png",full_page=True)
+    placer.close()
 
     # Selecting by period is a hard gate, even with stored checkmarks,
     # "only selected", different companies, unknown dates and an applied diagram.

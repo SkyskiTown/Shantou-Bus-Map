@@ -1732,3 +1732,36 @@ test('through-service inherits registered straight junction when its stop pair b
   const marks=r=>D.buildOverlayWithTopology(r,t).layers.flatMap(l=>l.chunk.segments.flatMap(s=>s.confirmedJunctions||[]));
   assert.ok(marks(local).some(m=>m.id===j.id));assert.ok(marks(express).some(m=>m.id===j.id));assert.equal(marks(old).length,0);assert.equal(express.outbound.stops.length,2);
 });
+
+test('junction picker exposes every recorded leg, including unplotted stops and intermediate steps',()=>{
+  const r=route('loc-route','8',{heading:'',stops:[stop('甲',''),stop('乙','甲路'),{...stop('丙','丙路','左转'),via:[{road:'乙路',movement:'右转'}]},stop('丁','')]});
+  const locs=C.junctionPickLocations(r);
+  assert.deepEqual(locs.map(l=>[l.stationIndex,l.stepIndex,l.beforeStation,l.afterStation]),[[2,1,'甲','乙'],[3,1,'乙','丙'],[3,2,'乙','丙'],[4,1,'丙','丁']]);
+  assert.equal(locs[0].delta,null);assert.equal(locs[1].from,'甲路');assert.equal(locs[1].to,'乙路');
+  assert.ok(locs[1].sourceKey);assert.ok(locs[2].sourceKey);assert.equal(locs[3].to,'');
+  assert.equal(r.outbound.stops.length,4);
+});
+
+test('manually picked straight road position persists and is shared with the reverse and other lines',()=>{
+  const make=(id,names)=>({...route(id,id,{heading:'',stops:names.map((n,i)=>stop(n,'甲路',i?'直行':''))}),period:'2013'});
+  const a=make('source',['甲','乙']),b=make('another',['乙','甲']),loc=C.junctionPickLocations(a)[0];loc.fraction=.25;
+  const j={id:'picked',period:'2013',name:'甲乙间路口',shape:'straight',arms:[{slot:'front',angle:0,road:'甲路',station:'甲'},{slot:'back',angle:180,road:'甲路',station:'乙'}],locations:[loc]};
+  const topo=C.validateTopology({junctions:[j],separations:[]});assert.equal(topo.junctions[0].locations[0].fraction,.25);
+  assert.equal(C.locationMatch(topo.junctions[0].locations[0],C.junctionPickLocations(b)[0]).fraction,.75);
+  const t=C.deriveTopology([a,b],topo);
+  for(const [r,expected] of [[a,.25],[b,.75]]){
+    const m=D.buildOverlayWithTopology(r,t),s=m.layers[0].chunk.segments[0],p=s.points[s.confirmedJunctions[0].vertex],start=s.points[0],end=s.points.at(-1);
+    assert.equal(s.confirmedJunctions[0].id,'picked');assert.ok(Math.abs(Math.hypot(p.x-start.x,p.y-start.y)/Math.hypot(end.x-start.x,end.y-start.y)-expected)<1e-6);
+  }
+});
+
+test('junction picked before entering roads round-trips without modifying stations and later matches its recorded road change',()=>{
+  const r={...route('pending-loc','12',{heading:'',stops:[stop('甲',''),stop('乙',''),stop('丙','')]}),period:'2013'};
+  const loc=C.junctionPickLocations(r)[0],j={id:'pending-j',period:'2013',name:'甲乙之间',shape:'bend',arms:[{slot:'front',angle:0,road:'甲路',station:'甲'},{slot:'back',angle:270,road:'乙路',station:'乙'}],locations:[loc]};
+  const p=C.validateProject({...C.blank(),routes:[r],topology:{junctions:[j],separations:[]}});
+  assert.equal(p.routes[0].outbound.stops[0].road,'');assert.equal(p.topology.junctions[0].locations[0].afterStation,'乙');
+  const later={...r,outbound:{heading:'',stops:[stop('甲','甲路'),stop('乙','乙路','右转'),stop('丙','乙路','直行')]}};
+  const e=C.junctionOccurrences([later])[0];
+  assert.equal(C.matchJunctionEvent(p.topology.junctions,e).match.id,j.id);
+  assert.ok(D.buildOverlayWithTopology(later,C.deriveTopology([later],p.topology)).layers.some(l=>l.chunk.segments.some(s=>s.confirmedJunctions?.some(m=>m.id===j.id))));
+});

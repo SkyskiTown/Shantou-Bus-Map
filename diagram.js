@@ -1706,7 +1706,7 @@ function buildOverlay(route){
 // are not guessed. A through service can add a junction guide between its
 // two explicitly identified stops without inventing a stop.
 function annotateJunctions(layers,route,topology){
-  const automatic=topology?.automatic||[],bySource=new Map(),localEvents=C.junctionOccurrences([route]),byStep=new Map(),throughPairs=new Map();
+  const automatic=topology?.automatic||[],bySource=new Map(),localEvents=C.junctionOccurrences([route]),byStep=new Map(),throughPairs=new Map(),pickLocations=new Map(C.junctionPickLocations(route).map(l=>[l.key,l]));
   const pairKey=(road,a,b)=>JSON.stringify([road,...[C.stationIdentity(a,road),C.stationIdentity(b,road)].sort()]);
   const confirmedThrough=new Map();
   for(const v of topology?.through||[])if(v.period===C.periodKey(route)){
@@ -1734,7 +1734,7 @@ function annotateJunctions(layers,route,topology){
       const armMatch=(a,road,station)=>a.road===road&&(!a.station||station&&C.stationIdentity(a.station,road)===C.stationIdentity(station.name,station.road)&&station.road===road);
       let points=s.points,edgeRoads=s.edgeRoads,corridorIds=s.corridorIds,marks=[];
       if(s.from===s.road){
-        const through=[];
+        const through=[],loc=pickLocations.get(l.direction+':'+s.stationIndex+':'+s.stepIndex);
         for(const j of junctions){
           const candidates=[];
           for(let k=1;k<points.length-1;k++){
@@ -1745,7 +1745,10 @@ function annotateJunctions(layers,route,topology){
             const a=j.arms.filter(a=>a.station&&armMatch(a,edgeRoads[0],prior)),b=j.arms.filter(a=>a.station&&armMatch(a,edgeRoads[0],next));
             if(a.length===1&&b.length===1&&a[0].slot!==b[0].slot)candidates.push({vertex:1,fromSlot:a[0].slot,toSlot:b[0].slot,insert:true});
           }
-          if(candidates.length===1)through.push({...candidates[0],id:j.id});
+          if(candidates.length===1){
+            const placement=loc&&j.locations?.map(p=>C.locationMatch(p,loc)).find(Boolean);
+            through.push({...candidates[0],id:j.id,...(placement?{fraction:placement.fraction,explicit:true}:{})});
+          }
         }
         if(points.length===2&&s.delta===0&&prior?.road===s.road&&next?.road===s.road){
           for(const v of confirmedThrough.get(pairKey(s.road,prior.name,next.name))||[]){
@@ -1754,10 +1757,15 @@ function annotateJunctions(layers,route,topology){
             through.push({id:v.id,vertex:1,fromSlot:forward?v.fromSlot:v.toSlot,toSlot:forward?v.toSlot:v.fromSlot,insert:true});
           }
         }
-        if(through.length===1){
-          const {insert,...mark}=through[0];
-          if(insert){const p=points[0],q=points[1];points=[p,{x:(p.x+q.x)/2,y:(p.y+q.y)/2},q];edgeRoads=[edgeRoads[0],edgeRoads[0]];if(corridorIds)corridorIds=[corridorIds[0],corridorIds[0]]}
-          marks.push(mark);changed=true;
+        const explicit=through.filter(m=>m.explicit);
+        const chosen=through.length===1?through:explicit.length===1?explicit:explicit.length>1&&explicit.every(m=>m.insert)&&explicit.every((m,i)=>explicit.every((n,k)=>i===k||Math.abs(m.fraction-n.fraction)>.03))?explicit:[];
+        if(chosen.length&&chosen.every(m=>m.insert)){
+          const p=points[0],q=points[1],ordered=chosen.slice().sort((a,b)=>(a.fraction??.5)-(b.fraction??.5));
+          points=[p,...ordered.map(m=>{const f=m.fraction??.5;return {x:p.x+(q.x-p.x)*f,y:p.y+(q.y-p.y)*f}}),q];
+          edgeRoads=points.slice(1).map(()=>edgeRoads[0]);if(corridorIds)corridorIds=points.slice(1).map(()=>corridorIds[0]);
+          ordered.forEach(({insert,explicit,fraction,...mark},i)=>marks.push({...mark,vertex:i+1}));changed=true;
+        }else if(chosen.length===1){
+          const {insert,explicit,fraction,...mark}=chosen[0];marks.push(mark);changed=true;
         }
       }
       const hit=byStep.get(l.direction+':'+s.stationIndex+':'+s.stepIndex),autoMarks=[];
