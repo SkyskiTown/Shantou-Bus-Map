@@ -944,10 +944,22 @@ with sync_playwright() as p:
         }""",[route_id,road])
     # Precision mode: the reticle is fixed to the canvas, not to the
     # transformed map. A tap only moves it; nothing is created until confirmed.
-    map_point("import-20130504-2","汕樟路")
+    centered=map_point("import-20130504-2","汕樟路")
+    canvas=repair.locator("#diagram-canvas").bounding_box()
+    assert abs(centered[0]-(canvas["x"]+canvas["width"]/2))<.5,centered
+    assert abs(centered[1]-(canvas["y"]+canvas["height"]/2))<.5,centered
     repair.click("#network-aim-toggle")
     expect(repair.locator("#network-aim-crosshair")).to_be_visible()
-    expect(repair.locator("#network-aim-confirm")).to_be_enabled()
+    try:
+        expect(repair.locator("#network-aim-confirm")).to_be_enabled()
+    except AssertionError:
+        print("precision debug:", repair.evaluate("""() => ({
+          preview:networkAimPreview, frame:networkAimFrame()?.point,
+          distance:document.querySelector('#network-aim-distance').textContent,
+          choices:document.querySelector('#network-aim-source').innerText,
+          draft:networkEditHasDraft(), tool:networkEditTool, pan:diagramPan, zoom:diagramZoom
+        })"""), repair_errors, flush=True)
+        raise
     def reticle_center():
         return repair.evaluate("""() => {
           const c=document.querySelector('#diagram-canvas').getBoundingClientRect(),r=document.querySelector('#network-aim-crosshair').getBoundingClientRect();

@@ -975,8 +975,16 @@ function repairLocationPoint(loc){
 }
 function repairCenter(p){
   if(!p||!hasDiagram())return;
-  const v=canvasSize();diagramAutoCamera=null;diagramZoom=Math.min(D.MAX_ZOOM,Math.max(diagramZoom,.8));
-  diagramPan={x:v.width/2-p.x*diagramZoom,y:v.height/2-p.y*diagramZoom};applyDiagramCamera();
+  // World SVG coordinates do not start at the CSS stage origin: the
+  // diagram block has padding. Convert through the actual SVG transform
+  // before centering, otherwise every focused road/pin shifts vertically.
+  const stage=$('diagram-stage'),svg=stage.querySelector('svg'),ctm=svg?.getScreenCTM(),r=stage.getBoundingClientRect(),size=stageSize(),v=canvasSize();
+  if(!ctm||!r.width||!r.height||!size.width||!size.height)return;
+  const q=new DOMPoint(p.x,p.y).matrixTransform(ctm),x=(q.x-r.left)*size.width/r.width,y=(q.y-r.top)*size.height/r.height;
+  diagramAutoCamera=null;diagramZoom=Math.min(D.MAX_ZOOM,Math.max(diagramZoom,.8));
+  if(networkAimActive)networkAimViewport=v;
+  diagramPan={x:v.width/2-x*diagramZoom,y:v.height/2-y*diagramZoom};applyDiagramCamera();
+  networkAimCenter(p); // Remove any sub-pixel rounding after the zoom change.
 }
 function repairHighlight(){
   const g=$('diagram-stage').querySelector('[data-repair-highlight]');if(!g)return;
@@ -1250,7 +1258,7 @@ function networkAimToggle(on){
   if(on){
     diagramAutoCamera=null;
     if(frame?.point)networkAimCenter(frame.point);
-    repairRenderSelected();networkAimSchedule();
+    repairRenderSelected();if(frame?.point)networkAimCenter(frame.point);networkAimSchedule();
   }else if(networkRepairActive){repairRenderSelected();if(frame?.point)networkAimCenter(frame.point)}
 }
 function networkAimTap(e){
