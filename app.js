@@ -397,6 +397,8 @@ function renderAnalysis(){
 }
 const D=RouteDiagram;
 let diagramMode='line',diagramZoom=1,networkModel=null;
+const networkChosen=new Set();
+let networkApplied=[],networkModelKey=null,networkJob=null,networkFailedKey=null,networkError='';
 let diagramPan={x:0,y:0},diagramAutoCamera=null;
 const diagramRotation={line:0,network:0};
 const routeText=r=>C.companyLabel(r)+' · '+(r.number||'未填写编号')+' · '+(r.start||'起始站')+' → '+(r.end||'终点站')+' · '+C.periodLabel(r);
@@ -685,13 +687,16 @@ function renderOverlay(r,color){
   $('diagram-details').hidden=!a.records.length&&!b.records.length;
   $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+[['outbound',a],['inbound',b]].map(([k,m])=>'<section class="overlay-detail"><h4>'+esc(C.directionLabel(r,k))+' · '+m.stations+' 站</h4>'+(m.records.length?diagramRecordList(m,k,services[k],diagramVirtualRows(r,k)):'<p class="field-note">暂无完整站点</p>')+'</section>').join('');
 }
-function networkSvg(components,colors,routeList,serviceByRoute){
+function networkSvg(components,colors,routeList,serviceByRoute,lightweight=false){
   const map=D.layoutNetworkSchematic(components,diagramRotation.network);
   const byId=new Map(routeList.map((r,i)=>[r.id,{...r,index:i}]));
   const routeName=id=>{const r=byId.get(id);return r?(r.company?r.company+' · ':'')+r.number:id};
   const content=map.groups.map((c,index)=>{
-    const occupied=[],labels=[],laneArrows=[];
+    const occupied=[],labels=[],laneArrows=[],fastLines=new Map(),fastArrows=new Map();
+    const collect=(map,key,meta,path)=>{if(!map.has(key))map.set(key,{...meta,paths:[]});map.get(key).paths.push(path)};
+    const pathCommand=points=>'M '+points.map(p=>p.x.toFixed(3)+' '+p.y.toFixed(3)).join(' L ');
     function place(p,value,size,choices,color,required,kind){
+      if(lightweight)return false;
       const w=Math.min(Array.from(value).length,16)*size+10,h=size+6;
       let best=null;
       for(const [dx,dy] of choices){
@@ -706,13 +711,13 @@ function networkSvg(components,colors,routeList,serviceByRoute){
     }
     const radius=s=>new Set(s.refs.map(r=>r.routeId)).size>1?10:6.5;
     const oneWayRefs=s=>[...new Map(s.refs.map(ref=>[ref.routeId,{routeId:ref.routeId,status:serviceByRoute.get(ref.routeId)?.[ref.direction]?.[ref.index]}]).filter(([,v])=>singleStop(v.status))).values()];
-    for(const s of c.stations){const r=radius(s)+(oneWayRefs(s).length?7:3);occupied.push({x:s.point.x-r,y:s.point.y-r,w:2*r,h:2*r})}
+    if(!lightweight)for(const s of c.stations){const r=radius(s)+(oneWayRefs(s).length?7:3);occupied.push({x:s.point.x-r,y:s.point.y-r,w:2*r,h:2*r})}
     const edges=c.edges.map((e,i)=>{
       const {a,b}=e,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);if(len<1e-7)return '';
       const ux=dx/len,uy=dy/len,lanes=[...e.lanes].sort((a,b)=>byId.get(a.routeId).index-byId.get(b.routeId).index);
       const spacing=lanes.length<=1?9:Math.min(9,48/(lanes.length-1)),stroke=Math.max(.8,Math.min(7.5,spacing*.79));
       const taper=Math.min(14,len*.22);
-      return '<g class="network-corridor" data-lane-count="'+lanes.length+'" data-road="'+esc(e.road)+'">'+lanes.map((l,j)=>{
+      const laneMarkup=lanes.map((l,j)=>{
         const offset=(j-(lanes.length-1)/2)*spacing,ox=-uy*offset,oy=ux*offset;
         // Fan out between shared endpoints, then converge at the same station
         // or corner. The centerline is unchanged and no route color hides
@@ -723,13 +728,20 @@ function networkSvg(components,colors,routeList,serviceByRoute){
         const arrow=directions.map((d,k)=>{
           if(available<12)return '';
           const t=directions.length===1?.5:d===1?.66:.34,al=Math.min(13,available/(directions.length===1?2:3.2)),aw=Math.min(6,stroke*.82);
+          if(lightweight){const tri=D.arrowPoints(arrowA,arrowB,t,d,al,aw);if(tri.length)collect(fastArrows,l.routeId,{routeId:l.routeId},pathCommand(tri)+' Z');return ''}
           return inlineArrow(arrowA,arrowB,t,d,al,aw,l.routeId);
         }).join('');
+        if(lightweight){collect(fastLines,JSON.stringify([l.routeId,stroke]),{routeId:l.routeId,color,stroke},pathCommand(points));return ''}
         const description=[...new Set(l.refs.map(r=>(r.direction==='outbound'?'去程':'回程')+' · '+r.road))].join('；');
         laneArrows.push('<g class="network-route-arrows" data-route-id="'+esc(l.routeId)+'">'+arrow+'</g>');
         return '<g class="network-route-lane" data-route-id="'+esc(l.routeId)+'" data-directions="'+directions.join(',')+'"><title>'+esc(routeName(l.routeId)+' · '+description)+'</title><polyline class="route-line" points="'+pointString(points)+'" fill="none" stroke="'+color+'" stroke-width="'+stroke+'" stroke-linecap="round" stroke-linejoin="round"/></g>';
-      }).join('')+'</g>';
+      }).join('');
+      return lightweight?'':'<g class="network-corridor" data-lane-count="'+lanes.length+'" data-road="'+esc(e.road)+'">'+laneMarkup+'</g>';
     }).join('');
+    // In overview mode batch the same route/stroke into disjoint SVG
+    // subpaths. Every centerline, lane offset and travel arrow is retained.
+    const lines=lightweight?[...fastLines.values()].map(g=>'<path class="route-line network-fast-lane" data-route-id="'+esc(g.routeId)+'" d="'+g.paths.join(' ')+'" fill="none" stroke="'+g.color+'" stroke-width="'+g.stroke+'" stroke-linecap="round" stroke-linejoin="round"/>').join(''):edges;
+    const arrows=lightweight?[...fastArrows.values()].map(g=>'<path class="network-fast-arrows" data-route-id="'+esc(g.routeId)+'" d="'+g.paths.join(' ')+'" fill="#fff" stroke="none" aria-hidden="true"/>').join(''):laneArrows.join('');
     const stations=c.stations.map(s=>{
       const {x,y}=s.point,ids=[...new Set(s.refs.map(r=>r.routeId))],shared=ids.length>1,r=radius(s),single=oneWayRefs(s),status=single.length===0?'none':ids.length===1?single[0].status:'route-specific';
       const prefix=single.length?(ids.length===1?serviceShort(status):'线路单向')+' · ':'';
@@ -738,8 +750,8 @@ function networkSvg(components,colors,routeList,serviceByRoute){
       return '<g class="network-station diagram-station"'+cameraMarkerAttributes('network:'+s.refs.map(r=>r.routeId+':'+r.direction+':'+r.index).sort().join(','))+' data-stop-service="'+status+'" data-station-name="'+esc(s.name)+'" data-station-road="'+esc(s.road)+'" data-route-count="'+ids.length+'"><title>'+esc(s.name+diagramAliasNote(s)+' · '+s.road+' · '+refs+(single.length?'；单向停靠：'+single.map(v=>routeName(v.routeId)+' '+serviceLabel(v.status)).join('；'):''))+'</title><circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="white" stroke="'+(shared?'#263b45':colors.get(ids[0])||'#176d73')+'" stroke-width="'+(shared?3:2.5)+'"/>'+(single.length?serviceRing(x,y,r):'')+(shared?'<circle cx="'+x+'" cy="'+y+'" r="3.4" fill="#263b45"/>':'')+'</g>';
     }).join('');
     const virtual=(c.layers||[]).map(l=>virtualMarkerSvg(l.chunk,diagramVirtualRows({id:l.routeId},l.direction),colors.get(l.routeId)||'#176d73',place)).join('');
-    const roadText=roadLabelSvg(c.labels,c.edges,occupied,{x:c.bounds.x,y:c.bounds.y,w:c.bounds.width,h:c.bounds.height},'network-road-label');
-    return '<g class="network-fragment" data-fragment="'+index+'" data-grid="'+Boolean(c.grid)+'">'+edges+aotouCrossingSvg(c.edges,(c.layers||[]).filter(l=>l.chunk.aotouProfile).map(l=>l.routeId),id=>colors.get(id)||'#176d73',7.11)+laneArrows.join('')+stations+virtual+labels.join('')+roadText+'</g>';
+    const roadText=lightweight?'':roadLabelSvg(c.labels,c.edges,occupied,{x:c.bounds.x,y:c.bounds.y,w:c.bounds.width,h:c.bounds.height},'network-road-label');
+    return '<g class="network-fragment" data-fragment="'+index+'" data-grid="'+Boolean(c.grid)+'">'+lines+aotouCrossingSvg(c.edges,(c.layers||[]).filter(l=>l.chunk.aotouProfile).map(l=>l.routeId),id=>colors.get(id)||'#176d73',7.11)+arrows+stations+virtual+labels.join('')+roadText+'</g>';
   }).join('');
   return '<div class="diagram-block" data-network-schematic="true">'+diagramSvg(map.width,map.height,'0 0 '+map.width+' '+map.height,'全网线路示意图',content)+'</div>';
 }
@@ -844,7 +856,7 @@ function restoreDiagramAnchor(anchor){
 function bindDiagramGestures(){
   const canvas=$('diagram-canvas'),points=new Map();
   const middle=ps=>ps.length>1?{x:(ps[0].x+ps[1].x)/2,y:(ps[0].y+ps[1].y)/2,d:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y)}:ps[0];
-  let gestureScale=null;
+  let gestureScale=null,tap=null;
   // Chromium/Edge expose trackpad pinch as ctrl+wheel. Plain two-finger
   // wheel events carry horizontal/vertical deltas, including momentum.
   canvas.addEventListener('wheel',e=>{
@@ -871,6 +883,7 @@ function bindDiagramGestures(){
   canvas.addEventListener('pointerdown',e=>{
     if(!hasDiagram()||(e.pointerType!=='touch'&&e.button!==0))return;
     e.preventDefault();canvas.focus({preventScroll:true});
+    if(points.size===0)tap={id:e.pointerId,x:e.clientX,y:e.clientY};else tap=null;
     points.set(e.pointerId,canvasPoint(e.clientX,e.clientY));
     try{canvas.setPointerCapture(e.pointerId)}catch(_){}
     canvas.classList.add('dragging');
@@ -878,6 +891,7 @@ function bindDiagramGestures(){
   canvas.addEventListener('pointermove',e=>{
     if(!points.has(e.pointerId))return;
     if(!hasDiagram()){points.clear();canvas.classList.remove('dragging');return}
+    if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;
     const before=middle([...points.values()]);
     points.set(e.pointerId,canvasPoint(e.clientX,e.clientY));
     const after=middle([...points.values()]);
@@ -885,7 +899,14 @@ function bindDiagramGestures(){
     if(before.d>0&&after.d>0)setDiagramZoom(diagramZoom*after.d/before.d,before);
     panDiagram(after.x-before.x,after.y-before.y);
   });
-  const release=e=>{points.delete(e.pointerId);if(!points.size)canvas.classList.remove('dragging')};
+  const release=e=>{
+    if(e.type==='pointerup'&&tap?.id===e.pointerId&&view==='network'&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<=8){
+      const marker=document.elementFromPoint(e.clientX,e.clientY)?.closest('.network-station');
+      if(marker&&canvas.contains(marker)){const info=$('network-station-info');info.textContent=marker.querySelector('title')?.textContent||marker.dataset.stationName;info.hidden=false}
+    }
+    if(tap?.id===e.pointerId)tap=null;
+    points.delete(e.pointerId);if(!points.size)canvas.classList.remove('dragging');
+  };
   for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,release);
   canvas.addEventListener('keydown',e=>{
     if(!hasDiagram())return;
@@ -899,13 +920,93 @@ function bindDiagramGestures(){
   if(typeof ResizeObserver==='function')new ResizeObserver(resize).observe(canvas);
 }
 function diagramEmpty(s){$('diagram-stage').innerHTML='<div class="diagram-empty">'+esc(s)+'</div>'}
+function networkCandidates(){
+  const only=$('network-selected-only').checked;
+  const rs=only?project.routes.filter(r=>networkChosen.has(r.id)):C.selectVersions(C.filterCompanies(project.routes,companySelection('network-company')),periodSelection('network-period'));
+  const query=$('network-search').value.trim().toLowerCase();
+  return rs.filter(r=>!query||[r.number,r.start,r.end,C.companyLabel(r),C.periodLabel(r)].join(' ').toLowerCase().includes(query));
+}
+function networkAppliedRoutes(){const ids=new Set(networkApplied);return project.routes.filter(r=>ids.has(r.id))}
+function updateNetworkPickerStatus(){
+  const candidates=networkCandidates(),visible=candidates.filter(r=>networkChosen.has(r.id)).length,n=networkChosen.size;
+  const applied=networkApplied.length,changed=applied!==n||networkApplied.some(id=>!networkChosen.has(id));
+  $('network-picker-summary').textContent='选择显示线路 · 已选 '+n+' 条';
+  $('network-select-all').disabled=!candidates.length||visible===candidates.length;
+  $('network-clear').disabled=!n;
+  $('network-apply').textContent=n?'绘制选中 '+n+' 条线路':'清空线路图';
+  $('network-apply').disabled=(!n&&!applied)||(!!networkJob&&!changed);
+  $('network-cancel').disabled=!networkJob;
+  let status=networkJob?'正在后台计算 '+networkJob.count+' 条线路（'+Math.floor((Date.now()-networkJob.started)/1000)+' 秒），可继续操作或取消。':networkError||(!applied?'请选择需要显示的线路，再点击绘制。':'已应用 '+applied+' 条线路。');
+  if(changed)status+=' 选择尚未应用。';
+  if(n>visible)status+=' '+(n-visible)+' 条已选线路不在当前筛选结果中。';
+  $('network-status').textContent=status;
+}
+function refreshNetworkPicker(){
+  const ids=new Set(project.routes.map(r=>r.id));
+  for(const id of networkChosen)if(!ids.has(id))networkChosen.delete(id);
+  networkApplied=networkApplied.filter(id=>ids.has(id));
+  const list=$('network-route-list'),top=list.scrollTop,rs=networkCandidates();
+  list.innerHTML=rs.length?rs.map(r=>'<label class="network-route-choice"><input type="checkbox" data-network-id="'+esc(r.id)+'" '+(networkChosen.has(r.id)?'checked':'')+'><span class="network-route-number">'+esc(r.number||'未编号')+'</span><span class="network-route-description"><span>'+esc((r.start||'起始站')+' → '+(r.end||'终点站'))+'</span><small>'+esc(C.companyLabel(r)+' · '+C.periodLabel(r))+'</small></span></label>').join(''):'<p class="field-note network-no-results">没有符合条件的线路。</p>';
+  list.scrollTop=top;updateNetworkPickerStatus();
+}
+function stopNetworkJob(){
+  const job=networkJob;networkJob=null;
+  if(job){job.worker?.terminate();clearTimeout(job.timer);clearInterval(job.progress)}
+}
+function setNetworkComponents(model){
+  $('network-component').innerHTML=option('all','全网范围')+model.components.map((c,i)=>option(String(i),'片段 '+(i+1)+' · '+c.stations.length+' 站 · '+c.routeIds.length+' 线')).join('');
+  $('network-component').disabled=!model.components.length;
+}
+function beginNetworkBuild(rs,key){
+  stopNetworkJob();networkError='';networkFailedKey=null;
+  const job={key,count:rs.length,started:Date.now(),worker:null,timer:null,progress:null};networkJob=job;
+  const current=()=>networkJob===job;
+  function complete(model,error){
+    if(!current())return;
+    stopNetworkJob();
+    if(error){networkFailedKey=key;networkError='绘制未完成：'+error;}
+    else{networkModel=model;networkModelKey=key;networkError='';networkFailedKey=null;setNetworkComponents(model)}
+    updateNetworkPickerStatus();
+    if(view==='network')renderDiagram({rebuild:false,keepZoom:true,reframe:true});
+  }
+  function fallback(){
+    if(!current())return;
+    job.worker?.terminate();job.worker=null;clearTimeout(job.timer);
+    job.timer=setTimeout(()=>{
+      if(!current())return;
+      if(rs.length>3){complete(null,'此浏览器无法启动后台计算，请刷新页面重试或减少至 3 条线路。');return}
+      try{complete(D.buildNetworkSchematic(rs),null)}catch(e){complete(null,e.message||'无法计算线路图')}
+    },0);
+  }
+  job.progress=setInterval(()=>{if(current())updateNetworkPickerStatus()},1000);
+  try{
+    const worker=new Worker('network-worker.js?v=10.5.36');job.worker=worker;
+    worker.onmessage=e=>{if(!current())return;if(e.data?.ok)complete(e.data.model,null);else complete(null,e.data?.error||'无法计算线路图')};
+    worker.onerror=e=>{e.preventDefault?.();fallback()};
+    worker.onmessageerror=fallback;
+    worker.postMessage({routes:rs});
+  }catch(e){fallback()}
+  updateNetworkPickerStatus();
+}
+function applyNetworkSelection(){
+  stopNetworkJob();networkApplied=project.routes.filter(r=>networkChosen.has(r.id)).map(r=>r.id);
+  networkFailedKey=null;networkError='';$('network-station-info').hidden=true;
+  if(networkApplied.length)$('network-picker').open=false;
+  else{networkModel=null;networkModelKey=null;}
+  renderDiagram({keepZoom:true,reframe:true});
+}
+function cancelNetworkBuild(){
+  if(!networkJob)return;
+  networkFailedKey=networkJob.key;stopNetworkJob();networkError='已取消计算。可调整选择后重新绘制。';
+  $('network-picker').open=true;renderDiagram({rebuild:false,keepZoom:true});
+}
 function refreshDiagramSelectors(){
-  refreshPeriodSelect('network-period');refreshCompanySelect('network-company');
-  const old=$('diagram-route').value,net=$('network-route').value;
+  const old=$('diagram-route').value;
   $('diagram-route').innerHTML=option('draft','当前草稿 · '+routeText(draft))+companyRouteOptions(project.routes);
   if([...$('diagram-route').options].some(o=>o.value===old))$('diagram-route').value=old;
-  $('network-route').innerHTML=option('all','全部已保存线路')+companyRouteOptions(C.filterCompanies(project.routes,companySelection('network-company')));
-  if([...$('network-route').options].some(o=>o.value===net))$('network-route').value=net;
+  if(diagramMode==='network'){
+    refreshPeriodSelect('network-period');refreshCompanySelect('network-company');refreshNetworkPicker();
+  }
 }
 function renderLineDiagram(){
   const value=$('diagram-route').value,r=value==='draft'?draft:project.routes.find(x=>'saved:'+x.id===value)||draft;
@@ -924,22 +1025,34 @@ function renderLineDiagram(){
   $('diagram-details').innerHTML='<h3>站点与行驶步骤</h3>'+diagramRecordList(model,key,services,diagramVirtualRows(r,key));
 }
 function renderNetworkDiagram(rebuild=true){
-  const selection=$('network-route').value,rs=selection==='all'?C.selectVersions(C.filterCompanies(project.routes,companySelection('network-company')),periodSelection('network-period')):project.routes.filter(r=>'saved:'+r.id===selection);
-  if(rebuild||!networkModel){
-    networkModel=D.buildNetworkSchematic(rs);
-    $('network-component').innerHTML=option('all','全网范围')+networkModel.components.map((c,i)=>option(String(i),'片段 '+(i+1)+' · '+c.stations.length+' 站 · '+c.routeIds.length+' 线')).join('');
+  const rs=networkAppliedRoutes(),key=JSON.stringify(rs);
+  $('diagram-details').hidden=true;
+  if(!rs.length||!networkModel||networkModelKey!==key){
+    if(!rs.length){stopNetworkJob();networkError='';networkFailedKey=null}
+    else if(networkFailedKey!==key&&networkJob?.key!==key)beginNetworkBuild(rs,key);
+    $('network-component').disabled=true;
+    $('diagram-summary').textContent=rs.length?(networkJob?'正在计算所选 '+rs.length+' 条线路…':'所选线路尚未绘制'):'尚未选择线路';
+    $('diagram-legend').innerHTML='';$('diagram-note').textContent='';
+    diagramEmpty(!rs.length?'勾选上方线路并点击绘制，即可查看选中的线网。':networkJob?'正在后台计算线路布局，请稍候。可随时取消或改选其他线路。':networkError||'请重新绘制所选线路。');
+    updateNetworkPickerStatus();return;
   }
+  $('network-component').disabled=!networkModel.components.length;
+  updateNetworkPickerStatus();
   const model=networkModel,colors=sharedRouteColors().byId;
   const unresolved=rs.reduce((n,r)=>n+['outbound','inbound'].reduce((a,k)=>a+r[k].stops.filter(s=>s.station.trim()&&!s.road.trim()).length,0),0);
   $('diagram-summary').textContent=model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'');
   $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+serviceLegend()+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number,'',colors.get(r.id))).join('');
-  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制全部线路，包含去程和回程。具有多个共同站点的线路统一布局，优先保持直行与转弯，尽量减少斜线和折返。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。多个线路记录相同的相邻同路站，且两站的已有道路轴向一致时，对齐已有路段，不补画缺失走向。路名的细引线指向对应道路。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
-  $('diagram-note').textContent+=' '+serviceNote+' 全网图标记表示至少有一条线路单向停靠，悬停站点可查看具体线路和方向。';
+  $('diagram-note').textContent='按录入的停站顺序及行驶步骤绘制所选线路，包含去程和回程。具有多个共同站点的线路统一布局，优先保持直行与转弯，尽量减少斜线和折返。仅相同道路上的同名站共享标记；不同站点自动错开。只有已确认的共线路段按线路颜色并排显示，其他路段分开绘制。多个线路记录相同的相邻同路站，且两站的已有道路轴向一致时，对齐已有路段，不补画缺失走向。路名的细引线指向对应道路。缺少转向的片段断开；没有共同站点可确认位置的片段在同一画布分开放置。图示不按实际地理距离、方位或道路交叉位置绘制。';
+  $('diagram-note').textContent+=' '+serviceNote+' 全网图标记表示至少有一条线路单向停靠，点击或悬停站点可查看具体线路和方向。';
   $('diagram-details').hidden=true;
-  if(!model.components.length){diagramEmpty(rs.length?'尚无可绘制的道路资料。已保存线路及站序仍保留；补录道路和行驶步骤后，全网示意图会自动生成。':'尚无已保存的站点资料。保存线路后，全网线路示意图会自动生成；未保存的草稿可在单条线路图预览。');return}
+  if(!model.components.length){diagramEmpty(rs.length?'尚无可绘制的道路资料。已保存线路及站序仍保留；补录道路和行驶步骤后，全网示意图会自动生成。':'尚无已保存的站点资料。保存线路并选择绘制后可生成示意图；未保存的草稿可在单条线路图预览。');return}
   if(model.components.some(c=>c.layers.some(l=>l.chunk.aotouProfile)))$('diagram-note').textContent+=' '+aotouCrossingNote;
-  const selected=$('network-component').value;
-  $('diagram-stage').innerHTML=networkSvg(model.components.filter((c,i)=>selected==='all'||selected===String(i)),colors,model.routes,new Map(rs.map(r=>[r.id,D.stopServices(r)])));
+  const selected=$('network-component').value,components=model.components.filter((c,i)=>selected==='all'||selected===String(i));
+  const mode=$('network-detail').value,mobile=window.matchMedia?.('(max-width: 760px)').matches;
+  const count=components.reduce((n,c)=>n+c.stations.length,0),edgeCount=components.reduce((n,c)=>n+c.edges.length,0);
+  const light=mode==='light'||mode==='auto'&&(mobile?count>140||edgeCount>350:count>450||edgeCount>1200);
+  if(light)$('diagram-note').textContent+=' 当前为轻量概览：保留全部所选线路的走向、箭头和站点标记，暂不连续绘制路名及站名；点击站点查看信息，或切换完整标注。';
+  $('diagram-stage').innerHTML=networkSvg(components,colors,model.routes,new Map(rs.map(r=>[r.id,D.stopServices(r)])),light);
 }
 function renderDiagram({selectors=false,rebuild=true,keepZoom=false,keepAnchor=false,reframe=false}={}){
   const anchor=keepZoom&&keepAnchor&&!diagramAutoCamera?visibleDiagramAnchor():null;
@@ -1000,8 +1113,18 @@ function init(){
   $('copy-version').onclick=copyHistoricalVersion;
   $('analysis-period').onchange=$('analysis-company').onchange=renderAnalysis;
   $('sidebar-company').onchange=renderList;
-  $('network-company').onchange=()=>keepPagePosition(()=>{$('network-route').value='all';renderDiagram({selectors:true,keepZoom:true,reframe:true})});
-  $('network-period').onchange=()=>keepPagePosition(()=>{$('network-route').value='all';renderDiagram({keepZoom:true,reframe:true})});
+  $('network-company').onchange=$('network-period').onchange=$('network-selected-only').onchange=refreshNetworkPicker;
+  $('network-search').oninput=refreshNetworkPicker;
+  $('network-route-list').onchange=e=>{
+    const id=e.target.dataset.networkId;if(!id)return;
+    if(e.target.checked)networkChosen.add(id);else networkChosen.delete(id);
+    if($('network-selected-only').checked)refreshNetworkPicker();else updateNetworkPickerStatus();
+  };
+  $('network-select-all').onclick=()=>{for(const r of networkCandidates())networkChosen.add(r.id);refreshNetworkPicker()};
+  $('network-clear').onclick=()=>{networkChosen.clear();refreshNetworkPicker()};
+  $('network-apply').onclick=()=>keepPagePosition(applyNetworkSelection);
+  $('network-cancel').onclick=()=>keepPagePosition(cancelNetworkBuild);
+  $('network-detail').onchange=()=>keepPagePosition(()=>renderDiagram({rebuild:false,keepZoom:true}));
   for(const key of ['outbound','inbound']){
     const count=$(key+'-stop-count'),rows=$(key+'-rows');
     count.addEventListener('focus',()=>count.select());
@@ -1046,7 +1169,7 @@ function init(){
   $('tab-entry').addEventListener('click',()=>setView('entry'));$('tab-analysis').addEventListener('click',()=>setView('analysis'));$('refresh-analysis').addEventListener('click',()=>{renderAnalysis();showToast('已重新分析已保存的线路')});$('back-entry').addEventListener('click',()=>setView('entry'));
   $('tab-diagram').onclick=()=>setView('diagram');$('tab-network').onclick=()=>setView('network');$('tab-announcement').onclick=()=>setView('announcement');
   $('diagram-announcement').onclick=()=>{const r=$('diagram-route').value,k=$('diagram-direction').value;setView('announcement');Announce.select(r,k==='inbound'?'inbound':'outbound');highlightSidebarRoute()};$('open-diagram').onclick=()=>setView('network');
-  for(const id of ['diagram-route','diagram-direction','network-route'])$(id).onchange=()=>keepPagePosition(()=>{
+  for(const id of ['diagram-route','diagram-direction'])$(id).onchange=()=>keepPagePosition(()=>{
     renderDiagram({keepZoom:true,reframe:true});highlightSidebarRoute();
   });
   $('diagram-show-virtual').onchange=()=>renderDiagram({rebuild:false,keepZoom:true});$('sidebar-show-virtual').onchange=renderList;
@@ -1071,7 +1194,7 @@ function init(){
       localStorage.setItem(STORAGE,JSON.stringify({...nextProject,draft:nextDraft,draftRevision:DRAFT_REVISION}));
       try{await Announce.replaceSyncSnapshot(data.audio)}
       catch(e){if(old===null)localStorage.removeItem(STORAGE);else localStorage.setItem(STORAGE,old);throw e}
-      project=nextProject;draft=nextDraft;renderForm();setView('entry');Announce.refresh();setStatus('已恢复 GitHub 资料');showToast('已从 GitHub 恢复线路与报站资料');
+      project=nextProject;draft=nextDraft;stopNetworkJob();networkFailedKey=null;networkError='';renderForm();setView('entry');Announce.refresh();setStatus('已恢复 GitHub 资料');showToast('已从 GitHub 恢复线路与报站资料');
     }
   });
   $('export').onclick=exportProject;$('import').onclick=()=>$('file').click();$('file').addEventListener('change',e=>importProject(e.target.files?.[0]));

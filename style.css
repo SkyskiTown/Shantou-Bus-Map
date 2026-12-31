@@ -96,14 +96,14 @@ main{min-width:0;padding:0 28px 36px;max-width:1600px;width:100%;margin:0 auto}.
 .workspace{min-height:calc(100vh - 126px)}
 .workspace main{padding-top:24px}
 .workspace.network-view{grid-template-columns:minmax(0,1fr)}
-#network-controls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex:1 1 560px}
+#network-controls{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;flex:1 1 100%}
 #network-controls label{min-width:0;max-width:none}
 @media(max-width:760px){
   .workspace-tabs{padding:0 13px;gap:0 12px}
   .workspace-tabs .tab{padding:12px 2px 10px}
   .workspace{min-height:0}
   .workspace main{padding-top:15px}
-  #network-controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #network-controls{grid-template-columns:minmax(0,1fr);gap:10px}
 }
 
 /* Official first station can occur after optional pre-route stops. */
@@ -175,3 +175,37 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
   .repo-buttons button{min-height:40px}
 }
 @media(max-width:360px){.repo-buttons button{flex:1 1 100%}}
+
+/* Responsive route selection and background network rendering. */
+.network-controls{width:100%;min-width:0;display:grid;gap:10px;flex:1 1 100%}
+#network-controls[hidden]{display:none}
+.network-picker{border:1px solid var(--line);border-radius:9px;background:#fafcfc}
+.network-picker summary{padding:11px 13px;font-weight:650;color:var(--primary);cursor:pointer}
+.network-picker[open] summary{border-bottom:1px solid var(--line)}
+.network-picker-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:10px 12px}
+.network-picker-fields label{min-width:0;margin:0}
+.network-picker-fields input,.network-picker-fields select{width:100%;min-width:0}
+.network-picker-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:1px 12px 9px}
+.network-picker-actions button{white-space:normal}
+.network-selected-toggle{display:inline-flex;align-items:center;gap:5px;margin:0;font-size:13px}
+.network-selected-toggle input,.network-route-choice input{width:18px;height:18px;flex:0 0 auto;accent-color:var(--primary);margin:0}
+.network-route-list{max-height:245px;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:5px;padding:5px 12px 12px}
+.network-route-choice{border:1px solid var(--line);border-radius:7px;padding:9px;display:flex;align-items:center;gap:9px;cursor:pointer;min-width:0;background:#fff;margin:0}
+.network-route-choice:has(input:checked){border-color:#8bc5c8;background:#e8f4f2}
+.network-route-number{min-width:34px;max-width:64px;flex:0 0 auto;padding:5px 7px;border-radius:6px;text-align:center;background:#e1eeed;color:#176d73;font-weight:700;overflow-wrap:anywhere}
+.network-route-description{flex:1;min-width:0;display:grid;gap:3px;overflow-wrap:anywhere;font-weight:550}
+.network-route-description small{font-size:11px;color:var(--sub);font-weight:400}
+.network-apply-row{padding:0}
+.network-status,.network-station-info{margin:0;overflow-wrap:anywhere}
+.network-display-fields{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+.network-station-info{padding:8px 10px;background:#eaf4f3;border-radius:7px;color:#244e54}
+.network-station-info[hidden]{display:none}
+@media(max-width:760px){
+  .network-picker-fields{grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:10px}
+  .network-search-field{grid-column:1/-1}
+  .network-route-list{grid-template-columns:minmax(0,1fr);max-height:210px;padding:5px 10px 10px}
+  .network-picker-actions{padding-left:10px;padding-right:10px}
+  .network-apply-row,.network-display-fields{padding:0}
+  .network-route-choice{min-height:52px}
+  .network-controls button{min-height:36px}
+}
