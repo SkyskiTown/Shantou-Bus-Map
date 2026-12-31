@@ -737,7 +737,7 @@ function renderOverlay(r,color){
 function networkSvg(components,colors,routeList,serviceByRoute,lightweight=false,routeRecords=new Map(),showRouteBadges=true){
   const map=D.layoutNetworkSchematic(components,diagramRotation.network,showRouteBadges);
   const byId=new Map(routeList.map((r,i)=>[r.id,{...r,index:i}]));
-  const routeName=id=>{const r=byId.get(id);return r?(r.company?r.company+' · ':'')+r.number+(networkComparing()?' · '+C.periodLabel(rs.find(x=>x.id===r.id)||{}):'')+(r.variant?' · '+r.variant:''):id};
+  const routeName=id=>{const r=byId.get(id);return r?(r.company?r.company+' · ':'')+r.number+(networkComparing()?' · '+C.periodLabel(r):'')+(r.variant?' · '+r.variant:''):id};
   const content=map.groups.map((c,index)=>{
     const occupied=[],labels=[],laneArrows=[],fastLines=new Map(),fastArrows=new Map(),fastBadgeCircles=new Map();
     const collect=(map,key,meta,path)=>{if(!map.has(key))map.set(key,{...meta,paths:[]});map.get(key).paths.push(path)};
@@ -1155,7 +1155,7 @@ function renderNetworkDiagram(rebuild=true){
   const model=networkModel,colors=sharedRouteColors().byId;
   const unresolved=rs.reduce((n,r)=>n+['outbound','inbound'].reduce((a,k)=>a+r[k].stops.filter(s=>s.station.trim()&&!s.road.trim()).length,0),0);
   $('diagram-summary').textContent=networkScopeLabel()+' · '+model.routes.length+' 条线路 · '+model.roads+' 条道路 · '+model.stations+' 个站点'+(model.gaps?' · '+model.gaps+' 处未连接':'')+(unresolved?' · '+unresolved+' 条停站记录待补道路':'')+(model.alignmentConflicts?' · '+model.alignmentConflicts+' 个站位暂无法无变形叠合':'');
-  $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+serviceLegend()+(model.alignmentConflicts?diagramKey('暂未叠合的共同站','dot network-conflict-key','#7953a5'):'')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number+(r.variant?' · '+r.variant:''),'',colors.get(r.id))).join('');
+  $('diagram-legend').innerHTML=diagramKey('站点','dot','#263b45')+diagramKey('共用站','dot shared-dot','#263b45')+diagramKey('行驶方向','arrow','#506c71')+serviceLegend()+(model.alignmentConflicts?diagramKey('暂未叠合的共同站','dot network-conflict-key','#7953a5'):'')+model.routes.map(r=>diagramKey((r.company?r.company+' · ':'')+r.number+(networkComparing()?' · '+C.periodLabel(r):'')+(r.variant?' · '+r.variant:''),'',colors.get(r.id))).join('');
   $('diagram-note').textContent='全网图直接叠加所选线路的单线路图（去程与回程），连通片段整体旋转、平移或调整示意距离；保留原图的道路、转弯、曲线顶点、去回程贴合及断开位置。按相同道路上的同名站或已确认的同站异名对齐。无法同时叠合的站点保留各自位置并标记，不强行改变单线路走向。重叠线条分色显示，不代表未确认的路段已证实共线。站点标记必要时以短引线指向原锚点；无共同站点的片段分开放置。图示不代表实际地理距离、方位或交叉位置。';
   $('diagram-note').textContent+=' '+serviceNote+' 全网图标记表示至少有一条线路单向停靠，点击或悬停站点可查看具体线路和方向。';
   $('diagram-details').hidden=true;
