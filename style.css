@@ -211,3 +211,16 @@ html:has(.repo-dialog[open]){overflow:hidden;overscroll-behavior:none}
 }
 
 .diagram-key i.network-conflict-key{border:2px dashed var(--key);outline:1px solid var(--key);outline-offset:2px;margin:0 3px}
+
+#diagram-variant-wrap[hidden],#network-variants[hidden]{display:none!important}
+#diagram-variant-wrap{min-width:0;flex:1 1 180px}
+.network-variants{margin:0 12px 12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:white;min-width:0}
+.network-variants h4{margin:0 0 8px;font-size:13px;color:var(--primary)}
+.network-variant-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;max-height:240px;overflow:auto}
+.network-variant-list label{margin:0;min-width:0;font-size:12px}
+.network-variant-list select{width:100%;min-width:0}
+.network-show-routes{min-width:0}
+.network-stop-route text{pointer-events:none}
+@media(max-width:760px){.network-variant-list{grid-template-columns:minmax(0,1fr)}.network-variants{margin:0 10px 10px}}
+#diagram-variant-wrap{max-width:none}
+@media(max-width:760px){#line-controls{flex-wrap:wrap}#diagram-variant-wrap{flex:1 1 100%;max-width:none;order:4}#diagram-variant-wrap select{width:100%}}

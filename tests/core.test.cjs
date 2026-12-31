@@ -1482,3 +1482,38 @@ test('incompatible common-station constraints are flagged without fabricating be
   const displays=D.overlayDisplayEdges(c.edges);
   assert.ok(displays.every(e=>e.lanes.length>0));
 });
+
+test('optional Jinfeng East short turn clips both directions, preserves data and draws a complete island loop',()=>{
+  const out=[stop('公园头','中山路'),stop('金凤坛','中山路','直行'),stop('小公园','国平路','左转')];
+  const r=route('ring','2',{heading:'',stops:out},{heading:'',stops:C.reverseStopList(out).stops});
+  const before=JSON.stringify(r),v=D.applyRouteVariant(r,'jinfeng-east');
+  assert.ok(D.routeVariantOptions(r).some(o=>o.id==='jinfeng-east'));
+  assert.equal(v.end,'金凤坛东');
+  assert.deepEqual(v.outbound.stops.map(s=>s.station),['公园头','金凤坛']);
+  assert.deepEqual(v.inbound.stops.map(s=>s.station),['金凤坛','公园头']);
+  assert.equal(D.variantSourceIndex(v,'inbound',1),2);
+  const overlay=D.buildOverlay(v),ring=overlay.layers.flatMap(l=>l.chunk.segments).find(s=>s.roundaboutTurnback);
+  assert.ok(ring&&ring.points.length>20);
+  assert.deepEqual(ring.points[0],ring.points.at(-1));
+  assert.equal(ring.movement,'环岛掉头');
+  const network=D.buildOverlayNetworkSchematic([v]);
+  assert.equal(network.components.flatMap(c=>c.layers).flatMap(l=>l.chunk.segments).filter(s=>s.roundaboutTurnback).length,1);
+  assert.ok(network.components.flatMap(c=>c.edges).some(e=>e.road==='金凤坛环岛'));
+  assert.equal(JSON.stringify(r),before);
+  assert.equal(D.applyRouteVariant(r,'original'),r);
+  const reverse=route('ring-reverse','18',r.inbound,r.outbound),v2=D.applyRouteVariant(reverse,'jinfeng-east');
+  assert.equal(v2._diagramVariant.arrival,'inbound');
+  assert.equal(v2.start,'金凤坛东');
+});
+test('11 scenic short-line keeps ferry return, two left turns and original station names',()=>{
+  const out=[stop('汽车渡口','南滨路'),stop('市三医院','礐石海旁路','左转'),stop('礐石风景区','礐石海旁路','直行'),stop('轮渡码头','南滨路','右转'),stop('礐石中专','南滨路','直行')];
+  const back=[stop('礐石中专','南滨路'),stop('礐石风景区','礐石海旁路','左转'),{...stop('轮渡码头','南滨路','左转'),via:[{road:'礐石渡口路',movement:'右转'}]},stop('汽车渡口','南滨路','直行')];
+  const r=route('scenic','11',{heading:'',stops:out},{heading:'',stops:back}),before=JSON.stringify(r);
+  const v=D.applyRouteVariant(r,'queshi-short');
+  assert.deepEqual(v.outbound.stops.map(s=>s.station),['汽车渡口','市三医院','礐石风景区']);
+  assert.deepEqual(v.inbound.stops.map(s=>s.station),['礐石风景区','轮渡码头','汽车渡口']);
+  assert.deepEqual(C.stopSteps(v.inbound.stops[1]),[{road:'礐石渡口路',movement:'左转'},{road:'南滨路',movement:'左转'}]);
+  assert.equal(D.variantSourceIndex(v,'inbound',2),3);
+  assert.equal(JSON.stringify(r),before);
+  assert.equal(D.applyRouteVariant(r,'original'),r);
+});

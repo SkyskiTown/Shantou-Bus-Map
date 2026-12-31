@@ -707,15 +707,66 @@ with sync_playwright() as p:
     assert isolated.locator("#diagram-canvas .network-fragment").count()==1
     assert isolated.locator("#diagram-canvas .network-station").count()==2
     isolated.select_option("#network-component","all")
+    # Route number circles are deduplicated per selected line and stay in light mode.
+    shared_station=isolated.locator('.network-station[data-station-name="乙"]')
+    expect(shared_station.locator(".network-stop-route")).to_have_count(2)
+    assert set(shared_station.locator(".network-stop-route").evaluate_all("(els)=>els.map(e=>e.dataset.routeNumber)"))=={"甲线","乙线"}
+    isolated.uncheck("#network-show-routes")
+    expect(isolated.locator(".network-stop-route")).to_have_count(0)
+    isolated.check("#network-show-routes")
+    expect(shared_station.locator(".network-stop-route")).to_have_count(2)
     isolated.select_option("#network-detail","light")
     assert isolated.locator("#diagram-canvas .network-fast-lane").count()>0
     assert isolated.locator("#diagram-canvas .network-fast-arrows").count()>0
     assert isolated.locator("#diagram-canvas .network-station").count()==5
     assert isolated.locator("#diagram-canvas .network-road-label").count()==0
+    expect(shared_station.locator(".network-stop-route")).to_have_count(2)
+    expect(isolated.locator(".network-station-label")).to_have_count(5)
+    assert isolated.locator(".network-fast-badge-circles").count()>0
     isolated.select_option("#network-detail","full")
     assert isolated.locator("#diagram-canvas .network-road-label").count()>0
     isolated.click("#diagram-fit")
     isolated.screenshot(path="/tmp/shantou-route-whole-network-test.png",full_page=True)
+
+    # Diagram-only short-turn variants, selected consistently in both views.
+    short2=net_route("short2",[ps("公园头","中山路"),ps("金凤坛","中山路","直行"),ps("小公园","国平路","左转")])
+    short2["number"]="2"
+    short2["inbound"]["stops"]=[ps("小公园","国平路"),ps("金凤坛","中山路","右转"),ps("公园头","中山路","直行")]
+    short11=net_route("short11",[ps("汽车渡口","南滨路"),ps("礐石风景区","礐石海旁路","左转"),ps("轮渡码头","南滨路","右转"),ps("礐石中专","南滨路","直行")])
+    short11["number"]="11"
+    short11["inbound"]["stops"]=[ps("礐石中专","南滨路"),ps("礐石风景区","礐石海旁路","右转"),ps("轮渡码头","南滨路","左转"),ps("汽车渡口","南滨路","直行")]
+    short_data={"format":"shantou-bus-route-records","version":1,"routes":[short2,short11],"draft":short2,"draftRevision":2}
+    variants=browser.new_context(viewport={"width":390,"height":844}).new_page()
+    variants.add_init_script("localStorage.setItem('shantou-bus-route-records-v1',"+json.dumps(json.dumps(short_data,ensure_ascii=False))+")")
+    variants.goto("http://127.0.0.1:8765/")
+    original=variants.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")
+    variants.click("#tab-diagram")
+    variants.select_option("#diagram-route","saved:short2")
+    variants.select_option("#diagram-variant","jinfeng-east")
+    expect(variants.locator('.overlay-station[data-station-name="小公园"]')).to_have_count(0)
+    expect(variants.locator('.overlay-station[data-station-name="金凤坛"]')).to_have_count(1)
+    expect(variants.locator('.overlay-lines .diagram-segment[data-movement="环岛掉头"]')).to_have_count(1)
+    assert variants.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 2")
+    variants.click("#tab-network")
+    variants.locator('#network-route-list input[data-network-id="short2"]').check()
+    expect(variants.locator('#network-variants select[data-variant-route="short2"]')).to_have_value("jinfeng-east")
+    variants.click("#network-apply")
+    expect(variants.locator('.network-station[data-station-name="金凤坛"] .network-stop-route[data-route-number="2"]')).to_have_count(1)
+    expect(variants.locator('.network-station[data-station-name="小公园"]')).to_have_count(0)
+    variants.click("#network-picker-summary")
+    variants.select_option('#network-variants select[data-variant-route="short2"]',"original")
+    variants.click("#network-apply")
+    expect(variants.locator('.network-station[data-station-name="小公园"]')).to_have_count(1)
+    variants.click("#tab-diagram")
+    variants.select_option("#diagram-route","saved:short11")
+    variants.select_option("#diagram-variant","queshi-short")
+    expect(variants.locator('.overlay-station[data-station-name="礐石中专"]')).to_have_count(0)
+    expect(variants.locator('.overlay-station[data-station-name="轮渡码头"]')).to_have_count(1)
+    expect(variants.locator("#diagram-note")).to_contain_text("左转进入礐石渡口路，再左转南滨路")
+    assert variants.evaluate("localStorage.getItem('shantou-bus-route-records-v1')")==original
+    variants.select_option("#diagram-variant","original")
+    expect(variants.locator('.overlay-station[data-station-name="礐石中专"]')).to_have_count(1)
+    variants.context.close()
 
     # Path and station collision regression: a common start alone does not
     # establish shared road geometry. Same-name stops on different roads and
