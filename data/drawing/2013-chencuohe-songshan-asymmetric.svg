@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="660" viewBox="0 0 900 660" role="img" aria-labelledby="title desc">
+<title id="title">2013年陈厝合（嵩山路）站位不对称示意图</title>
+<desc id="desc">南行站在黄河路口南侧，北行对应站在路口北侧，均为暂定历史站位。9路和14路转入南行方向后停靠，回程分别左转、右转驶离嵩山路，不停靠北行站。24路回程为待校对资料。</desc>
+<metadata id="drawing-rule">{
+  "period": "2013年资料",
+  "station": "陈厝合(嵩山路)",
+  "junction": {
+    "roads": [
+      "黄河路",
+      "嵩山路"
+    ],
+    "shape": "cross"
+  },
+  "status": "provisional",
+  "placement": {
+    "southbound": {
+      "id": "chencuohe-songshan-south",
+      "sideOfJunction": "south",
+      "drawingPoint": [
+        435,
+        380
+      ],
+      "served": [
+        {
+          "route": "9",
+          "direction": "outbound"
+        },
+        {
+          "route": "14",
+          "direction": "outbound"
+        },
+        {
+          "route": "24",
+          "direction": "outbound",
+          "geometryInferred": true
+        }
+      ]
+    },
+    "northbound": {
+      "id": "chencuohe-songshan-north",
+      "sideOfJunction": "north",
+      "drawingPoint": [
+        498,
+        160
+      ],
+      "served": [
+        {
+          "route": "24",
+          "direction": "inbound",
+          "provisional": true
+        }
+      ]
+    }
+  },
+  "doNotMerge": true,
+  "notes": [
+    "2027-01-02 用户确认先按南北站位不对称绘制，真实历史站位尚未证实。",
+    "9路回程在黄河路口左转，14路回程右转，均不增列陈厝合(嵩山路)站。",
+    "24路北行站序为暂定回程；不更改已录入的站名、道路或站序。",
+    "28路折返站位及42路局部走向暂未纳入此图。"
+  ]
+}</metadata>
+<defs>
+<marker id="a9" markerWidth="16" markerHeight="8" refX="14" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 1 L14 4 L0 7 Z" fill="#fff"/></marker>
+<marker id="a14" markerWidth="16" markerHeight="8" refX="14" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 1 L14 4 L0 7 Z" fill="#fff"/></marker>
+<marker id="a24" markerWidth="16" markerHeight="8" refX="14" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 1 L14 4 L0 7 Z" fill="#fff"/></marker>
+</defs>
+<rect width="900" height="660" fill="#f7faf9"/>
+<g font-family="Noto Sans CJK SC, Microsoft YaHei, sans-serif" fill="#233c43">
+<text x="35" y="38" font-size="25" font-weight="700">陈厝合（嵩山路）· 2013年</text>
+<text x="35" y="65" font-size="15" fill="#597277">黄河路口南北站位不对称方案（暂定）</text>
+<g transform="translate(747,30)" fill="none" stroke="#52666c" stroke-width="2"><path d="M0 22 V0 M-6 8 L0 0 L6 8"/><text x="13" y="15" font-size="15" fill="#52666c" stroke="none">北</text></g>
+<path d="M52 265 H848 M455 90 V548" stroke="#e0e9e8" stroke-width="105" stroke-linecap="butt" fill="none"/>
+<path d="M52 265 H848 M455 90 V548" stroke="#fff" stroke-width="1.5" stroke-dasharray="9 8" fill="none"/>
+<g stroke-width="7" fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path stroke="#197a80" d="M448 92 V548"/>
+<path stroke="#197a80" stroke-dasharray="8 8" d="M498 548 V92"/>
+<path stroke="#a82b70" d="M52 285 H390 Q420 285 420 315 V548"/>
+<path stroke="#a82b70" d="M470 548 V280 Q470 248 438 248 H52"/>
+<path stroke="#b26322" d="M848 248 H467 Q435 248 435 280 V548"/>
+<path stroke="#b26322" d="M485 548 V310 Q485 285 510 285 H848"/>
+</g>
+<g fill="none" stroke-width="2.5" stroke-linecap="round">
+<path stroke="#a82b70" marker-end="url(#a9)" d="M215 285 H248"/>
+<path stroke="#a82b70" marker-end="url(#a9)" d="M420 428 V461"/>
+<path stroke="#a82b70" marker-end="url(#a9)" d="M470 467 V434"/>
+<path stroke="#a82b70" marker-end="url(#a9)" d="M245 248 H212"/>
+<path stroke="#b26322" marker-end="url(#a14)" d="M685 248 H651"/>
+<path stroke="#b26322" marker-end="url(#a14)" d="M435 443 V476"/>
+<path stroke="#b26322" marker-end="url(#a14)" d="M485 490 V457"/>
+<path stroke="#b26322" marker-end="url(#a14)" d="M650 285 H684"/>
+<path stroke="#197a80" marker-end="url(#a24)" d="M448 105 V129"/>
+<path stroke="#197a80" marker-end="url(#a24)" d="M448 492 V516"/>
+<path stroke="#197a80" marker-end="url(#a24)" d="M498 505 V480"/>
+<path stroke="#197a80" marker-end="url(#a24)" d="M498 128 V104"/>
+</g>
+<g font-size="17" font-weight="600">
+<text x="75" y="201">往中电商城</text><text x="75" y="224" font-size="14" fill="#617a80">黄河路（西）</text>
+<text x="825" y="201" text-anchor="end">往陈厝合（黄河路）</text><text x="825" y="224" text-anchor="end" font-size="14" fill="#617a80">黄河路（东）</text>
+<text x="420" y="115" text-anchor="end" font-size="14" fill="#617a80">嵩山路（北）</text>
+<text x="414" y="566" text-anchor="middle">往陈厝合西</text><text x="572" y="566" font-size="14" fill="#617a80">嵩山南路</text>
+</g>
+<g>
+<rect x="412" y="369" width="44" height="22" rx="11" fill="#fff" stroke="#233c43" stroke-width="3"/>
+<circle cx="434" cy="380" r="3.5" fill="#233c43"/>
+<path d="M412 380 H392 L373 397" stroke="#617a80" stroke-width="1.5" fill="none"/>
+<text x="363" y="391" font-size="19" font-weight="700" text-anchor="end">陈厝合（嵩山路）</text>
+<text x="363" y="416" font-size="14" text-anchor="end" fill="#617a80">南行站 · 路口南侧</text>
+<g transform="translate(259,439)" font-size="13" font-weight="700" text-anchor="middle">
+<circle r="12" fill="#fff" stroke="#a82b70" stroke-width="2"/><text y="5" fill="#a82b70">9</text>
+<circle cx="31" r="12" fill="#fff" stroke="#b26322" stroke-width="2"/><text x="31" y="5" fill="#b26322">14</text>
+<circle cx="62" r="12" fill="#fff" stroke="#197a80" stroke-width="2"/><text x="62" y="5" fill="#197a80">24</text>
+</g>
+<circle cx="498" cy="160" r="11" fill="#fff" stroke="#197a80" stroke-width="3" stroke-dasharray="4 3"/>
+<path d="M510 160 H535 L548 142" stroke="#617a80" stroke-width="1.5" fill="none"/>
+<text x="556" y="139" font-size="19" font-weight="700">陈厝合（嵩山路）</text>
+<text x="556" y="164" font-size="14" fill="#617a80">北行对应站 · 路口北侧（待考）</text>
+<circle cx="568" cy="186" r="11" fill="#fff" stroke="#197a80" stroke-dasharray="3 2" stroke-width="2"/><text x="568" y="191" font-size="12" font-weight="700" fill="#197a80" text-anchor="middle">24</text><text x="586" y="191" font-size="13" fill="#617a80">回程站序暂定</text>
+</g>
+<path d="M35 590 H865" stroke="#d8e5e3"/>
+<g font-size="15"><path d="M38 614 H64" stroke="#a82b70" stroke-width="5" stroke-linecap="round"/><text x="74" y="619">9路</text><path d="M142 614 H168" stroke="#b26322" stroke-width="5" stroke-linecap="round"/><text x="178" y="619">14路</text><path d="M256 614 H282" stroke="#197a80" stroke-width="5" stroke-linecap="round"/><text x="292" y="619">24路（局部）</text><path d="M440 614 H475" stroke="#197a80" stroke-width="4" stroke-dasharray="6 5"/><text x="484" y="619">待校对回程</text></g>
+<text x="35" y="642" font-size="13" fill="#617a80">站位均为暂定绘图规则，非历史实测定位；28路折返与42路未纳入此局部图。</text>
+</g></svg>
