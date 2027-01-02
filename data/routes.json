@@ -26537,13 +26537,13 @@
         },
         {
           "station": "陈厝合东(泰山路)",
-          "road": "泰山路",
+          "road": "泰山南路",
           "movement": "右转"
         },
         {
           "station": "泰山路口(黄河路)",
           "road": "黄河路",
-          "movement": ""
+          "movement": "左转"
         },
         {
           "station": "黄河路东",
